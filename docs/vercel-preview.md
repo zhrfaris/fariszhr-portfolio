@@ -6,7 +6,7 @@ Complete these checks before pushing a branch connected to automatic deployments
 
 1. Confirm `feature/the-index-v1` targets Preview and the production branch remains unchanged. Review Git deployment triggers before publishing.
 2. Use the Next.js preset, repository root, locked dependencies (`npm ci`) and `npm run build`. The script runs `prisma generate && next build`. Inspect any [build overrides](https://vercel.com/docs/builds/configure-a-build), install hooks and CI steps for database pushes, migrations or seeds. Keep schema work separate and explicitly approved.
-3. Resolve the existing Next.js 15.0.5 App Router security exposure before hosting. Select a currently patched release, review compatibility and rerun regression checks. See the [Next.js advisory](https://nextjs.org/blog/security-update-2025-12-11).
+3. Select Node.js 24.x to match local validation. Confirm the locked Next.js and sharp versions install together. Recheck [upstream advisories](https://github.com/vercel/next.js/security/advisories) before release.
 4. Restrict access with [Deployment Protection](https://vercel.com/docs/deployment-protection). The route's noindex directive does not control access.
 
 ## Preview variables
@@ -28,11 +28,17 @@ Never expose secrets through public variables or logs. Verify the database targe
 
 Verify the resolved build command, preview origin and access restrictions. Test the Index, homepage, photography, sitemap, login, dashboard authorization and locked case studies with synthetic fixtures. Verify that redirects stay in Preview and media operations use the test cloud. Keep the existing homepage and production configuration unchanged.
 
-## Local production build results
+## Framework and runtime
 
-Validated the frozen v1 source at `4cd29dd` with only the package build script changed. A clean export kept the running development preview separate. Node 24.11.0, npm 11.6.1, Prisma 6.0.1 and Next.js 15.0.5 were used.
+Next.js 15.5.31 keeps the installed React and NextAuth versions. The previous 15.0.5 version was in the affected ranges for [middleware authorization](https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw), [App Router server components](https://nextjs.org/blog/security-update-2025-12-11) and [image optimization](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw). The selected release also includes the [15.5 middleware fix](https://github.com/vercel/next.js/security/advisories/GHSA-v3w4-h9c5-whmh). Next.js and Plaiceholder now share sharp 0.35.6 to avoid loading conflicting native image libraries.
 
-- Ran a locked install and `npm run build` with a cleared environment, isolated home, no project env files, random local secrets and loopback URLs. No production credentials or Cloudinary keys were supplied. Prisma verified the single local replica-set primary. The temporary database contained zero collections before the build, after the build and after runtime checks.
-- Prisma generation, compilation, lint, type checking and static generation completed (27/27). The existing auth import chain through `app/(private)/api/utils.ts` triggered a warning about Node crypto in the Edge runtime. Review the runtime boundary and test authenticated flows before release.
-- Served the production output on loopback. Verified Index destinations and noindex, the homepage, photography, coming-soon page, login, session endpoint and local sitemap origin. Next emitted the expected redirects from the signed-out dashboard to login and from the portfolio list to the homepage, plus a not-found response in the rendered stream for a missing case study.
-- Empty database testing did not cover populated content, authenticated CMS operations, unlocking a real case study or uploads. Hosted settings remain unverified.
+The credentials handler imports Prisma and a utility that uses Node crypto. Middleware now uses the [stable Node.js runtime](https://nextjs.org/blog/next-15-5) with the existing auth export and route coverage. Keep authorization checks in server layouts and actions. Keep post decryption and unlock checks on the server.
+
+## Local validation
+
+- Used a clean locked install with Node 24.11.0 and a cleared environment. All 750 installed dependency versions matched the lockfile. Prisma verified a separate, empty loopback MongoDB replica set database before seeding one synthetic account and three test posts. No production credentials, schema push or external media credentials were used.
+- The production build generated 29/29 pages. The middleware manifest confirmed Node.js. The Edge crypto and duplicate native-library warnings were absent. TypeScript and lint passed. The existing `next lint` command emits a deprecation notice for Next.js 16.
+- Chromium verified signed-out denial for dashboard, categories and draft preview, rejected and successful login, authenticated draft preview, category creation and persistence, logout and renewed denial. The rejected login intentionally generated an Auth.js callback error in the test log.
+- Public posts rendered. Draft content stayed out of the public page and sitemap. Restricted content stayed out of the initial response. A wrong passcode failed, the correct one set a secure HttpOnly cookie, and clearing it restored the lock.
+- The Index matched the frozen screenshots exactly at 390, 768, 897, 1024 and 1440px. Keyboard, touch emulation, hover, reduced motion, destination links and public route checks passed.
+- Hosted environment settings, external uploads and physical-device behavior remain unverified.
