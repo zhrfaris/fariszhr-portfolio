@@ -18,6 +18,17 @@
 - Checked keyboard focus on all cards, mouse behavior at 740, 741 and 1440px, and emulated touch at 390 and 1024px. Tap feedback, orange mobile CTA and desktop overshoot passed. Earlier checks covered reduced motion, image loading and one-tap navigation.
 - Known accessibility issue from axe testing: white on #ff6509 measures 2.95:1 against a 4.5:1 small-text target. The approved color is retained. Review the exception before release. Physical devices, other browser engines and authenticated CMS flows remain unverified.
 
+## Isolated static review
+
+With locked dependencies installed, run `npm run build:index-preview`. Serve only `out/index-preview-site/` on a dedicated origin. For example, run `python3 -m http.server 3192 --bind 127.0.0.1 --directory out/index-preview-site` and open `http://127.0.0.1:3192/index-preview/`.
+
+- The build stages an explicit list of source files in a temporary directory. It reuses the frozen route, public layout, Lenis, Geist and WebPs. The separate root layout omits session initialization. No Prisma generation, application secrets, external uploads or Atlas access are needed. The normal build and its access controls are unchanged.
+- The three links keep their original paths. Each opens a local notice with a link back. No CMS, sign-in, API, case-study routes, middleware or server functions are exported. Unknown paths must return 404. Never proxy missing paths to the portfolio.
+- The static output is checked for unexpected top-level entries and known service references. A same-origin content security policy restricts requests. For reproducible isolation, run the build with network egress denied and without credentials. Use only a successful fresh export.
+- After separate approval, use a standalone static project with no Git connection, domains shared with production, integrations or inherited secrets. Enable reviewer-only access. Upload only the export contents. Do not upload the repository or `.next`. Do not push to the existing linked project for this review.
+
+Validated on Node 24 with outbound networking denied and a cleared environment. Chromium matched all five frozen screenshots pixel for pixel. All three links and return navigation worked without external requests. Keyboard, pointer, touch emulation and reduced motion passed. Requests to CMS, authentication, upload and case-study paths returned 404.
+
 ## Before publication
 
-Follow the [Vercel Preview checklist and local build results](vercel-preview.md). The build generates Prisma Client and runs Next.js without applying database changes. Hosted preview and production release require separate approval. Replacing the homepage also requires routing and metadata approval.
+Follow the [Vercel Preview checklist and local build results](vercel-preview.md). The full application build generates Prisma Client and runs Next.js without applying database changes. Hosted preview and production release require separate approval. Replacing the homepage also requires routing and metadata approval.

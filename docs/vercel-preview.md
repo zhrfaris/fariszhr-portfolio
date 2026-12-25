@@ -1,5 +1,7 @@
 # Vercel Preview checklist
 
+For **Index-only review**, use the [isolated static build](index-preview.md#isolated-static-review). The database and authentication requirements below apply only to the full application.
+
 Complete these checks before pushing a branch connected to automatic deployments. No Vercel settings were changed during local validation.
 
 ## Build and access
