@@ -20,4 +20,4 @@
 
 ## Before publication
 
-Inspect the effective hosting build command and environment variables before any push that could trigger a deployment. The repository build runs `prisma db push`. Use a non-mutating build path for preview, verify isolated cloud MongoDB and auth configuration, then test the production build and hosted preview. These checks remain outstanding. Obtain explicit authorization for publishing, merging or deploying. Replacing the homepage requires separate routing and metadata approval.
+Follow the [Vercel Preview checklist and local build results](vercel-preview.md). The build generates Prisma Client and runs Next.js without applying database changes. Hosted preview and production release require separate approval. Replacing the homepage also requires routing and metadata approval.
