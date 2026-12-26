@@ -749,14 +749,15 @@
 }
 .studio-root .studio-footer a {
   flex: none;
-  color: #f4f6e9;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: rgba(244, 246, 233, 0.37);
+  color: #f0f3e9;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 650px) {
   .studio-root .studio-footer a:hover {
-    text-decoration-color: currentColor;
+    text-decoration: underline 1px;
+    text-underline-offset: 0.2em;
   }
 }
 @media (max-width: 1000px) {
@@ -935,13 +936,6 @@
 }
 .studio-root .footer-intro {
   max-width: 420px;
-}
-.studio-root .studio-footer a {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: #d3e0d167;
-  text-underline-offset: 4px;
-  white-space: nowrap;
 }
 .studio-root .contact-links {
   display: flex;
@@ -1348,22 +1342,9 @@
 .studio-root .footer-intro p {
   margin: 0;
 }
-.studio-root .studio-footer a,
-.studio-root .studio-footer a:hover {
-  text-decoration: none;
-}
-.studio-root .studio-footer a {
-  color: #f0f3e9;
-  font-weight: 500;
-}
 .studio-root .contact-links {
   gap: 16px;
   flex: none;
-}
-@media (hover: hover) and (pointer: fine) and (min-width: 650px) {
-  .studio-root .studio-footer a:hover {
-    opacity: 0.75;
-  }
 }
 @media (max-width: 1000px) {
   .studio-root .experience-note {
@@ -1441,22 +1422,6 @@
 }
 .studio-root .studio-footer {
   align-items: flex-start;
-}
-.studio-root .studio-footer a {
-  color: #f0f3e9;
-  transition: color 150ms ease;
-}
-@media (hover: hover) and (pointer: fine) and (min-width: 650px) {
-  .studio-root .studio-footer a:hover {
-    opacity: 1;
-    color: rgb(var(--line));
-    text-decoration: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .studio-root .studio-footer a {
-    transition: none;
-  }
 }
 .studio-root .footer-intro {
   display: block;
