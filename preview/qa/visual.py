@@ -23,7 +23,7 @@ widths = sorted(
 )
 site = "http://127.0.0.1:3192/"
 pages = {
-    "studio": "http://127.0.0.1:3191/ref.html",
+    "studio": "http://127.0.0.1:3191/polish.html",
     "professional-experience": "http://127.0.0.1:3191/ref.html#experience",
     "index-preview": "http://127.0.0.1:3190/index-preview/",
 }

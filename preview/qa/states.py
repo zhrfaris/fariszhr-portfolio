@@ -4,7 +4,16 @@ with sync_playwright() as pw:
     browser = launch(pw)
     checks = []
     for name, selectors in [
-        ("studio", [".experience-note", ".resume-folder", ".card-main", ".card.atlas"]),
+        (
+            "studio",
+            [
+                ".experience-note",
+                ".resume-folder",
+                ".card-main",
+                ".card.saved",
+                ".card.atlas",
+            ],
+        ),
         ("professional-experience", [".experience-cv", ".experience-back"]),
         ("index-preview", ["nav a:first-child"]),
     ]:

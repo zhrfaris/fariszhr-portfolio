@@ -6,6 +6,37 @@ export const metadata: Metadata = {
   title: { absolute: "The Studio — Faris Azhar" },
   alternates: { canonical: "/studio" },
 };
+
+function FooterArrow() {
+  return (
+    <svg
+      className="footer-arrow"
+      aria-hidden="true"
+      focusable="false"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M7 17L17 7"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        stroke="currentColor"
+      />
+      <path
+        d="M7 7H17V17"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        stroke="currentColor"
+      />
+    </svg>
+  );
+}
+
 export default function Page() {
   return (
     <div className="studio-preview">
@@ -163,24 +194,30 @@ export default function Page() {
           <footer className="studio-footer">
             <div className="footer-intro">
               <p>
-                {"Also visit my collection of other design, photography and creative experiments at "}
+                {
+                  "Also visit my collection of other design, photography and creative experiments at "
+                }
                 <a
                   href="/index-preview"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <strong>The Index</strong> ↗
+                  <strong>The Index</strong> <FooterArrow />
                 </a>
               </p>
             </div>
             <nav className="contact-links" aria-label="Contact Faris">
-              <a href="mailto:fariszhr.studio@gmail.com">Email ↗</a>
+              <a href="mailto:fariszhr.studio@gmail.com">
+                {"Email "}
+                <FooterArrow />
+              </a>
               <a
                 href="https://www.linkedin.com/in/fariszhr/"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                LinkedIn ↗
+                {"LinkedIn "}
+                <FooterArrow />
               </a>
             </nav>
           </footer>

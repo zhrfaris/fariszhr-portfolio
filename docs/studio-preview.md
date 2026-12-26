@@ -25,7 +25,7 @@ Open `/index-preview/`, `/studio/` or `/professional-experience/`. Only serve a 
 Use Python with Playwright, NumPy and Pillow. Set `CHROMIUM` to a Chromium executable if it is not at `/usr/bin/chromium`. Use identical browser and system font versions for both sides. Start two additional loopback servers in separate terminals.
 
 1. On port 3190 serve the output of `npm run build:index-preview` from an independent archive of the verified commit, using that commit's dependencies.
-2. On port 3191 serve a directory containing the untouched Case Concepts bytes as `ref.html`. The SHA-256 must be `be626de7eb8bc1f51186097a4b2bf4773555057295050e55e48e9b09b2f4a65c`. The Responsive Review SHA-256 is `d884a29063e4ab9d91bb8fe596a89c5ca250c91e4a8e54cd272e1e60965ab3a4`. Its iframe contains that same HTML with the Experience hash selected.
+2. On port 3191 serve the untouched Studio Polish HTML as `polish.html` (SHA-256 `b85dcd170a2b1081049c7f7332eccdbc0d77ff667296f3498ef5b7cc35e6891d`) alongside the untouched Case Concepts bytes as `ref.html`. The SHA-256 must be `be626de7eb8bc1f51186097a4b2bf4773555057295050e55e48e9b09b2f4a65c`. The Responsive Review SHA-256 is `d884a29063e4ab9d91bb8fe596a89c5ca250c91e4a8e54cd272e1e60965ab3a4`. Its iframe contains that same HTML with the Experience hash selected.
 
 ```sh
 export PYTHONDONTWRITEBYTECODE=1
@@ -35,6 +35,7 @@ PAGE=studio python3 preview/qa/visual.py
 PAGE=professional-experience python3 preview/qa/visual.py
 python3 preview/qa/screen.py
 python3 preview/qa/states.py
+python3 preview/qa/polish.py
 python3 preview/qa/interaction.py
 node --require tsx/cjs preview/qa/gate.cjs
 ```
