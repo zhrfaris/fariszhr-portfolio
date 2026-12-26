@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>MPMD — Responsive review</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#ededeb;color:#202020;font:13px/1.45 Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fbfbfa;border-bottom:1px solid #deded9;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+h1{font-size:15px;font-weight:600;margin:0;white-space:nowrap}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+button{font:inherit;background:transparent;border:0;color:#4a4a47;padding:8px 11px;border-radius:6px;cursor:pointer}
+button:hover{background:#e9e9e6}button[aria-pressed="true"]{background:#292929;color:#fff}button:focus-visible{outline:2px solid #202020;outline-offset:2px}
+.scale{margin-left:auto}.scale button{border:1px solid #d9d9d5}
+main{padding:24px;max-width:1920px;margin:0 auto}
+.stage{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.stage.compare{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(0,.65fr)}
+.card{min-width:0}.viewport-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.viewport-label strong{font-size:13px;font-weight:600}.viewport-label span{font-size:11px;color:#6a6a67;font-variant-numeric:tabular-nums;white-space:nowrap}
+.viewport-scroll{overflow:auto;display:flex;justify-content:safe center;min-width:0;padding:0 0 5px}
+.viewport{position:relative;flex:none;background:#fbfbfa;box-shadow:0 6px 24px #22222216;outline:1px solid #d5d5d1;border-radius:9px;overflow:hidden}
+iframe{display:block;border:0;position:absolute;inset:0;transform-origin:top left;background:#fbfbfa}
+.stage:not(.compare) .card{max-width:1480px;width:100%;margin-inline:auto}
+.hint{margin:0 0 17px;color:#666;font-size:12px}
+@media(max-width:900px){.stage.compare{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage.compare .card:first-child{grid-column:1/-1}}
+@media(max-width:580px){header{padding:12px;gap:8px}main{padding:14px 10px}.stage.compare{grid-template-columns:minmax(0,1fr)}.scale{margin-left:0}button{padding:7px 8px;font-size:12px}}
+</style></head><body>
+<header>
+<h1>MPMD · Responsive review</h1>
+<div class="controls" role="group" aria-label="Viewport presets">
+<button data-preset="compare" aria-pressed="true">Compare</button>
+<button data-preset="desktop" aria-pressed="false">Desktop 1440</button>
+<button data-preset="landscape" aria-pressed="false">Tablet 1024</button>
+<button data-preset="tablet" aria-pressed="false">Tablet 820</button>
+<button data-preset="mobile" aria-pressed="false">Mobile 390</button>
+<button data-preset="small" aria-pressed="false">Mobile 360</button>
+</div>
+<div class="controls scale" role="group" aria-label="Preview scale">
+<button data-scale="fit" aria-pressed="true">Fit</button>
+<button data-scale="actual" aria-pressed="false">100%</button>
+</div>
+</header>
+<main><p class="hint">Live viewports · scroll inside each preview. Choose a single device for a closer review.</p>
+<div class="stage compare" id="stage"></div><section style="margin-top:24px"><h2 style="font-size:15px">Responsive checks</h2><button id="run-qa">Run checks</button><pre id="report" style="white-space:pre-wrap">Ready to test.</pre></section></main>
+<script src="./qa.js"></script></body></html>
