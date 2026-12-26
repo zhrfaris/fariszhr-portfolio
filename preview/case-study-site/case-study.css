@@ -464,9 +464,8 @@ body{font-size:14px;line-height:1.75}
 /* V19 — Experience-style sticky banner and overlaid reading surface. */
 .body-wrap{position:relative;isolation:isolate;padding-bottom:0}
 .case-banner{position:sticky;top:0;z-index:0;align-self:start}
-.case-surface{position:relative;z-index:1;width:100%;background:var(--bg);min-height:100dvh;padding-bottom:var(--chapter-gap);border-radius:16px 16px 0 0}
+.case-surface{position:relative;z-index:1;width:100%;background:var(--bg);min-height:100dvh;padding-bottom:var(--chapter-gap);border-radius:0}
 .case-surface .hero{padding-top:var(--hero-gap);padding-bottom:var(--chapter-gap);gap:0}
-@media(max-width:650px){.case-surface{border-radius:12px 12px 0 0}}
 
 
 /* V20 — unobstructed banner and genuinely static illustrations. */
@@ -484,8 +483,9 @@ body{font-size:13px;line-height:1.75}
 .article .story p,.article .principle-copy p,.article .finding-list li,.article .decision li,.article .story li{font-size:13px;line-height:1.75}
 .article .closing-statement .closing-key{font-size:20px;line-height:1.4}
 .article .closing-statement .closing-support{font-size:13px}
-.site-head .header-back a{font-size:13px;background:transparent;color:var(--ink)}
+.site-head .header-back a{font-family:Geist,var(--font);font-size:13px;font-weight:500;background:transparent;color:var(--ink);text-decoration:none}
 .site-head .header-back a:hover{color:var(--ink)}
+.site-head .header-back a:hover span{text-decoration:underline;text-underline-offset:3px}
 .toc .nav-label{font-size:11px}
 @media(max-width:760px){.hero h1{font-size:26px}}
 @media(max-width:650px){

@@ -62,6 +62,8 @@ async function runQA() {
    test('viewport',w.innerWidth===width);
    test('banner',shown('.case-banner')===(width>1024));
    test('back',shown('.site-head')===(width>1024));
+   test('back label and weight',el('.header-back a span').textContent==='Back to home'&&css('.header-back a').fontWeight==='500');
+   test('flat content surface',css('.case-surface').borderRadius==='0px');
    test('progression',shown('.toc')===(width>650));
    test('no horizontal overflow',d.documentElement.scrollWidth<=d.documentElement.clientWidth+1);
    test('all 13 images decoded',imgs.length===13&&imgs.every(i=>i.naturalWidth>0));

@@ -8,7 +8,7 @@ const source = join(root, 'case-studies');
 const output = join(root, 'case-study-site');
 const check = process.argv.includes('--check');
 const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const back = '<header class="site-head" id="live-style-header"><nav class="header-back" aria-label="Studio"><a class="back" href="/studio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span>Back</span></a></nav></header>';
+const back = '<header class="site-head" id="live-style-header"><nav class="header-back" aria-label="Studio"><a class="back" href="/studio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span>Back to home</span></a></nav></header>';
 
 for (const file of readdirSync(source).filter(file => /^[a-z0-9-]+\.json$/.test(file))) {
   const {title, bannerHtml, heroHtml, chapters} = JSON.parse(readFileSync(join(source,file),'utf8'));
