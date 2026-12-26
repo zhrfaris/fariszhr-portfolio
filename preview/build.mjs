@@ -21,6 +21,17 @@ function include(source, target = source) {
 try {
   include("preview/app/layout.tsx", "app/layout.tsx");
   include("app/(public)/index-preview/page.tsx");
+  const studioRoutes = ["studio", "professional-experience"];
+  include("app/(studio)/layout.tsx");
+  include("app/(studio)/studio.css");
+  for (const route of studioRoutes) include(`app/(studio)/${route}/page.tsx`);
+  for (const file of ["jobs.ts", "showcase.tsx", "stickers.tsx"]) {
+    include("components/studio/" + file);
+  }
+  for (const file of readdirSync("public/studio-assets")) {
+    if (!/^[a-z0-9-]+\.(webp|woff|ttf|svg|png)$/.test(file)) throw new Error("Unexpected artwork: " + file);
+    include("public/studio-assets/" + file);
+  }
   include("app/(public)/layout.tsx");
   for (const route of ["", "photography", "coming-soon"]) {
     include("preview/app/destination.tsx", join("app/(public)", route, "page.tsx"));
@@ -48,13 +59,14 @@ try {
   });
   // Directory indexes work on plain static servers. Keep Next's .txt navigation
   // payloads at their original paths so the approved slashless links still work.
-  for (const name of ["index-preview", "photography", "coming-soon"]) {
+  for (const name of [...studioRoutes, "index-preview", "photography", "coming-soon"]) {
     mkdirSync(join(site, name));
     renameSync(join(site, name + ".html"), join(site, name, "index.html"));
   }
 
   // Fail the build on unexpected routes or references to portfolio services.
   const allowed = new Set([
+    "studio-assets", ...studioRoutes, ...studioRoutes.map(route => route + ".txt"),
     "_next", "index-assets", "index.html", "index.txt", "404.html",
     "index-preview", "index-preview.txt", "photography", "photography.txt",
     "coming-soon", "coming-soon.txt",
@@ -63,8 +75,19 @@ try {
     if (!allowed.has(entry)) throw new Error("Unexpected preview output: " + entry);
   }
   const forbidden = /mongodb(?:\+srv)?:\/\/|DATABASE_URL|AUTH_SECRET|ENCRYPTION_KEY|cloudinary\.com|farisazhar\.com|fariszhr\.studio|\/api\/auth|\/dashboard|\/portfolios\//i;
+  // Exempt only the frozen contact address and outbound case URLs from the service scan.
+  const approvedLinks = [
+    "mailto:fariszhr.studio@gmail.com",
+    "https://www.farisazhar.com/portfolios/one-booking-flow-every-delivery",
+    "https://www.farisazhar.com/portfolios/real-time-supply-and-demand-balancing-for-on-demand-services",
+  ];
   for (const file of readdirSync(site, { recursive: true })) {
-    if (/\.(html|txt|js|css)$/.test(file) && forbidden.test(readFileSync(join(site, file), "utf8"))) {
+    if (!/\.(html|txt|js|css)$/.test(file)) continue;
+    let text = readFileSync(join(site, file), "utf8");
+    if (file === "studio/index.html" || file === "studio.txt") {
+      for (const url of approvedLinks) text = text.replaceAll(url, "");
+    }
+    if (forbidden.test(text)) {
       throw new Error("Unexpected service reference in " + file);
     }
   }

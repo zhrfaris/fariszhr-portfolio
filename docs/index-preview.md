@@ -1,5 +1,7 @@
 # The Index v1
 
+These notes record the frozen Index commit. For the current three-page preview, including the updated Studio destination and the outbound links, see [Studio preview](studio-preview.md).
+
 **Approved and frozen.** The reviewed preview supersedes the original spatial HTML for header placement, responsive layout and touch behavior. The route remains at `/index-preview` with noindex and nofollow. The homepage is unchanged.
 
 ## Design baseline
