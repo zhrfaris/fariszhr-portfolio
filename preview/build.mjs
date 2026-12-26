@@ -1,7 +1,7 @@
 // Build a separate static site. Never run the portfolio build or copy its route tree.
 import { execFileSync } from "node:child_process";
 import {
-  copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   renameSync, rmSync, writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -19,12 +19,19 @@ function include(source, target = source) {
 }
 
 try {
+  execFileSync(process.execPath, ["preview/render-case-studies.mjs", "--check"], { stdio: "inherit" });
   include("preview/app/layout.tsx", "app/layout.tsx");
   include("app/(public)/index-preview/page.tsx");
   const studioRoutes = ["studio", "professional-experience"];
   include("app/(studio)/layout.tsx");
   include("app/(studio)/studio.css");
   for (const route of studioRoutes) include(`app/(studio)/${route}/page.tsx`);
+  // Only the isolated static preview uses the public V27 case study.
+  const studioPage = join(stage, "app/(studio)/studio/page.tsx");
+  const originalStudio = readFileSync(studioPage, "utf8");
+  const oldCaseLink = /href="https:\/\/www\.farisazhar\.com\/portfolios\/one-booking-flow-every-delivery"\s+target="_blank"\s+rel="noopener noreferrer"/;
+  if (!oldCaseLink.test(originalStudio)) throw new Error("MPMD preview link source changed");
+  writeFileSync(studioPage, originalStudio.replace(oldCaseLink, 'href="/case-study-preview/mpmd.html"'));
   for (const file of ["jobs.ts", "showcase.tsx", "stickers.tsx"]) {
     include("components/studio/" + file);
   }
@@ -64,9 +71,11 @@ try {
     renameSync(join(site, name + ".html"), join(site, name, "index.html"));
   }
 
+  cpSync("preview/case-study-site", join(site, "case-study-preview"), { recursive: true });
+
   // Fail the build on unexpected routes or references to portfolio services.
   const allowed = new Set([
-    "studio-assets", ...studioRoutes, ...studioRoutes.map(route => route + ".txt"),
+    "studio-assets", "case-study-preview", ...studioRoutes, ...studioRoutes.map(route => route + ".txt"),
     "_next", "index-assets", "index.html", "index.txt", "404.html",
     "index-preview", "index-preview.txt", "photography", "photography.txt",
     "coming-soon", "coming-soon.txt",
