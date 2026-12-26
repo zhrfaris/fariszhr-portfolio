@@ -13,7 +13,7 @@ const geist = localFont({
 });
 
 const destinations = [
-  { id: "studio", title: "The Studio", lines: ["Selected product design work", "and detailed case studies."], href: "/", sprite: 0 },
+  { id: "studio", title: "The Studio", lines: ["Selected product design work", "and detailed case studies."], href: "/studio", sprite: 0 },
   { id: "archive", title: "The Archive", lines: ["Film photography and visual", "journals, including photo zines."], href: "/photography", sprite: 1 },
   { id: "lab", title: "The Laboratory", lines: ["Hands-on creative experiments", "and interactive prototypes."], href: "/coming-soon", sprite: 2 },
 ] as const;
