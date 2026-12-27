@@ -464,6 +464,24 @@
 }
 
 
+/* Hover takes visual priority while aria-current continues tracking scroll. */
+@media (min-width:651px) and (any-hover:hover){
+  /* Bridge the 1px gap without moving the markers or resizing their links. */
+  .case-study .toc a:not(:last-child)::after{
+    content:"";position:absolute;top:100%;inset-inline:0;height:1px;
+  }
+  .case-study .toc:has(> a:hover) a:not(:hover) .nav-mark{
+    width:8px;background:#c9c9c9;
+  }
+  .case-study .toc:has(> a:hover) a:not(:hover) .nav-label{
+    opacity:0;
+  }
+}
+@media (min-width:651px) and (max-width:1000px) and (any-hover:hover){
+  /* A passed chapter uses the same compact hover color as an upcoming one. */
+  .case-study .toc a[data-passed=true]:hover .nav-mark{background:#55594f}
+}
+
 /* V19 — Experience-style sticky banner and overlaid reading surface. */
 .case-study .body-wrap{position:relative;isolation:isolate;padding-bottom:0}
 .case-study .case-banner{position:sticky;top:0;z-index:0;align-self:start}

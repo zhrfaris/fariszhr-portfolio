@@ -72,8 +72,57 @@ def compare(pages, key, full=False):
                   for y in range(0,a.height,512))
     diff.save(out / f"{key}-diff.png")
     print(key, a.size, "changed pixels", changed, diff.getbbox(), flush=True)
-    if changed:
+    if key == "progress-hover":
+        # The original HTML leaves the first marker active. Its entire 12x2
+        # footprint must now match the next idle marker, including background.
+        marks = pages[0].locator(".toc .nav-mark")
+        first, second = (marks.nth(i).bounding_box() for i in (0, 1))
+        x, y = first["x"], first["y"]
+        idle_y = second["y"]
+        active_box = (x, y, x+12, y+2)
+        assert diff.getbbox() == active_box
+        assert b.crop(active_box).tobytes() == a.crop((x, idle_y, x+12, idle_y+2)).tobytes()
+    elif changed:
         errors.append((key, changed))
+
+
+def hover_priority(page):
+    links = page.locator(".toc a")
+    for width in (651, 820, 1000, 1001, 1024, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.mouse.move(width // 2, 300)
+        page.evaluate("document.querySelector('#proposal').scrollIntoView({behavior:'instant'})")
+        page.locator('.toc [aria-current="location"][href="#proposal"]').wait_for()
+        for index in (0, 4):
+            links.nth(index).hover()
+            page.wait_for_timeout(380)
+            assert page.locator('.toc [aria-current="location"]').get_attribute("href") == "#proposal"
+            assert page.locator(".toc a:not(:hover)").evaluate_all("""links => links.every(a => {
+                const mark = getComputedStyle(a.querySelector('.nav-mark'));
+                return mark.width === '8px' && mark.backgroundColor === 'rgb(201, 201, 201)'
+                    && getComputedStyle(a.querySelector('.nav-label')).opacity === '0';
+            })""")
+            hovered = page.locator(".toc a:hover")
+            assert hovered.locator(".nav-mark").evaluate("e=>getComputedStyle(e).backgroundColor") == (
+                "rgb(48, 48, 48)" if width > 1000 else "rgb(85, 89, 79)"
+            )
+            assert hovered.locator(".nav-label").evaluate("e=>getComputedStyle(e).opacity") == (
+                "1" if width > 1000 else "0"
+            )
+        # Move through the one-pixel gap and keep the pointer parked while scrolling.
+        box = links.nth(4).bounding_box()
+        page.mouse.move(box["x"] + 6, box["y"] + box["height"])
+        assert page.locator(".toc a:hover").count() == 1
+        page.mouse.move(box["x"] + 6, box["y"] + box["height"] + 8)
+        page.evaluate("document.querySelector('#testing').scrollIntoView({behavior:'instant'})")
+        current = page.locator('.toc [aria-current="location"][href="#testing"] .nav-mark')
+        current.wait_for()
+        page.wait_for_timeout(380)
+        assert current.evaluate("e=>getComputedStyle(e).width") == "8px"
+        page.mouse.move(width // 2, 300)
+        page.wait_for_timeout(380)
+        assert current.evaluate("e=>getComputedStyle(e).width") == "12px"
+        print("PASS hover priority, gap, scroll and restoration", width, flush=True)
 
 
 def interactions(pages):
@@ -169,6 +218,7 @@ def test(browser):
         assert page.locator(".body-wrap").text_content()==ref.locator(".body-wrap").text_content()
         compare(pages,str(w),full=w in (390,820,1440))
     interactions(pages)
+    hover_priority(page)
     page.set_viewport_size({"width":1440,"height":900})
     page.locator(".back").click()
     page.wait_for_url(site+"/studio")
