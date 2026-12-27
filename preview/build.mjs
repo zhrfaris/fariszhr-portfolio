@@ -25,14 +25,20 @@ try {
   include("app/(studio)/layout.tsx");
   include("app/(studio)/studio.css");
   for (const route of studioRoutes) include(`app/(studio)/${route}/page.tsx`);
-  // This three-page export has no CMS or unlock endpoint. Keep its original
-  // outbound link and never publish a static copy of the protected article.
+  // This isolated export has no CMS, unlock endpoint or case pages. Retain
+  // its two historic outbound links and the original non-navigable cover.
   const studio = join(stage, "app/(studio)/studio/page.tsx");
-  const casePath = "/portfolios/one-booking-flow-every-delivery";
-  writeFileSync(studio, readFileSync(studio, "utf8").replace(
-    `href="${casePath}"`,
-    `href="https://www.farisazhar.com${casePath}" target="_blank" rel="noopener noreferrer"`,
-  ));
+  const source = readFileSync(studio, "utf8");
+  const isolated = source
+    .replace(
+      /<Link\s+href="\/portfolios\/one-address-every-service"\s+prefetch=\{false\}([\s\S]*?)<\/Link>/,
+      "<article$1</article>",
+    )
+    .replace(
+      /href="(\/portfolios\/[^"]+)"/g,
+      'href="https://www.farisazhar.com$1" target="_blank" rel="noopener noreferrer"',
+    );
+  writeFileSync(studio, isolated);
   for (const file of ["jobs.ts", "showcase.tsx", "stickers.tsx"]) {
     include("components/studio/" + file);
   }

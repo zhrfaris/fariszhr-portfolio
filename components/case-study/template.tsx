@@ -2,9 +2,11 @@
 import { Fragment } from "react";
 import DOMPurify from "isomorphic-dompurify";
 import type { PostSection } from "@prisma/client";
-import type { Artwork, CaseStudy, Copy } from "./types";
+import type { Artwork, CaseStudy, Copy, Demo } from "./types";
+import { DashboardMotion, Walkthrough } from "./motion";
 import Progression from "./progression";
 import "./case-study.css";
+import "./variants.css";
 
 interface Props {
   study: CaseStudy;
@@ -14,7 +16,7 @@ interface Props {
 
 export default function CaseStudyTemplate({ study, sections, editor }: Props) {
   const asset = (file: string) =>
-    "/case-art/" + study.slug + "/" + file + (editor ? "?editor=1" : "");
+    "/case-art/" + study.slug + (editor ? "/editor/" : "/") + file;
 
   // Explicit section titles opt in to a copy slot. Existing CMS sections
   // keep their legacy meaning (including the locked page's teaser).
@@ -36,19 +38,55 @@ export default function CaseStudyTemplate({ study, sections, editor }: Props) {
     };
   }
 
+  function imageTag(image: Artwork, hidden = false) {
+    return (
+      <img
+        width={image.width}
+        height={image.height}
+        src={asset(image.file)}
+        loading="lazy"
+        decoding="async"
+        alt={hidden ? "" : image.alt}
+      />
+    );
+  }
+
   function figure(image: Artwork, variant: string) {
     return (
-      <figure className={"visual " + variant}>
+      <figure className={("visual " + variant).trim()}>
         <div className="image-frame">
-          <img
-            width={image.width}
-            height={image.height}
-            src={asset(image.file)}
-            loading="lazy"
-            decoding="async"
-            alt={image.alt}
-          />
+          {variant === "split-comparison" ? (
+            <>
+              <picture>{imageTag(image)}</picture>
+              <picture>{imageTag(image, true)}</picture>
+            </>
+          ) : (
+            imageTag(image)
+          )}
         </div>
+      </figure>
+    );
+  }
+
+  function demo({ image, id, label }: Demo, embedded = false) {
+    return (
+      <figure
+        className={embedded ? "atlas-flow" : "visual atlas-flow"}
+        id={"demo-" + id}
+        data-atlas-demo={id}
+        aria-label={label}
+      >
+        <img
+          className="atlas-fallback"
+          width={image.width}
+          height={image.height}
+          loading="lazy"
+          decoding="async"
+          src={asset(image.file)}
+          alt={image.alt}
+        />
+        <div className="atlas-mount" />
+        <dialog aria-label={label} />
       </figure>
     );
   }
@@ -64,8 +102,46 @@ export default function CaseStudyTemplate({ study, sections, editor }: Props) {
               {blocks(item.blocks)}
             </div>
           );
+        case "video":
+          return (
+            <figure key={i} className="visual walkthrough">
+              <div className="image-frame motion-stage">
+                <Walkthrough
+                  width={item.width}
+                  height={item.height}
+                  alt={item.alt}
+                  poster={asset(item.poster)}
+                  src={asset(item.file)}
+                />
+                <div className="motion-stills">
+                  <picture>{imageTag(item.storyboard)}</picture>
+                </div>
+              </div>
+              <figcaption>{item.caption}</figcaption>
+            </figure>
+          );
+        case "demo":
+          return <Fragment key={i}>{demo(item)}</Fragment>;
         case "story":
         case "findings":
+          if (item.features?.length)
+            return (
+              <div key={i} className="story">
+                <div
+                  className="case-copy"
+                  dangerouslySetInnerHTML={copy(item)}
+                />
+                {item.features.map((feature) => (
+                  <div key={feature.slot} className="feature">
+                    <div
+                      className="case-copy"
+                      dangerouslySetInnerHTML={copy(feature)}
+                    />
+                    {demo(feature.demo, true)}
+                  </div>
+                ))}
+              </div>
+            );
           return (
             <div
               key={i}
@@ -79,22 +155,34 @@ export default function CaseStudyTemplate({ study, sections, editor }: Props) {
           );
         case "principle":
           return (
-            <div key={i} className="principle" id={"principle-" + item.number}>
+            <div
+              key={i}
+              className="principle"
+              id={item.number ? "principle-" + item.number : undefined}
+            >
               <div className="principle-copy">
                 <h3>
-                  <span>{item.number + "."}</span>
-                  {" " + item.title}
+                  {item.number ? (
+                    <>
+                      <span>{item.number + "."}</span>
+                      {" " + item.title}
+                    </>
+                  ) : (
+                    item.title
+                  )}
                 </h3>
                 <div
                   className="principle-text"
                   dangerouslySetInnerHTML={copy(item.copy)}
                 />
               </div>
-              {figure(item.image, item.variant)}
-              <div
-                className="decision"
-                dangerouslySetInnerHTML={copy(item.decision)}
-              />
+              {item.image && figure(item.image, item.variant)}
+              {item.decision && (
+                <div
+                  className="decision"
+                  dangerouslySetInnerHTML={copy(item.decision)}
+                />
+              )}
             </div>
           );
         case "closing":
@@ -109,7 +197,17 @@ export default function CaseStudyTemplate({ study, sections, editor }: Props) {
     });
   }
   return (
-    <div className="case-study">
+    <div className="case-study" data-study={study.directory}>
+      {study.player && (
+        <>
+          <link
+            rel="stylesheet"
+            href={asset(study.player.style)}
+            precedence="motion"
+          />
+          <DashboardMotion src={asset(study.player.module)} />
+        </>
+      )}
       <header className="site-head" id="live-style-header">
         <nav className="header-back" aria-label="Studio">
           <a className="back" href="/studio">
@@ -179,7 +277,7 @@ export default function CaseStudyTemplate({ study, sections, editor }: Props) {
               {study.chapters.map((c) => (
                 <section
                   key={c.id}
-                  className={"chapter " + c.variant}
+                  className={("chapter " + c.variant).trim()}
                   id={c.id}
                   data-nav-label={c.label}
                 >

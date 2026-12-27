@@ -103,7 +103,7 @@ export const getPostSectionsBySlug = async (slug: string) => {
 export const getPostForMetadata = async (slug: string) => {
   return await db.post.findUnique({
     where: { slug },
-    select: { title: true, excerpt: true },
+    select: { title: true, excerpt: true, status: true, isRestricted: true },
   });
 };
 

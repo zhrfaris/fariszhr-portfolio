@@ -48,11 +48,18 @@ export async function generateMetadata(
   };
 
   try {
-    if (!post) return notFoundMetadata;
+    if (!post || post.status !== "ACTIVE")
+      return { ...notFoundMetadata, robots: { index: false, follow: false } };
+    const canonical = "/portfolios/" + encodeURIComponent(slug);
     return {
       title: post.title,
       description: post.excerpt,
+      alternates: { canonical },
+      ...(post.isRestricted && { robots: { index: false, follow: false } }),
       openGraph: {
+        url: canonical,
+        title: post.title,
+        description: post.excerpt,
         images: [...previousImages],
       },
     };

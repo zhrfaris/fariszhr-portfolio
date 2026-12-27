@@ -10,18 +10,39 @@ export interface Copy {
   html: string;
 }
 
+export interface Demo {
+  kind: "demo";
+  id: string;
+  label: string;
+  image: Artwork;
+}
+
 type Block =
-  | ({ kind: "story" | "findings" } & Copy)
+  | Demo
+  | {
+      kind: "video";
+      file: string;
+      width: number;
+      height: number;
+      alt: string;
+      caption: string;
+      poster: string;
+      storyboard: Artwork;
+    }
+  | ({
+      kind: "story" | "findings";
+      features?: (Copy & { demo: Demo })[];
+    } & Copy)
   | { kind: "figure"; image: Artwork; variant: string }
   | { kind: "split"; blocks: Block[] }
   | {
       kind: "principle";
-      number: number;
+      number?: number;
       title: string;
       copy: Copy;
-      image: Artwork;
+      image?: Artwork;
       variant: string;
-      decision: Copy;
+      decision?: Copy;
     }
   | { kind: "closing"; intro: string; key: string; support: string };
 
@@ -29,6 +50,7 @@ export interface CaseStudy {
   slug: string;
   directory: string;
   banner: Artwork;
+  player?: { style: string; module: string };
   logo: { file: string; alt: string };
   category: string;
   title: string[];

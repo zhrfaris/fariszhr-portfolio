@@ -152,7 +152,9 @@ export default function Page() {
                     </div>
                   </div>
                 </Link>
-                <article
+                <Link
+                  href="/portfolios/one-address-every-service"
+                  prefetch={false}
                   className="card saved"
                   aria-label="Saved Address Standardization"
                 >
@@ -168,12 +170,11 @@ export default function Page() {
                       />
                     </div>
                   </div>
-                </article>
-                <a
+                </Link>
+                <Link
+                  prefetch={false}
                   className="card atlas"
-                  href="https://www.farisazhar.com/portfolios/real-time-supply-and-demand-balancing-for-on-demand-services"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/portfolios/real-time-supply-and-demand-balancing-for-on-demand-services"
                 >
                   <div className="case-face">
                     <div className="case-head">
@@ -187,7 +188,7 @@ export default function Page() {
                       />
                     </div>
                   </div>
-                </a>
+                </Link>
               </div>
             </div>
           </main>
