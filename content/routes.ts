@@ -1,12 +1,25 @@
-// Retain existing destinations until a replacement is published.
+import { publishedStudies, studyPath } from "./portfolio";
+
 export const routes = {
-  studio: "/studio",
-  index: "/index-preview",
-  archive: "/photography",
-  lab: "/coming-soon",
-  experience: "/professional-experience",
+  studio: "/",
+  index: "/index",
+  archive: "/archive",
+  lab: "/lab",
+  experience: "/experience",
 } as const;
 
-export const redirects: { source: string; destination: string; permanent: boolean }[] = [
-  { source: "/portfolios", destination: "/", permanent: false },
+// The archive and lab still serve the existing gallery and availability notice.
+export const redirects = [
+  { source: "/studio", destination: routes.studio, permanent: true },
+  { source: "/index-preview", destination: routes.index, permanent: true },
+  { source: "/professional-experience", destination: routes.experience, permanent: true },
+  ...publishedStudies.map((entry) => ({
+    source: "/portfolios/" + entry.slug, destination: studyPath(entry), permanent: true,
+  })),
+  { source: "/photography", destination: routes.archive, permanent: true },
+  { source: "/coming-soon", destination: routes.lab, permanent: false },
+  { source: "/portfolios", destination: routes.studio, permanent: false },
+  ...[...Object.values(routes), ...publishedStudies.map(studyPath)]
+    .filter((path) => path !== "/")
+    .map((destination) => ({ source: destination + "/", destination, permanent: true })),
 ];

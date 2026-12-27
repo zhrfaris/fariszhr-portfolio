@@ -3,6 +3,8 @@ import { redirects } from "./content/routes";
 
 const nextConfig: NextConfig = {
   sassOptions: { silenceDeprecations: ["legacy-js-api"] },
+  // Match legacy URLs with or without "/" before normalizing canonical pages.
+  skipTrailingSlashRedirect: true,
   redirects: async () => redirects,
   images: {
     // Only allow known public sources through the shared optimizer.

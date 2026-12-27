@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findStudy } from "@/content/portfolio";
+import { studyAt } from "@/content/portfolio";
+import { isProduction, metaURL } from "@/content/seo";
 
-// A streaming loading boundary can already have sent a 200 before notFound().
-// Reject missing and unpublished slugs before starting the article response.
-// Actual content authorization is enforced in the page and media route.
+// Restrict indexing to the canonical production host, including deployments
+// reached via their generated alias. Authorization stays in the server reader.
 export function middleware(request: NextRequest) {
-  const slug = request.nextUrl.pathname.split("/")[2];
-  if (!findStudy(slug)) {
-    return NextResponse.rewrite(new URL("/404", request.url), {
-      status: 404,
-      headers: { "Cache-Control": "private, no-store" },
-    });
+  const path = request.nextUrl.pathname;
+  const response = NextResponse.next();
+  const protectedPage = studyAt(path)?.access.kind === "restricted";
+  if (!isProduction || request.headers.get("host") !== new URL(metaURL).host ||
+      protectedPage || path === "/archive" || path === "/lab") {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
-  return NextResponse.next();
+  return response;
 }
 
-export const config = { matcher: "/portfolios/:slug" };
+export const config = { matcher: ["/((?!_next/|case-art/|favicon.ico).*)"] };

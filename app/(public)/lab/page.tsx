@@ -5,6 +5,10 @@ import React from "react";
 
 import Image from "next/image";
 
+import { pageMetadata } from "@/content/seo";
+
+export const metadata = pageMetadata("/lab", "Work in progress | Muhammad Faris Azhar", false);
+
 const ComingSoonPage = () => {
   return (
     <div className="flex flex-col justify-center items-center h-[75vh] gap-8 max-w-screen-sm mx-auto p-8">

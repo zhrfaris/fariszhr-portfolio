@@ -4,12 +4,9 @@ import { profile } from "@/content/profile";
 import { publishedStudies, studyPath } from "@/content/portfolio";
 import { routes } from "@/content/routes";
 import Link from "next/link";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/content/seo";
 
-export const metadata: Metadata = {
-  title: { absolute: "The Studio — Faris Azhar" },
-  alternates: { canonical: "/studio" },
-};
+export const metadata = pageMetadata("/", "The Studio — Faris Azhar");
 
 function FooterArrow() {
   return (

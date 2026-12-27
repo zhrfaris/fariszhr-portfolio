@@ -2,7 +2,7 @@
 
 ## Boundaries
 
-The parent checkpoint is `cb5448423f9df0075786283eddfe0104abc12cfc` on `feature/private-case-consolidation`. That working tree, its private backup, prior Git history and the deployed site remain separate. This branch leaves the legacy landing routes at / and /photography and keeps The Index at /index-preview. The Studio is /studio. Experience is /professional-experience. Existing case slugs remain under /portfolios. The temporary /portfolios redirect still returns to /.
+The parent checkpoint is `cb5448423f9df0075786283eddfe0104abc12cfc` on `feature/private-case-consolidation`. That working tree, its private backup, prior Git history and the deployed site remain separate. The launch candidate follows the [canonical route map](launch.md). The Studio renders at / and The Index is at /index.
 
 | Previous dependency | Treatment on this branch |
 | --- | --- |
@@ -17,7 +17,7 @@ The parent checkpoint is `cb5448423f9df0075786283eddfe0104abc12cfc` on `feature/
 
 Each unlock uses an independent salted scrypt verifier with bounded input and a timing-safe comparison. A seven-day Secure, HttpOnly, SameSite=Lax host-only cookie is signed against the case slug, expiration and current verifier. HTTPS is required outside trusted loopback. Missing or malformed configuration leaves restricted cases locked. Public metadata and cover images must be explicitly cleared. Private responses are dynamic and served without shared caching. Next image optimization is limited to public sources. Article access also applies to the React Server Component transport.
 
-In each Node process, five failed attempts per case and client in 15 minutes block further attempts. A second 30-attempt case cap and two in-flight verification slots limit concurrent load. Outside Vercel the server uses one shared local bucket and ignores forwarding headers. This is sufficient for local review. Multi-instance or serverless deployment requires a trusted edge throttle or shared limiter before launch. Never trust an arbitrary forwarded address. Authorizing a reader cannot prevent them from saving media already delivered to them.
+In each Node process, five failed attempts per case and client in 15 minutes block further attempts. A second 30-attempt case cap and two in-flight verification slots limit concurrent load. Outside Vercel the server uses one shared local bucket and ignores forwarding headers. This is sufficient for local review. Hosted builds additionally use two shared Vercel Firewall SDK limits before password verification. Missing rules or provider errors deny access. See the launch runbook for required settings. Never trust an arbitrary forwarded address. Authorizing a reader cannot prevent them from saving media already delivered to them.
 
 ## Private packages and storage
 

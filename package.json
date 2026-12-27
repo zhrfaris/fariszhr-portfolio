@@ -4,14 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsx scripts/check-release.ts --if-hosted && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit --incremental false",
     "test": "tsx --test tests/*.test.ts",
     "check:packages": "tsx scripts/check-packages.ts",
     "check:output": "tsx scripts/check-output.ts",
-    "review:access": "tsx scripts/create-access.ts"
+    "review:access": "tsx scripts/create-access.ts",
+    "check:release": "tsx scripts/check-release.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.4",
@@ -19,6 +20,8 @@
     "@radix-ui/react-visually-hidden": "^1.1.0",
     "@tabler/icons-react": "^3.44.0",
     "@tailwindcss/container-queries": "^0.1.1",
+    "@vercel/firewall": "2.0.2",
+    "aws4fetch": "1.0.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lenis": "^1.1.17",
@@ -28,13 +31,12 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "sass": "^1.81.0",
+    "server-only": "0.0.1",
     "sharp": "0.35.6",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.170.0",
-    "zod": "^3.23.8",
-    "aws4fetch": "1.0.20",
-    "server-only": "0.0.1"
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/node": "^20.17.9",

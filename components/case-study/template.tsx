@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- serve the original protected bytes */
+import { routes } from "@/content/routes";
 import { Fragment } from "react";
 import type { Artwork, CaseStudy, Copy, Demo } from "./types";
 import { DashboardMotion, Walkthrough } from "./motion";
@@ -186,7 +187,7 @@ export default function CaseStudyTemplate({ study }: { study: CaseStudy }) {
       )}
       <header className="site-head" id="live-style-header">
         <nav className="header-back" aria-label="Studio">
-          <a className="back" href="/studio">
+          <a className="back" href={routes.studio}>
             <svg
               width="16"
               height="16"

@@ -13,11 +13,7 @@ const toFace = (image?: ImageType | null): CardFace | null =>
       }
     : null;
 
-/**
- * Shared frame for "/" (Product design) and "/photography" (Photo works):
- * the hanging ID card, the mode switcher and the footer. Being a layout, it
- * stays mounted while the two pages swap underneath it.
- */
+// Retain the approved photo switcher and gallery frame on the reserved Archive route.
 export default async function LandingLayout({
   children,
 }: {

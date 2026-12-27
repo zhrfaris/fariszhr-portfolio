@@ -42,6 +42,11 @@ export default function Progression({
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
+    // The locked document has no chapter anchors. Resolve the original
+    // bookmark once when the authorized article is mounted.
+    const target = location.hash && document.getElementById(location.hash.slice(1));
+    if (target && target.closest(".case-study") && scrollY === 0)
+      target.scrollIntoView({ behavior: "instant" });
     syncTitles();
     update();
     compact.addEventListener("change", syncTitles);

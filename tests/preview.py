@@ -4,7 +4,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -27,31 +27,71 @@ def check_site(browser):
     api = ctx.request
     p = ctx.new_page()
     ctx.set_default_timeout(22000)
-    for path in ["/", "/photography", "/coming-soon", "/index-preview", "/studio", "/professional-experience"]:
-        r = api.get(path)
-        assert r.status == 200, path
-    assert api.get("/portfolios", max_redirects=0).status == 307
-    for path in ["/dashboard", "/login", "/api/auth/session", "/portfolios/unknown", "/api/image/upload"]:
-        assert api.get(path).status == 404, path
-    p.goto("/index-preview")
-    p.locator('a[href="/studio"]').click()
+    public = ["/", "/index", "/experience"]
+    reserved = ["/archive", "/lab"]
+    apex = "https://farisazhar.com"
+    for path in public + reserved + ["/" + key for key in records]:
+        r = api.get(path, max_redirects=0)
+        assert r.status == 200 and "noindex" in r.headers["x-robots-tag"], path
+        assert 'name="robots" content="noindex' in r.text()
+        expected = apex if path == "/" else apex + path
+        assert f'rel="canonical" href="{expected}"' in r.text()
+        assert f'property="og:url" content="{expected}"' in r.text()
+    assert "Disallow: /" in api.get("/robots.txt").text()
+    urls = api.get("/sitemap.xml").text()
+    assert urls.count("<loc>") == len(public)
+    for path in public:
+        assert f"<loc>{apex}{path}</loc>" in urls
+    moves = {"/studio": "/", "/index-preview": "/index",
+             "/professional-experience": "/experience", "/photography": "/archive",
+             "/coming-soon": "/lab", "/portfolios": "/"}
+    moves.update({"/portfolios/" + slug: "/" + name for name, slug in records.items()})
+    query = "ref=a&ref=b&label=one%20two&nested=%2Findex%3Fx%3D1"
+    for old, new in moves.items():
+        for suffix in ["", "/"]:
+            r = api.get(old + suffix + "?" + query, max_redirects=0)
+            assert r.status == (307 if old in ["/coming-soon", "/portfolios"] else 308)
+            target = urlsplit(r.headers["location"])
+            assert not target.netloc and target.path == new and not target.fragment
+            assert parse_qsl(target.query) == parse_qsl(query)
+            assert api.get(r.headers["location"], max_redirects=0).status == 200
+    for url in ["/dashboard", "/login", "/api/auth/session", "/portfolios/unknown", "/api/image/upload"]:
+        assert api.get(url).status == 404, url
+    print("PASS canonical pages, preview noindex, sitemap, redirects with duplicate query keys and slashes")
+    for path in reserved:
+        p.goto("/index")
+        p.locator(f'a[href="{path}"]').click()
+        p.wait_for_url(base + path)
+        p.locator('a[href="/"]').first.click()
+        p.wait_for_url(base + "/")
+    p.goto("/")
+    with ctx.expect_page() as popup:
+        p.locator('.studio-footer a[href="/index"]').click()
+    assert p.url == base + "/"
+    p = popup.value
+    p.wait_for_url(base + "/index")
+    p.locator('a[href="/"]').click()
+    p.wait_for_url(base + "/")
     resume = p.locator(".resume-folder").get_attribute("href")
     assert resume.startswith("https://drive.google.com/file/d/") and resume.endswith("/view")
     p.locator(".experience-note").click()
-    p.wait_for_url("**/professional-experience")
+    p.wait_for_url(base + "/experience")
     download = p.locator(".experience-cv").get_attribute("href")
     assert download == "https://drive.google.com/uc?export=download&id=" + resume.split("/")[-2]
     p.locator(".experience-back").click()
-    p.wait_for_url("**/studio")
+    p.wait_for_url(base + "/")
     print("PASS landing, photography, placeholders, redirects, Index, Studio, Experience and removed routes")
 
     for name, slug in records.items():
         ctx.clear_cookies()
         manifest = packages[name]
         package = args.packages / name
-        article = "/portfolios/" + slug
+        article = "/" + name
+        legacy = "/portfolios/" + slug
         media = "/case-art/" + slug + "/"
         first = next(iter(manifest["files"]))
+        assert api.get(legacy).url == base + article
+        assert "/case-art/" not in api.get(legacy).text()
         locked = api.get(article)
         assert locked.status == 200 and "no-store" in locked.headers["cache-control"]
         flight = api.get(article, headers={"RSC": "1"})
@@ -69,7 +109,7 @@ def check_site(browser):
         assert api.get(media + "editor/" + first).status == 404
         assert api.get(media + first + "?editor=1").status == 404
         assert api.get("/_next/image", params={"url": media + first, "w": "640", "q": "75"}).status == 400
-        p.goto("/studio")
+        p.goto("/")
         p.locator(f'a[href="{article}"]').click()
         p.wait_for_url("**" + article)
         field = p.locator("#passcode")
@@ -79,12 +119,18 @@ def check_site(browser):
         field.press("Enter")
         p.locator("#passcode-error").wait_for()
         assert api.get(media + first).status == 403
+        anchor = manifest["study"]["chapters"][3]["id"]
+        p.goto(legacy + "?ref=review#" + anchor)
+        assert p.url == base + article + "?ref=review#" + anchor
         field.fill(access[name])
         field.press("Enter")
         p.locator(".case-study").first.wait_for()
         p.wait_for_load_state("networkidle")
         assert p.locator(".case-study").count() == 1
         assert p.locator(".chapter").count() == len(manifest["study"]["chapters"])
+        p.wait_for_selector('.toc a[aria-current="location"][href="#' + anchor + '"]', state="attached")
+        assert p.url == base + article + "?ref=review#" + anchor
+        assert 0 <= p.locator("#" + anchor).bounding_box()["y"] <= 125
         cookie = next(x for x in ctx.cookies() if x["name"] == "__Host-case-" + name)
         assert cookie["secure"] and cookie["httpOnly"] and cookie["sameSite"] == "Lax"
         assert time.time() < cookie["expires"] <= time.time() + 7 * 86400 + 60
@@ -125,8 +171,11 @@ def check_site(browser):
                     assert status == 206 and actual == hashlib.sha256(video[a:b+1]).hexdigest()
                     assert hdrs["content-range"] == f"bytes {a}-{b}/{len(video)}"
                 assert fetch(url, headers={"Range": "bytes=999999999-"})[0] == 416
+        p.goto(legacy)
+        p.locator(".case-study").first.wait_for()
+        assert p.url == base + article
         p.locator(".back").click()
-        p.wait_for_url("**/studio")
+        p.wait_for_url(base + "/")
         ctx.clear_cookies()
         cookie["value"] = cookie["value"][:-1] + ("A" if cookie["value"][-1] != "A" else "B")
         ctx.add_cookies([cookie])

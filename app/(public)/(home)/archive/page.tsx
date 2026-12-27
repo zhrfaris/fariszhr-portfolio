@@ -1,13 +1,10 @@
-import { Metadata } from "next";
+import { pageMetadata } from "@/content/seo";
 
 import { getPublicGalleryPhotos, getUser } from "@/components/landing/data";
 import LandingIntro, { LandingContent } from "@/components/landing/landing-intro";
 import PhotoGrid from "@/components/landing/photo-grid";
 
-export const metadata: Metadata = {
-  title: "Photo works",
-  alternates: { canonical: "/photography" },
-};
+export const metadata = pageMetadata("/archive", "Photo works | Muhammad Faris Azhar", false);
 
 export default async function PhotographyPage() {
   const [user, photos] = await Promise.all([

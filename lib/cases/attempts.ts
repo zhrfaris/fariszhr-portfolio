@@ -1,4 +1,4 @@
-// Local single-process guard. Multi-instance hosts also need a shared edge limit.
+// Bound local work in addition to the deployment-wide firewall checks.
 // Reserve before awaiting scrypt so concurrent failures cannot bypass the limit.
 export class Attempts {
   private buckets = new Map<string, { count: number; until: number }>();

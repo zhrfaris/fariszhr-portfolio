@@ -57,4 +57,5 @@ export const portfolio: readonly StudyEntry[] = [
 
 export const publishedStudies = portfolio.filter((item) => item.status === "published");
 export const findStudy = (slug: string) => publishedStudies.find((item) => item.slug === slug);
-export const studyPath = (item: StudyEntry) => `/portfolios/${item.slug}`;
+export const studyPath = (item: StudyEntry) => "/" + item.directory;
+export const studyAt = (path: string) => publishedStudies.find((item) => studyPath(item) === path);

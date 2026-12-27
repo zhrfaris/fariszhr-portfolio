@@ -6,7 +6,9 @@ const metaDescription =
   "Humanizing technology through design | Embark on transformative journeys with companies I've collaborated with. Uncover challenges and strategic approaches to elevate the product | Portfolio website of Muhammad Faris Azhar, a Product Designer showcasing UX/UI design work and projects.";
 const metaImage =
   "https://res.cloudinary.com/dvafoy3bz/image/upload/v1737010262/portfolio-2/ogl1u28yvjcuazduz1at.jpg";
-export const metaURL = process.env.SITE_ORIGIN || "https://www.fariszhr.studio/";
+export const metaURL = "https://farisazhar.com";
+
+export const isProduction = process.env.VERCEL_ENV === "production";
 
 export const siteMetadata: Metadata = {
   title: {
@@ -19,15 +21,7 @@ export const siteMetadata: Metadata = {
   alternates: {
     canonical: metaURL,
   },
-  robots: {
-    index: true,
-    follow: true,
-    nocache: false,
-    googleBot: {
-      index: true,
-      follow: true,
-    },
-  },
+  robots: isProduction ? { index: true, follow: true } : { index: false, follow: false },
   metadataBase: new URL(metaURL),
   openGraph: {
     title: metaTitle,
@@ -53,3 +47,13 @@ export const siteMetadata: Metadata = {
   },
   manifest: "/manifest.json",
 };
+
+export function pageMetadata(path: string, title: string, discoverable = true): Metadata {
+  return {
+    title: { absolute: title },
+    alternates: { canonical: path },
+    openGraph: { ...siteMetadata.openGraph, title, url: path },
+    twitter: { ...siteMetadata.twitter, title },
+    ...(!discoverable && { robots: { index: false, follow: false } }),
+  };
+}

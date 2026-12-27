@@ -1,14 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
+import { routes } from "@/content/routes";
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/content/seo";
 import { Stickers } from "@/components/studio/stickers";
 import { jobs } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { Showcase } from "@/components/studio/showcase";
-export const metadata: Metadata = {
-  title: { absolute: "Professional experience — Faris Azhar" },
-  alternates: { canonical: "/professional-experience" },
-};
+export const metadata = pageMetadata("/experience", "Professional experience — Faris Azhar");
 export default function Page() {
   return (
     <section
@@ -54,7 +52,7 @@ export default function Page() {
             className="experience-nav experience-hero-actions"
             aria-label="Experience navigation"
           >
-            <a className="experience-back" href="/studio">
+            <a className="experience-back" href={routes.studio}>
               Back to home
             </a>
             <a

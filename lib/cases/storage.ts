@@ -84,8 +84,11 @@ export function r2Storage(): Storage {
   });
   async function get(path: string, method = "GET", headers: Record<string, string> = {}) {
     const request = await client.sign(origin + path, { method, headers });
-    const res = await fetch(request, { cache: "no-store", redirect: "error" });
-    if (!res.ok) throw Error("Private object unavailable");
+    const res = await fetch(request, {
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(90_000),
+    });
+    if (!res.ok || (!headers.range && res.status !== 200))
+      throw Error("Private object unavailable");
     return res;
   }
   return {
@@ -111,7 +114,10 @@ export function r2Storage(): Storage {
             const headers: Record<string, string> = { "if-match": tag };
             if (range) headers.range = `bytes=${range.start}-${range.end}`;
             const res = await get(path, "GET", headers);
+            const length = range ? range.end - range.start + 1 : size;
             if (!res.body || res.status !== (range ? 206 : 200) ||
+              (res.headers.has("content-length") && Number(res.headers.get("content-length")) !== length) ||
+              (res.headers.has("etag") && res.headers.get("etag") !== tag) ||
               (range && res.headers.get("content-range") !== `bytes ${range.start}-${range.end}/${size}`))
               throw Error("Unexpected origin range");
             return res.body;
@@ -126,6 +132,8 @@ export function r2Storage(): Storage {
 }
 
 export function configuredStorage(): Storage {
+  if ((process.env.VERCEL_ENV || process.env.VERCEL === "1") && process.env.CASE_STORAGE !== "r2")
+    throw Error("Hosted releases require private R2 storage");
   switch (process.env.CASE_STORAGE ?? "local") {
     case "local": return localStorage(required("CASE_STUDY_ROOT"));
     case "r2": return r2Storage();

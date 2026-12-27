@@ -4,7 +4,7 @@ import { metaURL } from "@/content/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    "/", "/studio", "/professional-experience", "/photography",
+    "/", "/index", "/experience",
     ...publishedStudies.filter((item) => item.access.kind === "public").map(studyPath),
   ].map((path) => ({ url: new URL(path, metaURL).href }));
 }
