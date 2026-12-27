@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -129,11 +130,10 @@ export default function Page() {
                     </div>
                   </div>
                 </a>
-                <a
+                <Link
+                  prefetch={false}
                   className="card card-main"
-                  href="https://www.farisazhar.com/portfolios/one-booking-flow-every-delivery"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/portfolios/one-booking-flow-every-delivery"
                 >
                   <div className="case-face">
                     <div className="case-head">
@@ -151,7 +151,7 @@ export default function Page() {
                       />
                     </div>
                   </div>
-                </a>
+                </Link>
                 <article
                   className="card saved"
                   aria-label="Saved Address Standardization"

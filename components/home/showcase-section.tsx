@@ -1,4 +1,5 @@
 import React from "react";
+import { getCaseStudy } from "@/content/case-studies";
 import ShowcaseCard from "./showcase-card";
 import ShowcaseSectionWrapper from "./showcase-section-wrapper";
 import { Post } from "./hero-section";
@@ -14,7 +15,7 @@ const ShowcaseSection = async ({ posts }: { posts: Post[] }) => {
             description={post.excerpt}
             categories={post.categories}
             link={
-              post.post_sections?.length > 0
+              post.post_sections?.length > 0 || getCaseStudy(post.slug)
                 ? `/portfolios/${post.slug}`
                 : `/coming-soon`
             }

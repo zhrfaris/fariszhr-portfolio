@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Monitor, Smartphone } from "lucide-react";
 
+import CaseStudyTemplate from "@/components/case-study/template";
+import type { CaseStudy } from "@/components/case-study/types";
 import { Portfolio } from "@/actions/post/get/types";
 import PortfolioDetail from "@/components/portfolio-detail/portfolio-detail";
 import LenisProvider from "@/components/utils/providers/lenis-provider";
@@ -28,6 +30,7 @@ const MOBILE_WIDTH = 390;
 
 interface PostPreviewProps {
   savedPost: NonNullable<Portfolio>;
+  study?: CaseStudy;
   isFrame: boolean;
   header: React.ReactNode;
 }
@@ -62,7 +65,7 @@ function useEditorPreview(postId: string) {
   return { data, ready };
 }
 
-const PostPreview = ({ savedPost, isFrame, header }: PostPreviewProps) => {
+const PostPreview = ({ savedPost, isFrame, header, study }: PostPreviewProps) => {
   const { data, ready } = useEditorPreview(savedPost.id);
   const [device, setDevice] = useState<Device>("desktop");
 
@@ -72,7 +75,9 @@ const PostPreview = ({ savedPost, isFrame, header }: PostPreviewProps) => {
   const post = mergePreview(savedPost, data);
 
   // Exactly what the public /portfolios/[slug] page renders.
-  const page = (
+  const page = study ? (
+    <CaseStudyTemplate study={study} sections={post.post_sections} editor />
+  ) : (
     <LenisProvider>
       <main>
         {header}

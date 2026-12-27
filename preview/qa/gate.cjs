@@ -40,6 +40,10 @@ const stubs = {
     MAIN_USERNAME: "fixture",
     db: { post: { findUnique: async () => post } },
   },
+  "server-only": {},
+  "@/components/case-study/template": component,
+  "@/components/layouts/header": component,
+  "@/components/utils/providers/lenis-provider": component,
   "@/components/portfolio-detail/portfolio-detail": component,
   "@/components/portfolio-detail/passcode-form": component,
 };
@@ -49,7 +53,7 @@ Module._load = function (id, ...rest) {
   return original.call(this, id, ...rest);
 };
 const { createUnlockToken } = load("./lib/post-lock.ts");
-const Page = load("./app/(public)/portfolios/[slug]/page.tsx").default;
+const Page = load("./app/(case-studies)/portfolios/[slug]/page.tsx").default;
 const { encrypt } = load("./app/(private)/api/utils.ts");
 const { unlockPost } = load("./actions/post/unlock/index.ts");
 const { GET } = load("./app/(private)/api/post/[slug]/post_section/route.ts");
@@ -63,7 +67,8 @@ async function run() {
     return unlockPost("sample", data);
   };
   const render = async () =>
-    (await Page({ params: Promise.resolve({ slug: "sample" }) })).props;
+    (await Page({ params: Promise.resolve({ slug: "sample" }) })).props.children
+      .props;
   await assert.rejects(render, /404/);
   post = {
     id: "fixture",

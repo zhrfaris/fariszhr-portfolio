@@ -11,9 +11,11 @@ import { unlockPost } from "@/actions/post/unlock";
 const PasscodeForm = ({
   email: ownerEmail,
   slug,
+  startAtTop = false,
 }: {
   email?: string | null;
   slug: string;
+  startAtTop?: boolean;
 }) => {
   const email = ownerEmail || "fariszhr.studio@gmail.com";
   const router = useRouter();
@@ -34,6 +36,7 @@ const PasscodeForm = ({
         inputRef.current?.select();
       } else {
         setError(null);
+        if (startAtTop) window.scrollTo({ top: 0, behavior: "instant" });
         // Re-render on the server: it now sees the unlock cookie and sends
         // the Content.
         router.refresh();

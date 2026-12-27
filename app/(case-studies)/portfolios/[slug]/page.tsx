@@ -1,4 +1,9 @@
 import React from "react";
+import { connection } from "next/server";
+import Header from "@/components/layouts/header";
+import LenisProvider from "@/components/utils/providers/lenis-provider";
+import CaseStudyTemplate from "@/components/case-study/template";
+import { getCaseStudy } from "@/content/case-studies";
 import PortfolioDetail from "@/components/portfolio-detail/portfolio-detail";
 import {
   getPortfolioBySlug,
@@ -59,7 +64,9 @@ export async function generateMetadata(
 
 const PortfolioDetailPage = async ({ params }: PortfolioDetailPageProps) => {
   const { slug } = await params;
-  // const session = await auth();
+  const study = getCaseStudy(slug);
+  // A published case can be locked or unpublished at any time.
+  if (study) await connection();
 
   const post = await getPortfolioBySlug(slug);
 
@@ -67,7 +74,7 @@ const PortfolioDetailPage = async ({ params }: PortfolioDetailPageProps) => {
     notFound();
   }
 
-  if (post.post_sections.length === 0) {
+  if (!study && post.post_sections.length === 0) {
     redirect("/coming-soon");
   }
 
@@ -82,18 +89,52 @@ const PortfolioDetailPage = async ({ params }: PortfolioDetailPageProps) => {
     const user = await getUser();
     const lockedPost = {
       ...publicPost,
-      post_sections: buildLockedPreview(post.post_sections),
+      post_sections: buildLockedPreview(
+        study
+          ? post.post_sections.filter(
+              (section) => !section.title.trim().startsWith("Case: "),
+            )
+          : post.post_sections,
+      ),
     } as unknown as NonNullable<typeof post>;
 
     return (
-      <PortfolioDetail
-        post={lockedPost}
-        lockedSlot={<PasscodeForm slug={slug} email={user?.email} />}
-      />
+      <LegacyLayout>
+        <PortfolioDetail
+          post={lockedPost}
+          lockedSlot={
+            <PasscodeForm
+              slug={slug}
+              email={user?.email}
+              startAtTop={!!study}
+            />
+          }
+        />
+      </LegacyLayout>
     );
   }
 
-  return <PortfolioDetail post={publicPost as NonNullable<typeof post>} />;
+  if (study)
+    return <CaseStudyTemplate study={study} sections={post.post_sections} />;
+
+  return (
+    <LegacyLayout>
+      <PortfolioDetail post={publicPost as NonNullable<typeof post>} />
+    </LegacyLayout>
+  );
 };
+
+// Only legacy articles and locked teasers use the portfolio header and Lenis.
+// The editorial layout uses native scrolling for anchors and sticky layers.
+function LegacyLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <LenisProvider>
+      <main>
+        <Header />
+        {children}
+      </main>
+    </LenisProvider>
+  );
+}
 
 export default PortfolioDetailPage;

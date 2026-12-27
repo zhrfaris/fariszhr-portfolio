@@ -1,4 +1,5 @@
 import { getPortfolioBySlug } from "@/actions/post/get";
+import { getCaseStudy } from "@/content/case-studies";
 import { auth } from "@/auth";
 import PostPreview from "@/components/dashboard/posts/post-preview";
 import Header from "@/components/layouts/header";
@@ -42,13 +43,17 @@ const PostPreviewPage = async ({
   // handed over any unsaved state.
   const post = await getPortfolioBySlug(slug);
   if (!post) notFound();
+  const study = getCaseStudy(slug);
+  if (study && (!session.user.id || session.user.id !== post.authorId))
+    notFound();
 
   return (
     <PostPreview
-      savedPost={post}
+      savedPost={{ ...post, passwordHashed: null }}
+      study={study}
       // Inside the Mobile iframe: just the page, no toolbar.
       isFrame={frame === "1"}
-      header={<Header />}
+      header={study ? null : <Header />}
     />
   );
 };
