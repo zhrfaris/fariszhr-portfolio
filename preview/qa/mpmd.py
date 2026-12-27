@@ -93,6 +93,10 @@ def hover_priority(page):
         page.mouse.move(width // 2, 300)
         page.evaluate("document.querySelector('#proposal').scrollIntoView({behavior:'instant'})")
         page.locator('.toc [aria-current="location"][href="#proposal"]').wait_for()
+        links.nth(2).hover()
+        assert page.locator(".toc .nav-label").evaluate_all(
+            "labels => labels.every(label => getComputedStyle(label).fontWeight === '400')"
+        )
         for index in (0, 4):
             links.nth(index).hover()
             page.wait_for_timeout(380)

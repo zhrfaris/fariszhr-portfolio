@@ -38,7 +38,7 @@
 .case-study .toc a:hover .nav-mark,.case-study .toc a:focus-visible .nav-mark{width:25px;background:#55594f}
 .case-study .toc a[aria-current=location]:hover .nav-mark{background:var(--accent)}
 .case-study .nav-label{position:absolute;right:35px;top:50%;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(4px,-50%);font-size:11.5px;line-height:1.4;background:#fbfbfa;color:#62655d;border-radius:6px;padding:3px 6px;transition:opacity .14s ease,transform .19s cubic-bezier(.22,.8,.25,1)}
-.case-study .toc:hover .nav-label,.case-study .toc:focus-within .nav-label{opacity:1;transform:translate(0,-50%)}.case-study .toc a[aria-current=location] .nav-label{color:var(--ink);font-weight:700}.case-study .toc a:hover .nav-label{color:var(--ink)}
+.case-study .toc:hover .nav-label,.case-study .toc:focus-within .nav-label{opacity:1;transform:translate(0,-50%)}.case-study .toc a[aria-current=location] .nav-label{color:var(--ink)}.case-study .toc a:hover .nav-label{color:var(--ink)}
 .case-study .chapter{padding:35px 0 41px;border-bottom:1px solid var(--line);scroll-margin-top:8px}
 .case-study .chapter-head h2{font-size:26px;line-height:1.28;font-weight:640;margin-bottom:17px;letter-spacing:-.035em}
 .case-study .story{max-width:630px}.case-study .story p{font-size:14.5px;line-height:1.75}
@@ -97,7 +97,7 @@
 .case-study .toc a[aria-current=location] .nav-mark{width:8px;height:2px;background:#555a50}
 .case-study .toc a:hover .nav-mark,.case-study .toc a:focus-visible .nav-mark{width:8px}
 .case-study .nav-label{position:absolute;inset:50% auto auto 2px;right:auto;left:2px;transform:translate(0,-50%) scaleX(.92);transform-origin:left center;display:block;pointer-events:none;white-space:nowrap;font:400 11.5px/1.4 var(--font);color:#858980;opacity:0;padding:0;border:0;background:transparent;box-shadow:none;transition:opacity .13s ease,transform .20s cubic-bezier(.2,.8,.2,1)}
-.case-study .toc a[aria-current=location] .nav-label{font-weight:700;color:#333730}
+.case-study .toc a[aria-current=location] .nav-label{color:#333730}
 .case-study .toc a:hover .nav-label{color:#222721}
 .case-study .toc:hover,.case-study .toc:focus-within{width:186px;background:#fbfbfaf2}
 .case-study .toc:hover a,.case-study .toc:focus-within a{width:176px;height:16px}
@@ -389,7 +389,7 @@
     background:transparent;box-shadow:none;border:none;padding:0;
     transition:transform 340ms var(--rail-ease),opacity 200ms ease;
   }
-  .case-study .toc a[aria-current=location] .nav-label{color:#202020;font-weight:700}
+  .case-study .toc a[aria-current=location] .nav-label{color:#202020}
   .case-study .toc a:hover .nav-label,.case-study .toc a:focus-visible .nav-label{color:#202020}
   .case-study .toc:is(:hover,:focus-within){background:transparent;box-shadow:none}
 }
