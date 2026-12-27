@@ -13,7 +13,7 @@ Start by checking the branch, status, untracked files and the most recent approv
 | Studio profile, name, role, email, LinkedIn, résumé file ID | `content/profile.ts` | Studio, Experience download, public header and footer, password form and SEO |
 | Previous roles | `content/experience.ts` | Experience rows and the existing showcase |
 | Legacy landing copy and card art | `landing` in `content/profile.ts` | Existing landing shell, profile faces, band and lanyard settings |
-| Photography collections and order | `collections` in `content/collections.ts` | Published collections flatten into the original gallery, viewer and zine |
+| Photography collections and order | `collections` in `content/collections.ts` | Reserved gallery data. The current Archive displays Coming Soon |
 | Lab catalogue | `experiments` in `content/collections.ts` | Typed future catalogue only. Keep the original coming-soon destination until a page is approved. |
 | Index destinations, redirects | `content/routes.ts` | Index, Studio and Next redirects |
 | Site title, social image, canonical origin and description | `content/seo.ts` | Root metadata, sitemap and robots. Use the fixed apex origin for metadata. Keep navigation relative. |
@@ -29,8 +29,8 @@ Start by checking the branch, status, untracked files and the most recent approv
 
 ## Photography, Lab and other content
 
-- Give each collection a stable slug, title, draft or published status and ordered photos with unique IDs, alt text, approved img_url and native img_width and img_height. Existing Cloudinary URLs are transformed only by the existing public gallery helper. Do not put private mockups or uncleared photographs into these arrays. The original database gallery was unavailable. Empty arrays deliberately use the existing empty state.
-- Lab records have a slug, title, status and local href. Add new experiences only when their design and assets are supplied. The reserved Archive route shows the existing photo gallery. The Lab route shows the existing availability notice. Keep both out of the sitemap until approved.
+- Give each collection a stable slug, title, draft or published status and ordered photos with unique IDs, alt text, approved img_url and native img_width and img_height. Existing Cloudinary URLs are transformed only by the existing public gallery helper. Do not put private mockups or uncleared photographs into these arrays. The original database gallery was unavailable. The gallery remains offline during launch.
+- Lab records have a slug, title, status and local href. Add new experiences only when their design and assets are supplied. Both reserved routes render `components/common/coming-soon.tsx`. Edit this single component for future shared changes. Keep their separate canonical metadata and return link to The Index. Keep both out of the sitemap until approved.
 - The CV file ID drives separate view and download links. Check both in a signed-out browser before publication. Do not replace unavailable documents with guessed destinations.
 - For moved URLs add an explicit source and destination to `redirects`. Use a temporary redirect until the mapping is approved. Check for loops, keep query parameters where needed and verify old bookmarks. Do not guess missing CMS slugs.
 - Keep the renderer independent of source format. A future CMS adapter would return the existing public registry and validated study type through the same server boundary. It must never import private data into client code or bypass publication and access checks.

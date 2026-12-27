@@ -107,6 +107,15 @@ def check_site(browser):
             assert not target.netloc and target.path == new and not target.fragment
             assert parse_qsl(target.query) == parse_qsl(query)
             assert api.get(r.headers["location"], max_redirects=0).status == 200
+    retired = ["extend-booking-mid-service", "crypto-staking"]
+    for slug in retired:
+        assert slug not in urls
+        for prefix in ["/portfolios/", "/"]:
+            for suffix in ["", "/", "?ref=old"]:
+                r = api.get(prefix + slug + suffix, max_redirects=0)
+                assert r.status == 404 and "location" not in r.headers, r.url
+        for path in public + reserved:
+            assert slug not in api.get(path).text()
     for url in ["/dashboard", "/login", "/api/auth/session", "/portfolios/unknown", "/api/image/upload"]:
         assert api.get(url).status == 404, url
     print("PASS canonical pages, preview noindex, sitemap, redirects with duplicate query keys and slashes")
@@ -114,8 +123,11 @@ def check_site(browser):
         p.goto("/index")
         p.locator(f'a[href="{path}"]').click()
         p.wait_for_url(base + path)
-        p.locator('a[href="/"]').first.click()
-        p.wait_for_url(base + "/")
+        p.get_by_role("heading", name="Work in progress").wait_for()
+        assert p.locator('link[rel="canonical"]').get_attribute("href") == apex + path
+        assert p.locator('main img').evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
+        p.locator('main a[href="/index"]').click()
+        p.wait_for_url(base + "/index")
     p.goto("/")
     with ctx.expect_page() as popup:
         p.locator('.studio-footer a[href="/index"]').click()
@@ -132,7 +144,7 @@ def check_site(browser):
     assert download == "https://drive.google.com/uc?export=download&id=" + resume.split("/")[-2]
     p.locator(".experience-back").click()
     p.wait_for_url(base + "/")
-    print("PASS landing, photography, placeholders, redirects, Index, Studio, Experience and removed routes")
+    print("PASS Coming Soon, Index round trips, Studio, Experience and retired URLs")
 
     for url in ["/.env", "/.env.local", "/review.txt", "/access/local.env", "/.git/config",
                 "/package.json", "/README.md", "/tests/preview.py", "/backup.tar", "/Origin-QA.zip"]:

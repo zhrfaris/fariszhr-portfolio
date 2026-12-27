@@ -8,7 +8,6 @@ export const routes = {
   experience: "/experience",
 } as const;
 
-// The archive and lab still serve the existing gallery and availability notice.
 export const redirects = [
   { source: "/studio", destination: routes.studio, permanent: true },
   { source: "/index-preview", destination: routes.index, permanent: true },
