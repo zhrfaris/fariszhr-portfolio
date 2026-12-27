@@ -1,12 +1,17 @@
-import { releaseIssues } from "../lib/cases/release";
-import { deployed } from "../lib/cases/firewall";
+import { restrictedStudies } from "../content/portfolio";
+import { checkPublicMedia } from "./public-media";
 
-if (!process.argv.includes("--if-hosted") || deployed()) {
+async function main() {
+  await checkPublicMedia();
+  if (!restrictedStudies.length) return;
+  const { deployed } = await import("../lib/cases/firewall");
+  if (process.argv.includes("--if-hosted") && !deployed()) return;
+  const { releaseIssues } = await import("../lib/cases/release");
   const issues = releaseIssues();
-  if (issues.length) {
-    console.error("Release configuration incomplete", issues.join(", "));
-    process.exitCode = 1;
-  } else {
-    console.log("Release configuration present. Verify live storage and firewall rules separately.");
-  }
+  if (issues.length) throw Error("Release configuration incomplete " + issues.join(", "));
 }
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

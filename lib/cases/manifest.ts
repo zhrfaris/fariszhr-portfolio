@@ -43,7 +43,7 @@ const block: z.ZodType<Block> = z.lazy(() => z.union([
   }),
   z.object({ kind: z.literal("closing"), intro: text, key: text, support: text }),
 ]));
-const study: z.ZodType<CaseStudy> = z.object({
+export const articleSchema: z.ZodType<CaseStudy> = z.object({
   slug: text, directory: text, banner: artwork,
   player: z.object({ style: file, module: file }).optional(),
   logo: z.object({ file, alt: text }),
@@ -55,7 +55,7 @@ const study: z.ZodType<CaseStudy> = z.object({
 });
 
 export const digest = z.string().regex(/^[a-f0-9]{64}$/);
-const manifest = z.object({ study, files: z.record(file, digest) });
+const manifest = z.object({ study: articleSchema, files: z.record(file, digest) });
 export type StudyPackage = z.infer<typeof manifest>;
 
 export function parsePackage(source: string, entry: StudyEntry): StudyPackage {

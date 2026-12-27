@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- serve the original protected bytes */
+/* eslint-disable @next/next/no-img-element -- serve the original bytes */
 import { routes } from "@/content/routes";
 import { Fragment } from "react";
 import type { Artwork, CaseStudy, Copy, Demo } from "./types";
@@ -7,8 +7,8 @@ import Progression from "./progression";
 import "./case-study.css";
 import "./variants.css";
 
-export default function CaseStudyTemplate({ study }: { study: CaseStudy }) {
-  const asset = (file: string) => `/case-art/${study.slug}/${file}`;
+export default function CaseStudyTemplate({ study, mediaRoot }: { study: CaseStudy; mediaRoot: string }) {
+  const asset = (file: string) => mediaRoot + "/" + file;
 
   // Authored markup is checked against the limited copy grammar at ingestion.
   function copy({ html }: Copy) {

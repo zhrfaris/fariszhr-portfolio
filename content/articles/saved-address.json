@@ -1,0 +1,320 @@
+{
+  "slug": "one-address-every-service",
+  "directory": "saved-address",
+  "banner": {
+    "file": "banner.png",
+    "alt": "Gojek’s Saved Address components, including the location card, delivery instructions, address labels and contact fields.",
+    "width": 1840,
+    "height": 450
+  },
+  "logo": {
+    "file": "gojek.svg",
+    "alt": "Gojek"
+  },
+  "category": "Saved Address · Mobile App · Platform Design",
+  "title": [
+    "One Address, Every Service"
+  ],
+  "subtitle": "Designing a shared address experience across Gojek, from the details customers save to the instructions each service needs.",
+  "metadata": [
+    {
+      "label": "Company",
+      "value": "Gojek"
+    },
+    {
+      "label": "Team",
+      "value": "Cartography"
+    },
+    {
+      "label": "Role",
+      "value": "Product Designer"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "before",
+      "heading": "Four products, four address experiences",
+      "label": "Four experiences",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "before-1",
+          "html": "<p>You save your office as Work for the ride in. At lunch, you ask a driver to leave your order with security. Where would you go to change that instruction tomorrow?</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "01.png",
+            "alt": "Transport used a separate form, GoFood offered saving below delivery instructions, GoSend opened a prompt over pickup details, and GoMart used a checkbox for future orders.",
+            "width": 2400,
+            "height": 1249
+          },
+          "variant": "split-comparison"
+        },
+        {
+          "slot": "before-3",
+          "html": "<p>Transport, GoFood, GoSend and GoMart had developed their address flows independently. Each worked for its own team. Customers moving between them had to learn where to save a place, which details they could add and where to edit them later.</p>\n<p>Even the Saved Address page in Profile used the Transport form. It had no matching field for the delivery instructions customers could set in GoFood.</p>",
+          "kind": "story"
+        }
+      ]
+    },
+    {
+      "id": "pilot",
+      "heading": "Finding common ground",
+      "label": "Cartography & pilot",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "pilot-1",
+          "html": "<p>When Gojek formed the Cartography team, we could look at the experience across services. Address-saving adoption was one measure we wanted to track. First, we needed to agree on what saving an address would mean across Gojek.</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "principle",
+          "title": "My role",
+          "copy": {
+            "slot": "pilot-2",
+            "html": "<p>I designed the shared address sections and map interaction. Our team brought the initial proposal to the product and design teams. Together, we worked out what customers could expect everywhere and what each service needed to control.</p>"
+          },
+          "variant": ""
+        },
+        {
+          "kind": "principle",
+          "title": "Why we started with GoFood and GoMart",
+          "copy": {
+            "slot": "pilot-3",
+            "html": "<p>GoFood and GoMart handled a high volume of deliveries and shared an address details page. With the year-end gifting season approaching, one pilot could give both teams a working reference.</p>"
+          },
+          "image": {
+            "file": "02.png",
+            "alt": "Cartography designed the shared sections and map interaction. Product teams chose which sections opened by default. GoFood and GoMart piloted the same form, with an entrance photo and contact for gift orders.",
+            "width": 1800,
+            "height": 1600
+          },
+          "variant": ""
+        }
+      ]
+    },
+    {
+      "id": "structure",
+      "heading": "Consistency without uniformity",
+      "label": "Shared sections",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "structure-1",
+          "html": "<p>I separated the details that describe a place from the instructions for a particular trip. Each team could reuse the same sections and decide which ones customers needed to see first.</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "principle",
+          "title": "What stays visible?",
+          "copy": {
+            "slot": "structure-2",
+            "html": "<p>For food and grocery deliveries, the location, unit number or landmark, delivery preferences and notes stayed visible. Customers could expand a section to add an address photo or a contact, for example when sending a gift.</p>"
+          },
+          "image": {
+            "file": "03a.png",
+            "alt": "Expanded forms for GoFood and GoMart alongside GoSend. The delivery form groups a photo with an optional contact. GoSend asks for a recipient and keeps parcel and insurance details with the stop.",
+            "width": 2000,
+            "height": 2000
+          },
+          "variant": ""
+        },
+        {
+          "kind": "principle",
+          "title": "What changes with the task?",
+          "copy": {
+            "slot": "structure-3",
+            "html": "<p>Someone saving a place from search needs a label to find it again. The form ends with “Save this address.” At checkout, someone ordering just once can choose “Confirm address” without saving the place.</p>"
+          },
+          "image": {
+            "file": "03b.png",
+            "alt": "From search, a customer labels the place and selects Save this address. At checkout the same customer can confirm without saving.",
+            "width": 2000,
+            "height": 1100
+          },
+          "variant": ""
+        },
+        {
+          "kind": "principle",
+          "title": "How we worked through a disagreement",
+          "copy": {
+            "slot": "structure-4",
+            "html": "<p>GoSend wanted to keep some familiar styling. We worried that a partial redesign would take engineering time and still leave customers with two patterns. We proposed letting the team rearrange the shared sections. GoSend led the adaptation, keeping recipient details visible and making delivery instructions collapsible.</p>\n<p>We also questioned why item details and insurance appeared on an address form. A booking could have several destinations, each with its own parcel. Both fields stayed with the destination.</p>"
+          },
+          "image": {
+            "file": "03c.png",
+            "alt": "The original and adapted GoSend forms show a larger map and rearranged sections. Package type and insurance stay with each destination.",
+            "width": 2000,
+            "height": 2000
+          },
+          "variant": ""
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "heading": "Two jobs, one map",
+      "label": "Map interaction",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "map-1",
+          "html": "<p>A swipe while filling out the form could move the pin by accident. A carefully written landmark or entrance photo could then point a driver to a different spot than the map.</p>",
+          "kind": "story"
+        },
+        {
+          "slot": "map-2",
+          "html": "<p>Engineering needed a single map. I placed a compact location selector over it and the address form on top. The pin stays fixed while the customer fills in the form.</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "04a.png",
+            "alt": "An exploded view places the address form over a compact location selector, with one map beneath both.",
+            "width": 2000,
+            "height": 1400
+          },
+          "variant": ""
+        },
+        {
+          "slot": "map-4",
+          "html": "<p>Tapping the map or pulling down the form reveals the selector. The map expands and the marker changes state, giving customers more room to check the pickup or drop-off point. Confirming brings the form back.</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "video",
+          "file": "select-via-map-v4.mp4",
+          "poster": "select-via-map-poster.png",
+          "alt": "Pulling down the form or tapping the marker opens the map. The customer moves the map under the pin and confirms to return to the address form.",
+          "caption": "Motion by the Gojek Motion team.",
+          "storyboard": {
+            "file": "04b.png",
+            "alt": "Address details, the form sliding down and Select location. The map expands to let the customer check the pin and confirm the point.",
+            "width": 2000,
+            "height": 1000
+          },
+          "width": 720,
+          "height": 1280
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "heading": "Making details easier to provide",
+      "label": "Useful details",
+      "variant": "",
+      "blocks": [
+        {
+          "kind": "principle",
+          "title": "Delivery instructions",
+          "copy": {
+            "slot": "details-1",
+            "html": "<p>GoFood had already researched common handover preferences. I turned those preferences into choices like “Leave at lobby.” Customers could still add a note explaining which desk to look for.</p>"
+          },
+          "variant": ""
+        },
+        {
+          "kind": "principle",
+          "title": "An entrance photo customers could reuse",
+          "copy": {
+            "slot": "details-2",
+            "html": "<p>Customers sometimes sent the same photo to a different driver on every order. The pilot let them attach it to a saved address so the next driver could recognize the entrance.</p>"
+          },
+          "image": {
+            "file": "05a.png",
+            "alt": "The customer selects Leave at Lobby, adds Ask the security and saves an entrance photo. The driver sees the handover, note and photo together.",
+            "width": 1800,
+            "height": 1000
+          },
+          "variant": ""
+        },
+        {
+          "kind": "principle",
+          "title": "An idea we left out of the pilot",
+          "copy": {
+            "slot": "details-3",
+            "html": "<p>I explored offering “Save” or “Later” in the existing chat banner after a customer sent a photo. The prompt was for orders using a saved address that had no photo yet. Technical and timing constraints kept it out of the release.</p>"
+          },
+          "image": {
+            "file": "05b.png",
+            "alt": "A chat prompt explored for the pilot would have offered Later and Save after a customer sent an entrance photo. It was left out of the release.",
+            "width": 1800,
+            "height": 800
+          },
+          "variant": ""
+        }
+      ]
+    },
+    {
+      "id": "contexts",
+      "heading": "One address, multiple contexts",
+      "label": "One saved address",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "contexts-1",
+          "html": "<p>Back at the office, a photo of Gate 9 could help both a driver picking you up and a courier bringing lunch. Only the courier needs to know where to leave the bag.</p>",
+          "kind": "story"
+        },
+        {
+          "slot": "contexts-2",
+          "html": "<p>In our Profile proposal, one Work address could carry both Delivery and Transport tags. Customers could edit the location, unit number and landmark, photo, and label once. Services could reuse a contact according to its role in the booking.</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "06.png",
+            "alt": "Expanded and filled Profile forms share a location, landmark, address photo and label. Delivery and Transport each have their own driver note.",
+            "width": 2100,
+            "height": 2000
+          },
+          "variant": ""
+        },
+        {
+          "slot": "contexts-4",
+          "html": "<p><strong>Delivery · GoFood, GoMart and GoSend</strong></p>\n<p>Choose a handover preference and add a driver note, such as “Leave it with security at the lobby desk.”</p>",
+          "kind": "story"
+        },
+        {
+          "slot": "contexts-5",
+          "html": "<p><strong>Transport · GoRide and GoCar</strong></p>\n<p>Keep a separate pickup note, such as “Meet me at Gate 9.” Changing where lunch goes leaves the pickup instructions intact.</p>",
+          "kind": "story"
+        }
+      ]
+    },
+    {
+      "id": "rollout",
+      "heading": "Beyond the pilot",
+      "label": "Rollout",
+      "variant": "finale",
+      "blocks": [
+        {
+          "slot": "rollout-1",
+          "html": "<p>GoFood and GoMart rolled out the new form before the year-end gifting season. Other teams could use the pilot screens and layer diagram to adapt the design, with Cartography available for consultation.</p>\n<p>At the time of writing, GoSend and Transport had approved their designs and were awaiting engineering work. We didn’t yet have enough data to assess whether more customers were saving addresses.</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "07.png",
+            "alt": "GoFood and GoMart rolled out the shared form. GoSend and Transport had design approval and were awaiting engineering at the time of the interview.",
+            "width": 2400,
+            "height": 2200
+          },
+          "variant": "split-comparison"
+        },
+        {
+          "kind": "closing",
+          "intro": "The biggest lesson",
+          "key": "One of the most important decisions in standardization is knowing what to keep different.",
+          "support": "A customer should be able to update one entrance photo without rewriting two sets of instructions. That gave me a practical test for every field we discussed with a team. If someone changes it for one service, should it change for the others too?"
+        }
+      ]
+    }
+  ]
+}

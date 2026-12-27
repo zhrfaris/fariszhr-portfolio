@@ -10,7 +10,7 @@ type Mount = (
   expand: () => void,
 ) => Render;
 
-// Keep the approved player and its scene assets behind the same gate as the
+// Keep the approved player and its scene assets under the same access policy as the
 // article. The observer belongs to this route, including on client navigation.
 export function DashboardMotion({ src }: { src: string }) {
   const marker = useRef<HTMLTemplateElement>(null);

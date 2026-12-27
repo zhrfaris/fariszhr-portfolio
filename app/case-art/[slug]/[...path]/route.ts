@@ -1,4 +1,4 @@
-import { findStudy } from "@/content/portfolio";
+import { findStudy, publicMediaPath } from "@/content/portfolio";
 import { getPackage, storage } from "@/content/case-studies";
 import { canRead } from "@/lib/cases/access";
 import { mediaType } from "@/lib/cases/manifest";
@@ -23,6 +23,11 @@ async function serve(request: Request, { params }: Context) {
   const entry = findStudy(slug);
   if (!entry || path.length !== 1 || !type || new URL(request.url).searchParams.has("editor"))
     return reject(404);
+  // Preserve direct bookmarks to assets from the protected release.
+  if (entry.access.kind === "public") {
+    headers.set("Location", publicMediaPath(entry.directory) + "/" + file);
+    return new Response(null, { status: 307, headers });
+  }
   if (!(await canRead(entry))) return reject(403);
   const data = await getPackage(entry);
   if (!data || !Object.hasOwn(data.files, file)) return reject(404);

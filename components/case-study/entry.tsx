@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CaseStudyTemplate from "@/components/case-study/template";
-import LockedStudy from "@/components/portfolio-detail/locked-study";
-import { studyAt, studyPath } from "@/content/portfolio";
-import { getPackage } from "@/content/case-studies";
-import { canRead } from "@/lib/cases/access";
+import { studyAt, studyPath, publicMediaPath } from "@/content/portfolio";
+import { readArticle } from "@/lib/cases/article";
 
 export function caseMetadata(path: string): Metadata {
   const entry = studyAt(path);
@@ -24,8 +22,11 @@ export function caseMetadata(path: string): Metadata {
 export async function CasePage({ path }: { path: string }) {
   const entry = studyAt(path);
   if (!entry) notFound();
-  if (!(await canRead(entry))) return <LockedStudy entry={entry} />;
-  const data = await getPackage(entry);
-  if (!data) notFound();
-  return <CaseStudyTemplate study={data.study} />;
+  if (entry.access.kind === "public") {
+    const study = await readArticle(entry);
+    return <CaseStudyTemplate study={study} mediaRoot={publicMediaPath(entry.directory)} />;
+  }
+  // Only restricted requests need cookies, access UI and private storage.
+  const { default: RestrictedStudy } = await import("./restricted");
+  return <RestrictedStudy entry={entry} />;
 }

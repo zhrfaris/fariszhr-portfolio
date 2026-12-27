@@ -9,6 +9,11 @@ import { redirects } from "../content/routes";
 
 const random = () => randomBytes(32).toString("hex");
 
+const restricted = publishedStudies.map((entry) => ({
+  ...entry,
+  access: { kind: "restricted" as const, passwordEnv: entry.directory.toUpperCase().replaceAll("-", "_") + "_PASSWORD_HASH" },
+}));
+
 function fixture(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     NODE_ENV: "production", VERCEL: "1", VERCEL_ENV: "production",
@@ -17,7 +22,7 @@ function fixture(): NodeJS.ProcessEnv {
     R2_ACCOUNT_ID: random().slice(0, 32), R2_RELEASE: "test", R2_BUCKET: "fixture",
     R2_ACCESS_KEY_ID: random(), R2_SECRET_ACCESS_KEY: random(),
   };
-  for (const study of publishedStudies) {
+  for (const study of restricted) {
     env[study.directory.toUpperCase().replaceAll("-", "_") + "_MANIFEST_SHA256"] = random();
     if (study.access.kind === "restricted")
       env[study.access.passwordEnv] = "scrypt-v1:" + random().slice(0, 32) + ":" + random();
@@ -32,21 +37,31 @@ test("legacy paths resolve once and every published case has one destination", (
   for (const study of publishedStudies) assert.equal(studyAt(studyPath(study)), study);
 });
 
+test("public and draft entries need no storage, firewall or password variables", (t) => {
+  const saved = process.env;
+  t.after(() => { process.env = saved; });
+  process.env = { NODE_ENV: "production", VERCEL: "1" };
+  const entry = { ...restricted[0], access: { kind: "public" as const, mediaDigest: random() } };
+  assert.deepEqual(releaseIssues([entry, { ...restricted[1], status: "draft" }]), []);
+  assert(releaseIssues([entry, restricted[1]]).includes(restricted[1].access.passwordEnv));
+  assert(!releaseIssues([entry, restricted[1]]).includes(restricted[0].access.passwordEnv));
+});
+
 test("release preflight checks every required setting without contacting a provider", (t) => {
   const saved = process.env;
   t.after(() => { process.env = saved; });
   process.env = fixture();
-  assert.deepEqual(releaseIssues(), []);
+  assert.deepEqual(releaseIssues(restricted), []);
   for (const key of Object.keys(process.env).filter((k) => k !== "NODE_ENV")) {
     const prev = process.env[key];
     delete process.env[key];
-    assert(releaseIssues().includes(key), key);
+    assert(releaseIssues(restricted).includes(key), key);
     process.env[key] = prev;
   }
   process.env.CASE_STORAGE = "local";
   assert.throws(configuredStorage);
   process.env.RATE_LIMIT_SECRET = process.env.CASE_SESSION_SECRET;
-  assert(releaseIssues().some((v) => v.startsWith("Separate")));
+  assert(releaseIssues(restricted).some((v) => v.startsWith("Separate")));
 });
 
 test("firewall SDK uses shared case and client buckets and fails closed on service errors", async (t) => {

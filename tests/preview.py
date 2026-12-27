@@ -1,4 +1,4 @@
-"""Loopback-only acceptance check. Requires Playwright and a disposable local review configuration."""
+"""Loopback-only acceptance check. Public mode needs only Playwright. Use disposable credentials for protected fixtures."""
 import argparse
 import hashlib
 import json
@@ -9,16 +9,67 @@ from urllib.parse import parse_qsl, urlsplit
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
-parser.add_argument("packages", type=Path)
-parser.add_argument("access", type=Path)
+parser.add_argument("packages", type=Path, nargs="?")
+parser.add_argument("access", type=Path, nargs="?")
 parser.add_argument("--port", type=int, default=3326)
 args = parser.parse_args()
 base = f"http://127.0.0.1:{args.port}"
-access = dict(line.split() for line in args.access.read_text().splitlines())
+if bool(args.access) != bool(args.packages):
+    parser.error("Specify both private fixture paths or neither")
+access = dict(line.split() for line in args.access.read_text().splitlines()) if args.access else {}
+root = Path(__file__).resolve().parents[1]
+articles = {file.stem: json.loads(file.read_text()) for file in (root / "content/articles").glob("*.json")}
 packages = {
     key: json.loads((args.packages / key / "study.json").read_text()) for key in access
 }
 records = {k: v["study"]["slug"] for k, v in packages.items()}
+
+
+def check_public(ctx, p, name, study):
+    api = ctx.request
+    path = "/" + name
+    legacy = "/portfolios/" + study["slug"]
+    files = root / "public/case-media" / name
+    ctx.clear_cookies()
+    for url in [path, legacy]:
+        r = api.get(url)
+        assert r.status == 200 and r.url == base + path
+        assert "set-cookie" not in r.headers and 'id="passcode"' not in r.text()
+        assert 'class="case-study"' in r.text() and '/case-art/' not in r.text()
+    p.goto("/")
+    p.locator(f'a[href="{path}"]').click()
+    p.wait_for_url(base + path)
+    p.locator(".case-study").first.wait_for()
+    assert p.locator(".chapter").count() == len(study["chapters"])
+    assert p.locator("#passcode").count() == 0
+    p.locator(".back").click()
+    p.wait_for_url(base + "/")
+    for url in [path, legacy]:
+        anchor = study["chapters"][3]["id"]
+        p.goto(url + "?ref=review#" + anchor)
+        p.wait_for_load_state("networkidle")
+        p.wait_for_selector('.toc a[aria-current="location"][href="#' + anchor + '"]', state="attached")
+        assert p.url == base + path + "?ref=review#" + anchor
+        assert 0 <= p.locator("#" + anchor).bounding_box()["y"] <= 125
+    for file in files.iterdir():
+        url = "/case-media/" + name + "/" + file.name
+        r = api.get(url, max_redirects=0)
+        assert r.status == 200 and "set-cookie" not in r.headers
+        assert r.body() == file.read_bytes()
+        r.dispose()
+        if file.suffix == ".mp4":
+            video = file.read_bytes()
+            head = api.head(url)
+            assert head.headers["accept-ranges"] == "bytes" and head.headers["content-type"] == "video/mp4"
+            for header, a, b in [("0-31", 0, 31), ("-41", len(video)-41, len(video)-1),
+                                 ("100-", 100, len(video)-1)]:
+                r = api.get(url, headers={"Range": "bytes=" + header})
+                assert r.status == 206 and r.body() == video[a:b+1]
+                assert r.headers["content-range"] == f"bytes {a}-{b}/{len(video)}"
+                r.dispose()
+            assert api.get(url, headers={"Range": "bytes=999999999-"}).status == 416
+    assert not ctx.cookies()
+    print("PASS anonymous article, direct and legacy anchors, Studio navigation and assets", name, len(list(files.iterdir())))
 
 
 def check_site(browser):
@@ -27,7 +78,7 @@ def check_site(browser):
     api = ctx.request
     p = ctx.new_page()
     ctx.set_default_timeout(22000)
-    public = ["/", "/index", "/experience"]
+    public = ["/", "/index", "/experience"] + ["/" + key for key in articles]
     reserved = ["/archive", "/lab"]
     apex = "https://farisazhar.com"
     for path in public + reserved + ["/" + key for key in records]:
@@ -46,6 +97,7 @@ def check_site(browser):
              "/professional-experience": "/experience", "/photography": "/archive",
              "/coming-soon": "/lab", "/portfolios": "/"}
     moves.update({"/portfolios/" + slug: "/" + name for name, slug in records.items()})
+    moves.update({"/portfolios/" + item["slug"]: "/" + name for name, item in articles.items()})
     query = "ref=a&ref=b&label=one%20two&nested=%2Findex%3Fx%3D1"
     for old, new in moves.items():
         for suffix in ["", "/"]:
@@ -82,6 +134,14 @@ def check_site(browser):
     p.wait_for_url(base + "/")
     print("PASS landing, photography, placeholders, redirects, Index, Studio, Experience and removed routes")
 
+    for url in ["/.env", "/.env.local", "/review.txt", "/access/local.env", "/.git/config",
+                "/package.json", "/README.md", "/tests/preview.py", "/backup.tar", "/Origin-QA.zip"]:
+        assert api.get(url, max_redirects=0).status == 404, url
+    for name, study in articles.items():
+        for url in [f"/content/articles/{name}.json", f"/case-media/{name}/study.json",
+                    f"/case-art/{study['slug']}/study.json", f"/packages/{name}/study.json"]:
+            assert api.get(url, max_redirects=0).status == 404, url
+        check_public(ctx, p, name, study)
     for name, slug in records.items():
         ctx.clear_cookies()
         manifest = packages[name]

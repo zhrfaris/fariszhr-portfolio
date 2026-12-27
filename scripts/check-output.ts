@@ -3,7 +3,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join, basename } from "node:path";
 import { parsePackage } from "../lib/cases/manifest";
 import { localStorage, sha256 } from "../lib/cases/storage";
-import { publishedStudies } from "../content/portfolio";
+import { checkPublicMedia } from "./public-media";
+import { restrictedStudies, publicStudies } from "../content/portfolio";
 
 async function* files(dir: string): AsyncGenerator<string> {
   for (const item of await readdir(dir, { withFileTypes: true })) {
@@ -14,11 +15,11 @@ async function* files(dir: string): AsyncGenerator<string> {
 }
 
 async function main() {
-  const store = localStorage(process.env.CASE_STUDY_ROOT ?? "");
+  await checkPublicMedia();
   const privateHashes = new Set<string>();
   const samples = new Set<string>();
-  for (const entry of publishedStudies) {
-    if (entry.access.kind !== "restricted") continue;
+  for (const entry of restrictedStudies) {
+    const store = localStorage(process.env.CASE_STUDY_ROOT ?? "");
     const source = await store.manifest(entry);
     const data = parsePackage(source, entry);
     privateHashes.add(sha256(Buffer.from(source)));
@@ -44,12 +45,24 @@ async function main() {
     await stat(dir);
     for await (const file of files(dir)) {
       if (dir === ".next/server/app" && !/\.(html|rsc|body)$/.test(file)) continue;
+      if (/\.(?:env|zip|tar|tgz|map|bundle|ts|tsx|py|log|md)$|(?:^|\/)(?:review\.txt|\.env(?:\..*)?|study\.json)$/i.test(file))
+        throw Error("Non-release file in output");
       const bytes = await readFile(file);
       if (privateHashes.has(sha256(bytes)) || basename(file) === "study.json" ||
         needles.some(s => bytes.includes(s))) {
         throw Error("Private package content detected");
       }
       inspected++;
+    }
+  }
+  for (const entry of publicStudies) {
+    const html = await readFile(join(".next/server/app", entry.directory + ".html"), "utf8");
+    if (!html.includes('class="case-study') || !html.includes('/case-media/' + entry.directory + '/') ||
+        html.includes('id="passcode"') || html.includes("/case-art/"))
+      throw Error("Unexpected static article output");
+    for (const [, file] of html.matchAll(/<script[^>]* src="\/_next\/(static\/[a-zA-Z0-9_.%/()[\]-]+\.js)"/g)) {
+      const js = await readFile(join(".next", decodeURIComponent(file)), "utf8");
+      if (js.includes("passcode-error")) throw Error("Password UI in public scripts");
     }
   }
   console.log("Checked", inspected, "files against", privateHashes.size,
