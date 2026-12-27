@@ -4,8 +4,8 @@
   "banner": {
     "file": "banner.png",
     "alt": "Gojek’s Saved Address components, including the location card, delivery instructions, address labels and contact fields.",
-    "width": 1840,
-    "height": 450
+    "width": 7360,
+    "height": 1800
   },
   "logo": {
     "file": "gojek.svg",
