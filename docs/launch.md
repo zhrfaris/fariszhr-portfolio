@@ -15,6 +15,8 @@ The current release uses Vercel's Next.js build and static file delivery. No cas
 | /atlas | ATLAS | /portfolios/real-time-supply-and-demand-balancing-for-on-demand-services | 308 |
 | /saved-address | Saved Address | /portfolios/one-address-every-service | 308 |
 
+Vercel uses index.html for the root document. Keep the internal `/portfolio-directory` build path distinct from the visible `/index` URL. Check the directory links and canonical URL on the hosted preview, since a 200 alone can be the Studio homepage.
+
 The existing /portfolios temporary redirect points directly to /. The directory and Back links stay within the current environment. Bookmarks to /case-art/<original-slug>/<file> redirect temporarily to the matching static media URL. The sitemap includes Studio, Index, Experience and all three cases. Archive and Lab retain their current availability states and remain excluded. Only the intended production host is indexable.
 
 ## Retired URLs

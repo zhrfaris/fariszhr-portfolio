@@ -88,12 +88,16 @@ def check_site(browser):
         expected = apex if path == "/" else apex + path
         assert f'rel="canonical" href="{expected}"' in r.text()
         assert f'property="og:url" content="{expected}"' in r.text()
+    directory = api.get("/index?ref=directory", max_redirects=0)
+    assert directory.status == 200 and 'href="/archive"' in directory.text()
+    assert 'href="/lab"' in directory.text() and 'class="studio-footer"' not in directory.text()
+    assert 'class="studio-footer"' in api.get("/", max_redirects=0).text()
     assert "Disallow: /" in api.get("/robots.txt").text()
     urls = api.get("/sitemap.xml").text()
     assert urls.count("<loc>") == len(public)
     for path in public:
         assert f"<loc>{apex}{path}</loc>" in urls
-    moves = {"/studio": "/", "/index-preview": "/index",
+    moves = {"/studio": "/", "/index-preview": "/index", "/portfolio-directory": "/index",
              "/professional-experience": "/experience", "/photography": "/archive",
              "/coming-soon": "/lab", "/portfolios": "/"}
     moves.update({"/portfolios/" + slug: "/" + name for name, slug in records.items()})
@@ -128,6 +132,8 @@ def check_site(browser):
         assert p.locator('main img').evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
         p.locator('main a[href="/index"]').click()
         p.wait_for_url(base + "/index")
+        p.locator('main a[href="/archive"]').wait_for()
+        p.locator('main a[href="/lab"]').wait_for()
     p.goto("/")
     with ctx.expect_page() as popup:
         p.locator('.studio-footer a[href="/index"]').click()

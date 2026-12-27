@@ -1,11 +1,19 @@
 import type { NextConfig } from "next";
-import { redirects } from "./content/routes";
+import { redirects, routes } from "./content/routes";
 
 const nextConfig: NextConfig = {
   sassOptions: { silenceDeprecations: ["legacy-js-api"] },
   // Match legacy URLs with or without "/" before normalizing canonical pages.
   skipTrailingSlashRedirect: true,
-  redirects: async () => redirects,
+  // Vercel serves the root document from index.html. Give the directory a
+  // distinct build path and expose it only at the public /index address.
+  redirects: async () => [
+    ...redirects,
+    { source: "/portfolio-directory", destination: routes.index, permanent: true },
+  ],
+  rewrites: async () => ({
+    beforeFiles: [{ source: routes.index, destination: "/portfolio-directory" }],
+  }),
   images: {
     // Only allow known public sources through the shared optimizer.
     localPatterns: [
