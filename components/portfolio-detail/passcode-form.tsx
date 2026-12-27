@@ -6,7 +6,7 @@ import React, { useState, useTransition } from "react";
 import MainButton from "../common/main-button";
 import { Loader, MoveRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { unlockPost } from "@/actions/post/unlock";
+import { unlockPost } from "@/lib/cases/unlock";
 
 const PasscodeForm = ({
   email: ownerEmail,
@@ -84,6 +84,8 @@ const PasscodeForm = ({
               ref={inputRef}
               type="password"
               id="passcode"
+              aria-label="Case study password"
+              autoComplete="current-password"
               name="passcode"
               placeholder="Enter password"
               value={passcode}
@@ -113,7 +115,7 @@ const PasscodeForm = ({
               </button>
             )}
           </div>
-          <MainButton rounded={true} type="submit">
+          <MainButton rounded={true} type="submit" aria-label="Unlock case study" disabled={isPending}>
             {isPending ? (
               <Loader className="!size-6 animate-spin" />
             ) : (

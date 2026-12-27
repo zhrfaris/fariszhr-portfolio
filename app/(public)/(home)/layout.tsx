@@ -1,4 +1,4 @@
-import { Image as ImageType } from "@prisma/client";
+type ImageType = { img_url: string };
 
 import { getUser } from "@/components/landing/data";
 import LandingFooter from "@/components/landing/landing-footer";

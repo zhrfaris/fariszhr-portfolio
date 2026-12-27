@@ -1,19 +1,9 @@
-import { unstable_cache } from "next/cache";
+import { collections } from "@/content/collections";
+import { profile, landing } from "@/content/profile";
+import { publishedStudies, type StudyEntry } from "@/content/portfolio";
 
-import { getPostsShowCase } from "@/actions/post/get";
-import { countRequestDuration } from "@/actions/utils";
-import { MAIN_USERNAME } from "@/lib/db";
-
-export { getUser } from "@/actions/user/get";
-export { getPublicGalleryPhotos } from "@/actions/gallery/get";
-
-/** Case studies for "/": the same Live posts the old home page showed. */
-export const getLandingPosts = unstable_cache(
-  async () => {
-    return await countRequestDuration(getPostsShowCase, MAIN_USERNAME);
-  },
-  ["landing-posts"],
-  { revalidate: 60 * 10, tags: ["posts"] },
-);
-
-export type LandingPost = Awaited<ReturnType<typeof getLandingPosts>>[number];
+export type LandingPost = StudyEntry;
+export const getUser = () => ({ ...profile, ...landing });
+export const getLandingPosts = () => publishedStudies;
+export const getPublicGalleryPhotos = () =>
+  collections.filter((item) => item.status === "published").flatMap((item) => item.photos);

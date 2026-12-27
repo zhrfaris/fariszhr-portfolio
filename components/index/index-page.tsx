@@ -2,6 +2,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import localFont from "next/font/local";
+import { routes } from "@/content/routes";
 import { heroDevices } from "./assets";
 import styles from "./index.module.css";
 
@@ -13,9 +14,9 @@ const geist = localFont({
 });
 
 const destinations = [
-  { id: "studio", title: "The Studio", lines: ["Selected product design work", "and detailed case studies."], href: "/studio", sprite: 0 },
-  { id: "archive", title: "The Archive", lines: ["Film photography and visual", "journals, including photo zines."], href: "/photography", sprite: 1 },
-  { id: "lab", title: "The Laboratory", lines: ["Hands-on creative experiments", "and interactive prototypes."], href: "/coming-soon", sprite: 2 },
+  { id: "studio", title: "The Studio", lines: ["Selected product design work", "and detailed case studies."], href: routes.studio, sprite: 0 },
+  { id: "archive", title: "The Archive", lines: ["Film photography and visual", "journals, including photo zines."], href: routes.archive, sprite: 1 },
+  { id: "lab", title: "The Laboratory", lines: ["Hands-on creative experiments", "and interactive prototypes."], href: routes.lab, sprite: 2 },
 ] as const;
 type Destination = (typeof destinations)[number];
 const asset = (name: string) => `/index-assets/${name}.webp`;

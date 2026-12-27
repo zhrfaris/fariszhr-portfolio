@@ -1,11 +1,6 @@
 import { z } from "zod";
 
-/**
- * Settings for the landing page's hanging ID card (React Bits Lanyard), edited
- * in the dashboard and shared by both modes. Front/back images live on the
- * user (card_front / card_back) and the band image as band_image.
- */
-
+/** Shared settings for the hanging ID card in both landing modes. */
 const hex = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, "Use a hex color like #353535");
@@ -69,18 +64,6 @@ export const SITE_DEFAULTS: LanyardSettings = {
   entrance: "drop",
 };
 
-/** Number fields: [min, max, step] for the dashboard inputs. */
-export const LANYARD_RANGES = {
-  cornerRadius: [0, 1, 0.01],
-  size: [0.15, 0.9, 0.01],
-  bandLength: [0, 1, 0.01],
-  bandWidth: [0.4, 2, 0.01],
-  gravity: [0, 3, 0.05],
-  damping: [0, 1, 0.01],
-  elasticity: [0, 1, 0.01],
-  breeze: [0, 1, 0.01],
-} as const;
-
 const ENTRANCES = LanyardSettingsSchema.shape.entrance.options;
 
 /** Saved settings over the site defaults (tolerates older/partial rows).
@@ -104,13 +87,6 @@ export const resolveLanyard = (
   const parsed = LanyardSettingsSchema.safeParse(merged);
   return parsed.success ? parsed.data : SITE_DEFAULTS;
 };
-
-/** The stored shape: `entrance`, plus the old `intro` switch kept in step
- * (the database type still requires it, and it reads back the same). */
-export const toStoredLanyard = (settings: LanyardSettings) => ({
-  ...settings,
-  intro: settings.entrance === "swing",
-});
 
 /* ---- how the settings map onto the landing layout ---- */
 

@@ -1,4 +1,4 @@
-import { User } from "@/actions/user/get/type";
+import type { Contact as User } from "@/content/profile";
 import styles from "./landing.module.css";
 
 /** public/icons SVGs drawn as masks so they take the link colour. */

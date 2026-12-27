@@ -1,10 +1,6 @@
 import HeaderClient from "./header-client";
-import { getUser } from "@/actions/user/get";
+import { profile } from "@/content/profile";
 
-const Header = async () => {
-  const user = await getUser();
-
-  return <HeaderClient user={user} />;
-};
-
-export default Header;
+export default function Header() {
+  return <HeaderClient user={profile} />;
+}

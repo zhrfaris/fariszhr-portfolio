@@ -2,7 +2,8 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Stickers } from "@/components/studio/stickers";
-import { jobs } from "@/components/studio/jobs";
+import { jobs } from "@/content/experience";
+import { profile } from "@/content/profile";
 import { Showcase } from "@/components/studio/showcase";
 export const metadata: Metadata = {
   title: { absolute: "Professional experience — Faris Azhar" },
@@ -58,7 +59,7 @@ export default function Page() {
             </a>
             <a
               className="experience-cv"
-              href="https://drive.google.com/uc?export=download&amp;id=1JIaVMd-xwIekaMp9sI7065bCV-CLh3-b"
+              href={profile.download}
               target="_blank"
               rel="noopener noreferrer"
             >

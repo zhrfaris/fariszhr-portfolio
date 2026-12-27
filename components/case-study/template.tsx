@@ -1,41 +1,17 @@
 /* eslint-disable @next/next/no-img-element -- serve the original protected bytes */
 import { Fragment } from "react";
-import DOMPurify from "isomorphic-dompurify";
-import type { PostSection } from "@prisma/client";
 import type { Artwork, CaseStudy, Copy, Demo } from "./types";
 import { DashboardMotion, Walkthrough } from "./motion";
 import Progression from "./progression";
 import "./case-study.css";
 import "./variants.css";
 
-interface Props {
-  study: CaseStudy;
-  sections: PostSection[];
-  editor?: boolean;
-}
+export default function CaseStudyTemplate({ study }: { study: CaseStudy }) {
+  const asset = (file: string) => `/case-art/${study.slug}/${file}`;
 
-export default function CaseStudyTemplate({ study, sections, editor }: Props) {
-  const asset = (file: string) =>
-    "/case-art/" + study.slug + (editor ? "/editor/" : "/") + file;
-
-  // Explicit section titles opt in to a copy slot. Existing CMS sections
-  // keep their legacy meaning (including the locked page's teaser).
-  function copy({ slot, html }: Copy) {
-    const section = sections.find((s) => s.title.trim() === "Case: " + slot);
-    const override = section?.contents
-      .map((c) => c.content)
-      .join("")
-      .trim();
-    return {
-      __html: override
-        ? DOMPurify.sanitize(override, {
-            ALLOWED_TAGS: ["p", "ul", "li", "strong", "em", "br"],
-            ALLOWED_ATTR: [],
-            ALLOW_DATA_ATTR: false,
-            ALLOW_ARIA_ATTR: false,
-          })
-        : html,
-    };
+  // Authored markup is checked against the limited copy grammar at ingestion.
+  function copy({ html }: Copy) {
+    return { __html: html };
   }
 
   function imageTag(image: Artwork, hidden = false) {

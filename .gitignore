@@ -55,3 +55,15 @@ next-env.d.ts
 /Origin-QA*.zip
 /Project-Origin-Private-Review*.zip
 /Saved-Address-v*.zip
+
+# Runtime-only credentials, review evidence, and package workspaces
+/private/
+/case-packages/
+/artifacts/
+*.env
+/review.txt
+*.bundle
+*.tar
+*.zip
+*.pyc
+__pycache__/

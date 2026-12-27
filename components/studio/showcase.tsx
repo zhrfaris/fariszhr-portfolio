@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- retain the original showcase crops */
 import { useEffect, useRef, type PointerEvent } from "react";
-import type { Job } from "./jobs";
+import type { Job } from "@/content/experience";
 
 type Drag = { id: number; x: number; left: number; dragging: boolean };
 

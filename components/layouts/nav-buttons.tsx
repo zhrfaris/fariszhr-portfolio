@@ -37,7 +37,7 @@ const NavButtons = ({
       {pathname !== "/" ? (
         <>
           <Link
-            href={"/"}
+            href={"/studio"}
             className={buttonVariants({
               className: cn(
                 "flex items-center gap-4 !px-2 md:px-4",

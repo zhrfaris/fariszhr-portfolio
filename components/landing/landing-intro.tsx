@@ -1,6 +1,6 @@
 import styles from "./landing.module.css";
 
-/** The mode's intro paragraph. Line breaks typed in the dashboard are kept. */
+/** The mode's intro paragraph. Preserve line breaks from the profile. */
 const LandingIntro = ({ text }: { text?: string | null }) =>
   text?.trim() ? <p className={styles.intro}>{text.trim()}</p> : null;
 

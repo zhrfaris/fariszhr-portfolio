@@ -1,5 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
 import type { CSSProperties } from "react";
+import { profile } from "@/content/profile";
+import { publishedStudies, studyPath } from "@/content/portfolio";
+import { routes } from "@/content/routes";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -71,7 +74,7 @@ export default function Page() {
                   <div className="note-top">
                     <div className="profile-identity">
                       <p className="role">
-                        {"I’m Faris, Product Designer at "}
+                        {profile.introduction}
                         <img
                           className="gojek-wordmark"
                           src="/studio-assets/wordmark.webp"
@@ -80,17 +83,13 @@ export default function Page() {
                       </p>
                     </div>
                     <div className="profile-statement">
-                      <h1 id="hi">Humanizing technology through design.</h1>
-                      <p className="bodycopy">
-                        Design is a tool for Business to address Technological
-                        disruption, therefore Design become the catalyst between
-                        Business &amp; Technology
-                      </p>
+                      <h1 id="hi">{profile.statement}</h1>
+                      <p className="bodycopy">{profile.body}</p>
                     </div>
                   </div>
                   <a
                     className="experience-note"
-                    href="/professional-experience"
+                    href={routes.experience}
                     aria-label="View my professional experience"
                   >
                     <span>More about my</span>
@@ -101,7 +100,7 @@ export default function Page() {
               <div className="right">
                 <a
                   className="folder resume-folder"
-                  href="https://drive.google.com/file/d/1JIaVMd-xwIkeaMp9sI7065bCV-CLh3-b/view"
+                  href={profile.cv_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Open Faris's résumé in Google Drive"
@@ -111,8 +110,8 @@ export default function Page() {
                     <div className="resume-sheet rear rear-left"></div>
                     <div className="resume-sheet rear"></div>
                     <div className="resume-sheet primary">
-                      <b>Muhammad Faris Azhar</b>
-                      <small>Product Designer</small>
+                      <b>{profile.name}</b>
+                      <small>{profile.role}</small>
                       <hr />
                       <span>Experience</span>
                       <i></i>
@@ -130,65 +129,26 @@ export default function Page() {
                     </div>
                   </div>
                 </a>
-                <Link
-                  prefetch={false}
-                  className="card card-main"
-                  href="/portfolios/one-booking-flow-every-delivery"
-                >
-                  <div className="case-face">
-                    <div className="case-head">
-                      <span className="brand">Gojek</span>
-                      <h2>One Booking Flow, Every Delivery</h2>
-                      <p className="case-description">
-                        Building a unified booking foundation across Gojek’s
-                        delivery services.
-                      </p>
+                {publishedStudies.map((study) => study.studio && (
+                  <Link
+                    key={study.slug}
+                    href={studyPath(study)}
+                    prefetch={false}
+                    className={`card ${study.studio.card}`}
+                    aria-label={study.studio.label}
+                  >
+                    <div className="case-face">
+                      <div className="case-head">
+                        <span className="brand">{study.brand}</span>
+                        <h2>{study.title}</h2>
+                        {study.teaser && <p className="case-description">{study.teaser}</p>}
+                      </div>
+                      <div className={`art ${study.studio.art}`}>
+                        <img src={study.cover.src} alt={study.cover.alt} />
+                      </div>
                     </div>
-                    <div className="art mpmd-custom">
-                      <img
-                        src="/studio-assets/booking.webp"
-                        alt="Faris’s MPMD cover with delivery and route-map screens"
-                      />
-                    </div>
-                  </div>
-                </Link>
-                <Link
-                  href="/portfolios/one-address-every-service"
-                  prefetch={false}
-                  className="card saved"
-                  aria-label="Saved Address Standardization"
-                >
-                  <div className="case-face">
-                    <div className="case-head">
-                      <span className="brand">Gojek</span>
-                      <h2>One Address, Every Service</h2>
-                    </div>
-                    <div className="art saved-custom">
-                      <img
-                        src="/studio-assets/address.webp"
-                        alt="Faris’s Saved Address cover showing address details and location selection"
-                      />
-                    </div>
-                  </div>
-                </Link>
-                <Link
-                  prefetch={false}
-                  className="card atlas"
-                  href="/portfolios/real-time-supply-and-demand-balancing-for-on-demand-services"
-                >
-                  <div className="case-face">
-                    <div className="case-head">
-                      <span className="brand">Pinhome</span>
-                      <h2>Spatial Operations Tool</h2>
-                    </div>
-                    <div className="art atlas-custom">
-                      <img
-                        src="/studio-assets/atlas.webp"
-                        alt="Atlas desktop monitor showing service-provider supply and demand across Jakarta"
-                      />
-                    </div>
-                  </div>
-                </Link>
+                  </Link>
+                ))}
               </div>
             </div>
           </main>
@@ -199,7 +159,7 @@ export default function Page() {
                   "Also visit my collection of other design, photography and creative experiments at "
                 }
                 <a
-                  href="/index-preview"
+                  href={routes.index}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -208,12 +168,12 @@ export default function Page() {
               </p>
             </div>
             <nav className="contact-links" aria-label="Contact Faris">
-              <a href="mailto:fariszhr.studio@gmail.com">
+              <a href={`mailto:${profile.email}`}>
                 {"Email "}
                 <FooterArrow />
               </a>
               <a
-                href="https://www.linkedin.com/in/fariszhr/"
+                href={profile.linkedin_url}
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Project Origin
 
-## Getting Started
+This Next.js App Router and TypeScript site runs without database services. Public copy and routes live in code. Full cases are read only on the server after authorization. See [content management](docs/content-workflow.md) and [architecture and release boundaries](docs/architecture.md).
 
-First, run the development server:
+## Build
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Use Node 24 and npm. The build needs no environment file, database, assets from a private provider or network access after dependency installation.
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm start -- -H 127.0.0.1 -p 3326
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The public pages and password screens work without any secrets. Without configured credentials, restricted cases stay locked. Do not deploy a public case unless its complete content has been cleared for public access.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Private local review
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set the two paths below to operator-owned locations outside the checkout. The packages folder contains the approved study directories. The parent of the access folder must exist. Create a fresh local access directory once. The script refuses to overwrite an existing one.
 
-## Learn More
+```sh
+export CASE_STUDY_ROOT=/absolute/private/packages
+export REVIEW_ACCESS=/absolute/private/access
+npm run check:packages
+npm run review:access -- "$REVIEW_ACCESS"
+npm run build
+npm run check:output
+node --env-file="$REVIEW_ACCESS/local.env" node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3326
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open `/index-preview` or `/studio`. Use the matching password in the private `review.txt` file. Keep that file off Git and out of chat, logs and screenshots. Use the same local.env for restarts. For a fresh independent review, generate a new directory. The credentials are only for this local preview.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Against the disposable review server, use Python Playwright and Chromium at /usr/bin/chromium for the access and navigation checks. These tests make an intentional incorrect attempt for each case. Do not run them on a live service.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+python3 tests/preview.py "$CASE_STUDY_ROOT" "$REVIEW_ACCESS/review.txt" --port 3326
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The approved reference notes for [The Index](docs/index-preview.md) and [Studio](docs/studio-preview.md) describe their original review. Historical tooling and deploy steps remain in the parent commit.

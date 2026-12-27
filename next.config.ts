@@ -1,32 +1,18 @@
 import type { NextConfig } from "next";
-import withPlaiceholder from "@plaiceholder/next";
+import { redirects } from "./content/routes";
 
 const nextConfig: NextConfig = {
-  sassOptions: {
-    silenceDeprecations: ["legacy-js-api"],
-  },
-  outputFileTracingIncludes: {
-    "/case-art/**": ["./content/case-studies/**/*.{webp,svg}"],
-  },
+  sassOptions: { silenceDeprecations: ["legacy-js-api"] },
+  redirects: async () => redirects,
   images: {
-    // Never let the shared image optimizer cache a password-gated response.
-    localPatterns: [{ pathname: "!/case-art/**" }],
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.pexels.com",
-      },
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
+    // Only allow known public sources through the shared optimizer.
+    localPatterns: [
+      { pathname: "/*" }, { pathname: "/studio-assets/**" },
+      { pathname: "/index-assets/**" }, { pathname: "/icons/**" },
+      { pathname: "/zine/**" }, { pathname: "/photos/**" },
     ],
+    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
-  experimental: {
-    serverActions: {
-      bodySizeLimit: "4500kb",
-    },
-  },
+  experimental: { serverActions: { bodySizeLimit: "32kb" } },
 };
-
-export default withPlaiceholder(nextConfig);
+export default nextConfig;
