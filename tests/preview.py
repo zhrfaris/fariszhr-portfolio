@@ -34,7 +34,7 @@ def check_typography(page, name):
             mobile = width <= 650
             label = 12.5 if mobile else 11
             value = 12.5 if mobile else 11.5
-            body = 12.5 if mobile else 13
+            body = 12.5
             title = 23 if mobile else (26 if width <= 760 else 27)
             roles = {
                 ".hero h1": (title, 620, 1.2 if mobile else 1.18),
@@ -44,7 +44,10 @@ def check_typography(page, name):
                 ".chapter-head h2": (16 if mobile else 18, 620, 1.4),
                 ":is(.story,.case-copy,.principle-copy,.finding-list) > h3": (
                     14 if mobile else 16, 620, 1.45 if mobile else 1.4),
-                ".story > p, .principle-text > p, .case-copy > p": (body, 400, 1.75),
+                (
+                    ".story > p, .principle-text > p, .case-copy > p, "
+                    ".story li, .finding-list li, .decision li"
+                ): (body, 400, 1.75),
                 ".closing-key": (17.5 if mobile else 20, 620, 1.4),
                 ".closing-support": (body, 400, 1.7),
             }
