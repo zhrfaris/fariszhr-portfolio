@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { PublicGalleryPhoto } from "@/actions/gallery/get/types";
+import type { Photograph as PublicGalleryPhoto } from "@/content/collections";
 import { cldUrl } from "@/lib/landing";
 import styles from "./landing.module.css";
 import PhotoViewer, { printSource } from "./photo-viewer";
@@ -74,7 +74,7 @@ const PhotoGrid = ({ photos }: { photos: PublicGalleryPhoto[] }) => {
               <img
                 src={cldUrl(img_url, "h_300,c_limit,q_auto,f_auto")}
                 srcSet={`${cldUrl(img_url, "h_300,c_limit,q_auto,f_auto")} 1x, ${cldUrl(img_url, "h_480,c_limit,q_auto,f_auto")} 2x`}
-                alt=""
+                alt={photo.alt}
                 loading="lazy"
                 decoding="async"
                 onLoad={(e) => markShown(e.currentTarget)}

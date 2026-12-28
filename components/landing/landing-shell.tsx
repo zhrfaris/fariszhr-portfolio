@@ -23,14 +23,14 @@ export interface CardFace {
 
 const HREF: Record<LandingMode, string> = {
   product: "/",
-  photo: "/photography",
+  photo: "/archive",
 };
 
 const modeOf = (pathname: string): LandingMode =>
-  pathname.startsWith("/photography") ? "photo" : "product";
+  pathname.startsWith("/archive") ? "photo" : "product";
 
 /**
- * Persistent frame for / and /photography (it lives in the route group's
+ * Persistent frame for / and /archive (it lives in the route group's
  * layout, so the lanyard keeps its physics across the switch). Owns the one
  * piece of state both switchers read: `mode`.
  *

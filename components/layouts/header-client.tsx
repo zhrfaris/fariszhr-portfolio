@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { IconMailFilled } from "@tabler/icons-react";
 import PaperIcon from "../icons/paper-icon";
-import { User } from "@/actions/user/get/type";
+import type { Contact as User } from "@/content/profile";
 import { useLenis } from "lenis/react";
 
 const HeaderClient = ({ user }: { user?: User }) => {

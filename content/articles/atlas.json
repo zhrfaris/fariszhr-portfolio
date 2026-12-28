@@ -1,0 +1,440 @@
+{
+  "slug": "real-time-supply-and-demand-balancing-for-on-demand-services",
+  "directory": "atlas",
+  "banner": {
+    "file": "0.svg",
+    "alt": "ATLAS dashboard components",
+    "width": 1840,
+    "height": 450
+  },
+  "player": {
+    "style": "style-Cce2V0Sb.css",
+    "module": "player-FxQnZKOs.js"
+  },
+  "logo": {
+    "file": "pinhome.svg",
+    "alt": "Pinhome"
+  },
+  "category": "ATLAS · Operations Dashboard · Complex System",
+  "title": [
+    "Turning a map into an operational decision-making tool"
+  ],
+  "subtitle": "Transforming an existing MVP into a tool that helps operations teams identify supply imbalances, investigate their causes, and act on them.",
+  "metadata": [
+    {
+      "label": "Company",
+      "value": "Pinhome"
+    },
+    {
+      "label": "Role",
+      "value": "Product Designer"
+    },
+    {
+      "label": "Timeline",
+      "value": "Oct 2024 – Jan 2025"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "visibility",
+      "heading": "A problem of visibility",
+      "label": "Visibility",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "visibility-1",
+          "html": "<p>Pinhome Home Service connects customers with service partners (SPs) who provide home services at a scheduled time and location.</p><p>At the time, low booking conversion and a growing concern around unallocated bookings made supply distribution a business priority.</p><p>A service partner could be available in one neighborhood while customers in another struggled to get their bookings assigned. Understanding where these imbalances occurred was essential to improving allocation.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "slot": "visibility-2",
+          "html": "<h3>How allocation works</h3><p>Where a service partner is registered determines which bookings they can initially receive. Even with enough partners across a city, individual neighborhoods can remain underserved.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "4.svg",
+            "alt": "How location, coverage and schedule determine whether a partner can take a booking",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "slot": "visibility-4",
+          "html": "<h3>The operational challenge</h3><p>Numerical dashboards showed how bookings were performing. The initial ATLAS MVP added geographical context through demand heatmaps. But operators still needed to understand whether supply was sufficient and what they could do when it wasn’t.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "6.svg",
+            "alt": "From numerical dashboards to an operational map",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "slot": "visibility-6",
+          "html": "<h3>My role</h3><p>I joined the project after the initial MVP had been developed.</p><p>Working closely with the Product Manager and Head of Engineering, I was responsible for improving the map experience and translating operational requirements into workflows that could support everyday decision-making.</p><p>The central design question became:</p><p><strong>How might we help operators move from identifying a supply imbalance to making an informed decision about it?</strong></p>",
+          "kind": "story",
+          "features": []
+        }
+      ]
+    },
+    {
+      "id": "supply",
+      "heading": "Making supply and demand comparable",
+      "label": "Supply and demand",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "supply-1",
+          "html": "<p>Two neighborhoods can have the same demand and require completely different operational responses.</p><p>I introduced service partner counts directly into each hexagon, using color to represent demand and numbers to represent supply.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "9.svg",
+            "alt": "Two equally busy areas reveal different partner counts",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "slot": "supply-3",
+          "html": "<h3 id=\"readability\">Preserving map readability</h3><p>A solid heatmap obscured geographical information, while reducing its opacity weakened the distinction between demand levels.</p><p>Inspired by pinhole glasses, I explored a dotted fill that allowed underlying map labels, landmarks, and other location annotations to remain visible while preserving the intensity of each demand color.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "demo",
+          "id": "readability",
+          "label": "Preserving map readability",
+          "image": {
+            "file": "readability.webp",
+            "alt": "Map of Blok M comparing solid, translucent and dotted demand overlays.",
+            "width": 1640,
+            "height": 800
+          }
+        }
+      ]
+    },
+    {
+      "id": "investigation",
+      "heading": "Giving operators control over information",
+      "label": "Investigation",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "investigation-1",
+          "html": "<p>Once operators identified an area that needed attention, the next challenge was understanding what was happening within it.</p><p>The existing hexagon-level dashboard already contained booking, allocation, and service partner performance insights. However, the information was relatively static, limiting how operators could investigate different questions.</p><p>A single geographical area could require several different kinds of analysis.</p><ul><li>Are bookings being allocated successfully?</li><li>Which service partners are available nearby?</li><li>Where did previous bookings receive their supply from?</li><li>Is the area covered by the selected service?</li></ul><p>Each question required a different combination of information.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "slot": "investigation-2",
+          "html": "<h3>Designing around the investigation</h3><p>I organized the experience around three levels of investigation, allowing operators to move from a city-wide overview to an individual service partner.</p><table><tbody><tr><th scope=\"col\">Level</th><th scope=\"col\">Operational question</th></tr><tr><th scope=\"row\">City</th><td>Where is supply and demand out of balance?</td></tr><tr><th scope=\"row\">Hexagon</th><td>What is happening in this area?</td></tr><tr><th scope=\"row\">Service partner</th><td>What can we change?</td></tr></tbody></table><p>Each level introduced more detail as the operator's focus became more specific.</p><p>This progressive disclosure helped keep the city overview readable while preserving access to the information needed for deeper investigation.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "14.svg",
+            "alt": "From the city to a hexagon to an individual service partner",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "slot": "investigation-4",
+          "html": "<h3>A consistent interface</h3><p>Operators needed to move between different types of information without repeatedly learning where to find them.</p><p>I reorganized the dashboard around three consistent interface regions. While the map remained at the center of the experience, providing a shared geographical reference as the surrounding information changed.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "16.svg",
+            "alt": "Insights, contextual filters and map controls around the central map",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "slot": "investigation-6",
+          "html": "<h3>Four perspectives on the same area</h3><p>Displaying every available data layer simultaneously would make the map difficult to interpret.</p><p>I separated the information into four map perspectives, each supporting a different operational question.</p><table><tbody><tr><th scope=\"col\">Map view</th><th scope=\"col\">Purpose</th></tr><tr><th scope=\"row\">SP Marker</th><td>Who is available in this area?</td></tr><tr><th scope=\"row\">Demand Pocket Info</th><td>How are bookings performing here?</td></tr><tr><th scope=\"row\">Supply History</th><td>Where did previous supply come from?</td></tr><tr><th scope=\"row\">Service Coverage</th><td>Is this area covered by the selected service?</td></tr></tbody></table><p>Operators could switch between these perspectives while retaining their geographical context.</p><p>For example, an operator investigating an area with low allocation could compare neighboring demand pockets, examine the distribution of nearby partners, and review their performance before considering a change.</p><p>The interface supported different paths of investigation depending on what the operator discovered.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "18.svg",
+            "alt": "Partner markers, demand pockets, historical supply and service coverage",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        }
+      ]
+    },
+    {
+      "id": "action",
+      "heading": "Turning insights into action",
+      "label": "Taking action",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "action-1",
+          "html": "<p>Identifying an imbalance was only useful if operators could do something about it.</p><p>ATLAS needed to support decisions that could directly affect service partners, their booking opportunities, and the availability of services within an area.</p><p>That made the context surrounding an action just as important as the action itself.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "slot": "action-2",
+          "html": "<h3>Moving a service partner</h3><p>Changing a service partner's anchor point may appear as simple as moving a marker on a map.</p><p>In practice, service partners have preferred order areas. Assigning them to locations outside those areas may increase the likelihood of an order being declined.</p><p>Operators needed the flexibility to make exceptions while understanding the implications of their decisions.</p><p>When a service partner is selected, operators can inspect their performance, review their booking and location history, and see their registered coverage boundaries.</p><p>These boundaries remain visible when editing the anchor point, allowing operators to evaluate a proposed location in relation to the partner's preferred areas before confirming the change.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "21.svg",
+            "alt": "Reviewing a proposed anchor point against the preferred order area",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "slot": "action-4",
+          "html": "<h3>Making coverage changes predictable</h3><p>Coverage management operated at two different levels.</p><p>At the service level, operators determined where a particular service was offered. At the individual level, they managed the geographical areas assigned to a specific service partner.</p><p>Although the scope differed, the underlying interaction was similar.</p><p>I designed a shared editing pattern that allowed operators to search for a location, select hexagons, distinguish additions from removals, and review their changes before saving.</p><p>Using the same interaction pattern across both workflows reduced the number of behaviors operators needed to learn while keeping the scope of each change explicit.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "23.svg",
+            "alt": "Shared editing steps for service and individual coverage",
+            "width": 1640,
+            "height": 1200
+          },
+          "variant": ""
+        }
+      ]
+    },
+    {
+      "id": "inside",
+      "heading": "Inside ATLAS",
+      "label": "Inside ATLAS",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "inside-1",
+          "html": "<p>A closer look at the interactions that support the operations team's daily workflows, from monitoring an entire city to managing an individual service partner.</p>",
+          "kind": "story",
+          "features": [
+            {
+              "slot": "inside-1-1",
+              "html": "<h3>Understanding the city</h3><p>Compare demand intensity and service partner counts across geographical areas, identify active boundaries, and filter locations by allocation and completion performance.</p>",
+              "demo": {
+                "kind": "demo",
+                "id": "city",
+                "label": "Understanding the city",
+                "image": {
+                  "file": "city.webp",
+                  "alt": "Filter demand pockets in Jakarta and open a neighborhood in Kebayoran Baru.",
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "slot": "inside-1-2",
+              "html": "<h3>Exploring service partners</h3><p>Inspect the distribution of service partners within an area and narrow the selection by contract type, gender, and booking performance.</p>",
+              "demo": {
+                "kind": "demo",
+                "id": "partners",
+                "label": "Exploring service partners",
+                "image": {
+                  "file": "partners.webp",
+                  "alt": "Select a service partner, inspect coverage and review a change to the anchor point.",
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "slot": "inside-1-3",
+              "html": "<h3>Comparing neighboring areas</h3><p>Review booking volume, allocation, completion, and cancellation metrics across neighboring demand pockets while maintaining the selected geographical context.</p>",
+              "demo": {
+                "kind": "demo",
+                "id": "demand",
+                "label": "Comparing neighboring areas",
+                "image": {
+                  "file": "demand.webp",
+                  "alt": "Compare allocation and completion rates across neighboring areas.",
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "slot": "inside-1-4",
+              "html": "<h3>Tracing historical supply</h3><p>Explore where previous bookings received their supply from and identify patterns that may warrant a review of partner placement.</p>",
+              "demo": {
+                "kind": "demo",
+                "id": "supply",
+                "label": "Tracing historical supply",
+                "image": {
+                  "file": "supply.webp",
+                  "alt": "Trace supply from nearby partners to bookings in the selected area.",
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "slot": "inside-1-5",
+              "html": "<h3>Managing service availability</h3><p>Distinguish active and inactive service areas, search for a location, and review proposed coverage additions and removals before saving.</p>",
+              "demo": {
+                "kind": "demo",
+                "id": "availability",
+                "label": "Managing service availability",
+                "image": {
+                  "file": "availability.webp",
+                  "alt": "Inspect service coverage and review additions and removals on the city map.",
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "slot": "inside-1-6",
+              "html": "<h3>Understanding an individual partner</h3><p>Review a service partner's attributes, performance, scheduled bookings, order statuses, travel distances, and previous location changes.</p>",
+              "demo": {
+                "kind": "demo",
+                "id": "history",
+                "label": "Understanding an individual partner",
+                "image": {
+                  "file": "history.webp",
+                  "alt": "Compare the order and location history of a service partner.",
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "slot": "inside-1-7",
+              "html": "<h3>Adjusting partner placement</h3><p>Update a service partner's anchor point or assigned coverage while retaining visibility of their preferred order areas.</p>",
+              "demo": {
+                "kind": "demo",
+                "id": "placement",
+                "label": "Adjusting partner placement",
+                "image": {
+                  "file": "placement.webp",
+                  "alt": "Add and remove one hexagon from a service partner’s coverage.",
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outcome",
+      "heading": "From MVP to everyday operations",
+      "label": "Outcome",
+      "variant": "finale",
+      "blocks": [
+        {
+          "slot": "outcome-1",
+          "html": "<p>The improved map experience was released in January 2025 and became part of the operations team's routine workflow for managing supply and demand.</p><p>Operators could investigate geographical imbalances, examine individual service partners, and adjust coverage within the same environment.</p><p>The redesign brought information and operational controls closer together, helping the team move through an investigation with greater independence.</p><p>While no dedicated productivity metric was established for these design improvements, the team's adoption of ATLAS as an everyday operational dashboard provided a meaningful qualitative outcome.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "26.svg",
+            "alt": "Identify supply imbalances, investigate contributing factors and adjust placement or coverage",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "kind": "closing",
+          "intro": "Operational outcome",
+          "key": "A map becomes valuable when it helps people decide what to do next.",
+          "support": "Released in January 2025, the redesigned ATLAS became part of the operations team's daily workflow for managing supply and demand."
+        }
+      ]
+    },
+    {
+      "id": "prevention",
+      "heading": "Beyond prevention",
+      "label": "Beyond prevention",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "prevention-1",
+          "html": "<p>Improving the distribution of service partners addressed one part of the allocation problem.</p><p>Some bookings could still fail to find a suitable partner, even with better visibility and coverage management.</p><p>This introduced another operational question.</p><p><strong>What happens when a customer is already waiting?</strong></p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "29.svg",
+            "alt": "Map mode before booking and Manual Allocation when matching fails",
+            "width": 1640,
+            "height": 800
+          },
+          "variant": ""
+        },
+        {
+          "slot": "prevention-3",
+          "html": "<h3>Manual Allocation</h3><p>The next development of ATLAS introduced Manual Allocation, a dedicated mode for operators to intervene when the automatic matching process had failed to assign a service partner.</p><p>Operators could review unallocated bookings, investigate potential service partners, and assess their geographical proximity and schedules before making an assignment.</p><p>Both workflows lived within the same ATLAS environment, accessible through a single mode selector.</p><table><tbody><tr><th scope=\"col\">Map mode</th><th scope=\"col\">Manual Allocation</th></tr><tr><th scope=\"row\">Prevention</th><td>Intervention</td></tr><tr><th scope=\"row\">Monitor supply and demand</th><td>Review unallocated bookings</td></tr><tr><th scope=\"row\">Adjust partner placement</th><td>Identify suitable partners</td></tr><tr><th scope=\"row\">Manage future availability</th><td>Resolve individual allocation issues</td></tr></tbody></table><p>Together, these modes extended the role of ATLAS across two different moments in the booking journey, from preparing supply for anticipated demand to responding when an individual booking needed attention.</p>",
+          "kind": "story",
+          "features": []
+        }
+      ]
+    },
+    {
+      "id": "reflection",
+      "heading": "Reflection",
+      "label": "Reflection",
+      "variant": "finale",
+      "blocks": [
+        {
+          "slot": "reflection-1",
+          "html": "<p>Working on ATLAS changed how I approach information-heavy products.</p><p>A single map could contain demand patterns, booking performance, historical activity, service boundaries, and individual partner information. The challenge was deciding when each piece of information became useful and what an operator could do with it.</p><p>I learned to approach interface complexity through the decisions people need to make, the context they need to make them, and the consequences of getting them wrong.</p>",
+          "kind": "story",
+          "features": []
+        },
+        {
+          "kind": "closing",
+          "intro": "The biggest lesson",
+          "key": "A map can tell you where something is happening.",
+          "support": "Designing ATLAS taught me how much more it takes to help someone decide what to do about it."
+        }
+      ]
+    }
+  ]
+}

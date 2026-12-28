@@ -1,6 +1,6 @@
 import { ZINE_PAGE_ASPECT } from "@/content/home";
 import type { PageSource } from "@/components/home/zine/page-textures";
-import { PublicGalleryPhoto } from "@/actions/gallery/get/types";
+import type { Photograph as PublicGalleryPhoto } from "@/content/collections";
 import { cldUrl } from "@/lib/landing";
 import type { Zine } from "./zine";
 

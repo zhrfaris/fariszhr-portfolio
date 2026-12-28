@@ -6,14 +6,16 @@ import React, { useState, useTransition } from "react";
 import MainButton from "../common/main-button";
 import { Loader, MoveRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { unlockPost } from "@/actions/post/unlock";
+import { unlockPost } from "@/lib/cases/unlock";
 
 const PasscodeForm = ({
   email: ownerEmail,
   slug,
+  startAtTop = false,
 }: {
   email?: string | null;
   slug: string;
+  startAtTop?: boolean;
 }) => {
   const email = ownerEmail || "fariszhr.studio@gmail.com";
   const router = useRouter();
@@ -34,6 +36,7 @@ const PasscodeForm = ({
         inputRef.current?.select();
       } else {
         setError(null);
+        if (startAtTop) window.scrollTo({ top: 0, behavior: "instant" });
         // Re-render on the server: it now sees the unlock cookie and sends
         // the Content.
         router.refresh();
@@ -81,6 +84,8 @@ const PasscodeForm = ({
               ref={inputRef}
               type="password"
               id="passcode"
+              aria-label="Case study password"
+              autoComplete="current-password"
               name="passcode"
               placeholder="Enter password"
               value={passcode}
@@ -110,7 +115,7 @@ const PasscodeForm = ({
               </button>
             )}
           </div>
-          <MainButton rounded={true} type="submit">
+          <MainButton rounded={true} type="submit" aria-label="Unlock case study" disabled={isPending}>
             {isPending ? (
               <Loader className="!size-6 animate-spin" />
             ) : (

@@ -6,7 +6,7 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useLenis } from "lenis/react";
 import { BookOpen, Image as ImageIcon, X } from "lucide-react";
 
-import { PublicGalleryPhoto } from "@/actions/gallery/get/types";
+import type { Photograph as PublicGalleryPhoto } from "@/content/collections";
 import MainButton from "@/components/common/main-button";
 import ZineBook from "@/components/home/zine/zine-book";
 import zineStyles from "@/components/home/zine/zine.module.css";
@@ -963,7 +963,7 @@ const GalleryPrint = ({ photo }: { photo?: PublicGalleryPhoto }) =>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={large(photo.image.img_url)}
-        alt=""
+        alt={photo.alt}
         draggable={false}
         width={photo.image.img_width || undefined}
         height={photo.image.img_height || undefined}

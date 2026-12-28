@@ -188,7 +188,7 @@ function ModeTabs<T extends string>({
     if (pending.current === null && !drag.current) jumpTo(committed.current);
   };
 
-  // Measure before the first paint, so a direct load of /photography shows
+  // Measure before the first paint, so a direct load of /archive shows
   // the thumb already on Photo works (no entrance animation).
   useLayoutEffect(() => {
     measure();

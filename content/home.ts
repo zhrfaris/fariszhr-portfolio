@@ -1,37 +1,3 @@
-/**
- * Copy + asset manifest for the homepage hero and zine section.
- *
- * This is the only part of the site that reads its content from source — the
- * case studies below keep coming from the dashboard/DB. Components import from
- * here rather than hardcoding strings in JSX.
- */
-
-/**
- * The identity line. `name` and `role` are fallbacks: when the dashboard has a
- * user record its own name/occupation win. Everything else — the connecting
- * word, the employer link and its logo — is copy, so it lives here rather than
- * in the component.
- */
-export const identityContent = {
-  name: "Muhammad Faris Azhar",
-  role: "Product Designer",
-  /** the line reads "<role> <connector> <employer logo>" */
-  connector: "at",
-  employer: {
-    name: "Gojek",
-    href: "https://gojek.design/",
-    logo: { src: "/gojek-logo.png", width: 252, height: 72 },
-  },
-  portraitFallback: "/faris-profile-pict-grayscale.png",
-  initials: "ZHR",
-} as const;
-
-export const heroContent = {
-  title: "Humanizing technology through design",
-  description:
-    "I design location and mapping experiences at Gojek, shoot on film, and I'm currently building my first product below.",
-} as const;
-
 export const zineContent = {
   title: "Online Zine — a design engineering experiment",
   description:
@@ -61,8 +27,3 @@ export const ZINE_PAGES = Array.from(
 
 /** Every page is 1440x1920, so one page is 3:4 and an open spread is 3:2. */
 export const ZINE_PAGE_ASPECT = 1920 / 1440;
-
-export const casesContent = {
-  title: "Selected case studies",
-  description: "Longer stories about how I solve problems with design.",
-} as const;

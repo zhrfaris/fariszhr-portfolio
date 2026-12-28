@@ -1,31 +1,22 @@
-import React from "react";
+import { studyPath, type StudyEntry } from "@/content/portfolio";
 import ShowcaseCard from "./showcase-card";
 import ShowcaseSectionWrapper from "./showcase-section-wrapper";
-import { Post } from "./hero-section";
 
-const ShowcaseSection = async ({ posts }: { posts: Post[] }) => {
+export default function ShowcaseSection({ posts }: { posts: StudyEntry[] }) {
   return (
     <ShowcaseSectionWrapper>
       <>
         {posts.map((post) => (
           <ShowcaseCard
-            key={post.id}
+            key={post.slug}
             title={post.title}
-            description={post.excerpt}
-            categories={post.categories}
-            link={
-              post.post_sections?.length > 0
-                ? `/portfolios/${post.slug}`
-                : `/coming-soon`
-            }
-            image_url={post.thumbnail_image.img_url}
-            gif_url={post.thumbnail_gif?.img_url}
-            mobile_image_url={post.thumbnail_mobile?.img_url}
+            description={post.teaser}
+            link={studyPath(post)}
+            image_url={post.cover.src}
+            prefetch={false}
           />
         ))}
       </>
     </ShowcaseSectionWrapper>
   );
-};
-
-export default ShowcaseSection;
+}

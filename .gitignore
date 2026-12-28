@@ -44,3 +44,26 @@ next-env.d.ts
 
 # local Claude Code config
 .claude/
+
+# Temporary isolated Index build
+/.index-build-*/
+
+# Operator-restored editorial content must stay outside the Git snapshot.
+/content/case-studies/*
+!/content/case-studies/index.ts
+/Origin-QA/
+/Origin-QA*.zip
+/Project-Origin-Private-Review*.zip
+/Saved-Address-v*.zip
+
+# Runtime-only credentials, review evidence, and package workspaces
+/private/
+/case-packages/
+/artifacts/
+*.env
+/review.txt
+*.bundle
+*.tar
+*.zip
+*.pyc
+__pycache__/

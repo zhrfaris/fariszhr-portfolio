@@ -1,9 +1,3 @@
-/**
- * Shared Tailwind class strings for the public case-study page so the dashboard
- * Content-tab editor renders identically and the two can't drift apart. Used by
- * `portfolio-detail.tsx`, `portfolio-section.tsx`, and the editor's Content tab.
- */
-
 /** Full-width cover band (height + background). Public adds flex alignment. */
 export const COVER_WRAPPER_BASE =
   "h-[180px] md:h-[50vh] max-h-[500px] bg-[#f5f5f5] relative";
