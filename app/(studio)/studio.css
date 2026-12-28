@@ -2468,6 +2468,9 @@
       overflow: hidden;
       overscroll-behavior: none;
     }
+    .studio-root .studio-preview:has(.studio-composition) {
+      padding-bottom: 0;
+    }
     .studio-root .workbench:has(> .studio-composition) {
       height: 100dvh;
       min-height: 0;
@@ -2480,7 +2483,7 @@
          has two 46px gutters. Include the binder above the grid in centering. */
       --studio-workbench: 1270px;
       --studio-width: calc(var(--studio-workbench) - 92px);
-      --studio-height: 673px; /* binder 46 + bento 576 + footer gap 28 + line 23 */
+      --studio-height: 688px; /* binder 46 + rendered grid 591 + footer gap 28 + line 23 */
       flex: none;
       width: var(--studio-width);
       padding-top: 46px;
