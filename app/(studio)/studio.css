@@ -2461,6 +2461,39 @@
     transform: scale(0.8);
     transform-origin: center center;
   }
+
+  /* Keep the original scrollable layout if viewport fitting isn't supported. */
+  @supports (transform: scale(tan(atan2(1dvh, 1px)))) and selector(:has(*)) {
+    html:has(.studio-root .studio-composition) {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    .studio-root .workbench:has(> .studio-composition) {
+      height: 100dvh;
+      min-height: 0;
+      padding: 0;
+      align-items: center;
+      overflow: clip;
+    }
+    .studio-root .studio-composition {
+      /* Fit the full desktop artwork as one unit. The 1270px workbench
+         has two 46px gutters. Include the binder above the grid in centering. */
+      --studio-workbench: 1270px;
+      --studio-width: calc(var(--studio-workbench) - 92px);
+      --studio-height: 673px; /* binder 46 + bento 576 + footer gap 28 + line 23 */
+      flex: none;
+      width: var(--studio-width);
+      padding-top: 46px;
+      /* tan(atan2(a,b)) gives a unitless a/b without CSS length division. */
+      transform: scale(
+        min(
+          0.8,
+          tan(atan2(80vw, var(--studio-width))),
+          tan(atan2(88dvh, var(--studio-height)))
+        )
+      );
+    }
+  }
 }
 .studio-root .card-main .mpmd-custom {
   position: relative;
@@ -2560,7 +2593,7 @@
 .studio-root .card .case-head h2 {
   font-size: clamp(
     19px,
-    calc((min(100vw, 1270px) - 106px) * 0.02246 - 4.455px),
+    calc((var(--studio-workbench, min(100vw, 1270px)) - 106px) * 0.02246 - 4.455px),
     22px
   );
   font-weight: 700;
