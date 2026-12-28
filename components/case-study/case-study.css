@@ -269,7 +269,7 @@
 .case-study .article li:last-child{margin-bottom:0}
 .case-study .article .principle,.case-study .article .principle+.principle{gap:var(--block-gap)}
 .case-study .article .principle+.principle{margin-top:calc(var(--principle-gap) - var(--block-gap))}
-.case-study .article .principle-copy h3{
+.case-study .article :is(.principle-copy,.story,.case-copy,.finding-list) > h3{
   font-size:17px;line-height:1.4;font-weight:620;
   letter-spacing:-.018em;color:var(--ink);margin:0 0 10px;
 }
@@ -500,7 +500,7 @@
 .case-study .hero .subtitle{font-size:12.5px}
 .case-study .metadata dd{font-size:11.5px}
 .case-study .article .chapter-head h2,.case-study .article .findings .chapter-head h2{font-size:18px;line-height:1.4}
-.case-study .article .principle-copy h3{font-size:16px;line-height:1.4}
+.case-study .article :is(.principle-copy,.story,.case-copy,.finding-list) > h3{font-size:16px;line-height:1.4}
 .case-study .article .story p,.case-study .article .principle-copy p,.case-study .article .finding-list li,.case-study .article .decision li,.case-study .article .story li{font-size:13px;line-height:1.75}
 .case-study .article .closing-statement .closing-key{font-size:20px;line-height:1.4}
 .case-study .article .closing-statement .closing-support{font-size:13px}
@@ -546,7 +546,7 @@
   .case-study .hero h1{font-size:23px;line-height:1.2}
   .case-study .hero .subtitle{font-size:12px;line-height:1.7}
   .case-study .article .chapter-head h2,.case-study .article .findings .chapter-head h2{font-size:16px;line-height:1.4}
-  .case-study .article .principle-copy h3{font-size:14px;line-height:1.45}
+  .case-study .article :is(.principle-copy,.story,.case-copy,.finding-list) > h3{font-size:14px;line-height:1.45}
   .case-study .article .story p,.case-study .article .principle-copy p,.case-study .article .finding-list li,.case-study .article .decision li,.case-study .article .story li{font-size:12.5px;line-height:1.75}
   .case-study .article .closing-statement .closing-key{font-size:17.5px;line-height:1.4}
   .case-study .article .closing-statement .closing-support{font-size:12.5px}

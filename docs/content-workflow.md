@@ -27,6 +27,19 @@ Start by checking the branch, status, untracked files and the most recent approv
 5. To restore protection, prepare the private package outside Git before switching access to restricted. Remove the corresponding publication JSON and media directory from the new checkout. Restore the appropriate passwordEnv name (MPMD_PASSWORD_HASH, ATLAS_PASSWORD_HASH or SAVED_ADDRESS_PASSWORD_HASH). The hosted private configuration is required only for published restricted entries. See [protected delivery](architecture.md). Test direct URLs, old aliases and sessions. Neither a flag change nor deleting files recalls cached copies, prior deployments or public Git history. Review those separately.
 6. Use the [anonymous preview checks](../README.md). Verify article and media links, keyboard and touch behavior, playback and reduced motion. Compare changed output at 1440, 1280, 1025, 1024, 651, 650, 390 and 375 px. Keep all QA evidence outside the checkout.
 
+### Editorial typography
+
+Use the MPMD V27 type scale shared by all study routes. Keep editorial type in `components/case-study/case-study.css`. Reserve study-specific styling for layout and artwork. Use the same h3 style for stories, features and principles. Preserve the original typography inside motion demos and product images.
+
+| Role | Desktop | Mobile up to 650 px |
+| --- | --- | --- |
+| Title, chapter, subsection (Geist) | 27 / 18 / 16 px | 23 / 16 / 14 px |
+| Metadata label (Plus Jakarta Sans), value (Geist) | 11 / 11.5 px | 12.5 / 12.5 px |
+| Subtitle, body (Plus Jakarta Sans) | 12.5 / 13 px | 12 / 12.5 px |
+| Closing key line (Geist) | 20 px | 17.5 px |
+
+The existing compact tablet title is 26 px at 651–760 px. Check computed font, size, weight, line height, tracking, color and wrapping for each role on all pages when changing the shared styles.
+
 ### Editorial tables
 
 Place a native table directly inside the story block. Use `th scope="col"` for column headings and `th scope="row"` for row labels. The [shared styles](../components/case-study/variants.css) draw a continuous 1 px `#E9EBE8` line below the headings. Keep 10 px below heading text and 10 px above and below each body cell at every width. Leave the body and final edge unruled.

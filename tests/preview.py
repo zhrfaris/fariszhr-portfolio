@@ -25,6 +25,50 @@ packages = {
 records = {k: v["study"]["slug"] for k, v in packages.items()}
 
 
+def check_typography(page, name):
+    """Check the rendered editorial roles, excluding embedded demos and screenshots."""
+    original = page.viewport_size
+    try:
+        for width in (1440, 1025, 1024, 761, 760, 651, 650, 390, 375):
+            page.set_viewport_size({"width": width, "height": 844})
+            mobile = width <= 650
+            label = 12.5 if mobile else 11
+            value = 12.5 if mobile else 11.5
+            body = 12.5 if mobile else 13
+            title = 23 if mobile else (26 if width <= 760 else 27)
+            roles = {
+                ".hero h1": (title, 620, 1.2 if mobile else 1.18),
+                ".hero .subtitle": (12 if mobile else 12.5, 400, 1.7),
+                ".metadata dt": (label, 400, 1.5 if mobile else 1.4),
+                ".metadata dd": (value, 550, 1.5),
+                ".chapter-head h2": (16 if mobile else 18, 620, 1.4),
+                ":is(.story,.case-copy,.principle-copy,.finding-list) > h3": (
+                    14 if mobile else 16, 620, 1.45 if mobile else 1.4),
+                ".story > p, .principle-text > p, .case-copy > p": (body, 400, 1.75),
+                ".closing-key": (17.5 if mobile else 20, 620, 1.4),
+                ".closing-support": (body, 400, 1.7),
+            }
+            issues = page.locator(".case-study").evaluate("""(root, roles) => {
+                const errors = [];
+                for (const [query, [size, weight, leading]] of Object.entries(roles)) {
+                    const nodes = root.querySelectorAll(query);
+                    if (!nodes.length) errors.push('Missing ' + query);
+                    for (const node of nodes) {
+                        const s = getComputedStyle(node);
+                        if (parseFloat(s.fontSize) !== size || Number(s.fontWeight) !== weight ||
+                            Math.abs(parseFloat(s.lineHeight) - size * leading) > 0.05 ||
+                            node.scrollWidth > node.clientWidth + 1) {
+                            errors.push([query, s.fontSize, s.fontWeight, s.lineHeight]);
+                        }
+                    }
+                }
+                return errors;
+            }""", roles)
+            assert not issues, (name, width, issues)
+    finally:
+        page.set_viewport_size(original)
+
+
 def check_public(ctx, p, name, study):
     api = ctx.request
     path = "/" + name
@@ -42,6 +86,7 @@ def check_public(ctx, p, name, study):
     p.locator(".case-study").first.wait_for()
     assert p.locator(".chapter").count() == len(study["chapters"])
     assert p.locator("#passcode").count() == 0
+    check_typography(p, name)
     p.locator(".back").click()
     p.wait_for_url(base + "/")
     for url in [path, legacy]:
