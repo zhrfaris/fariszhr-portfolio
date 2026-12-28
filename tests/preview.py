@@ -34,11 +34,11 @@ def check_typography(page, name):
             mobile = width <= 650
             label = 12.5 if mobile else 11
             value = 12.5 if mobile else 11.5
-            body = 12.5
+            body = 12 if mobile else 12.5
             title = 23 if mobile else (26 if width <= 760 else 27)
             roles = {
                 ".hero h1": (title, 620, 1.2 if mobile else 1.18),
-                ".hero .subtitle": (12 if mobile else 12.5, 400, 1.7),
+                ".hero .subtitle": (body, 400, 1.7),
                 ".metadata dt": (label, 400, 1.5 if mobile else 1.4),
                 ".metadata dd": (value, 550, 1.5),
                 ".chapter-head h2": (16 if mobile else 18, 620, 1.4),

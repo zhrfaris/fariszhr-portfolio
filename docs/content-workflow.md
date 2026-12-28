@@ -35,10 +35,10 @@ Use the MPMD V27 type scale shared by all study routes. Keep editorial type in `
 | --- | --- | --- |
 | Title, chapter, subsection (Geist) | 27 / 18 / 16 px | 23 / 16 / 14 px |
 | Metadata label (Plus Jakarta Sans), value (Geist) | 11 / 11.5 px | 12.5 / 12.5 px |
-| Subtitle, body (Plus Jakarta Sans) | 12.5 / 12.5 px | 12 / 12.5 px |
+| Subtitle, body (Plus Jakarta Sans) | 12.5 / 12.5 px | 12 / 12 px |
 | Closing key line (Geist) | 20 px | 17.5 px |
 
-Body paragraphs, list items and closing support text use 12.5 px at every width. The existing compact tablet title is 26 px at 651–760 px. Check computed font, size, weight, line height, tracking, color and wrapping for each role on all pages when changing the shared styles.
+Use the same size for subtitles, paragraphs, list items and closing support text. Mobile metadata stays at 12.5 px. The existing compact tablet title is 26 px at 651–760 px. Check computed font, size, weight, line height, tracking, color and wrapping for each role on all pages when changing the shared styles.
 
 ### Editorial tables
 
