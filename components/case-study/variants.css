@@ -31,7 +31,8 @@
   margin-top: 18px;
 }
 
-.case-study[data-study="atlas"] .article table {
+/* Editorial copy only. Embedded interfaces keep their own table styles. */
+.case-study .article .story > table {
   border-collapse: collapse;
   margin: 16px 0;
   font-size: 12.5px;
@@ -41,35 +42,29 @@
   width: auto;
   max-width: 100%;
 }
-.case-study[data-study="atlas"] .article :last-child:is(table) {
+.case-study .article .story > table:last-child {
   margin-bottom: 0;
 }
-.case-study[data-study="atlas"] .article td,
-.case-study[data-study="atlas"] .article th {
-  padding: 7px 0;
+.case-study .article .story > table :is(td, th) {
+  padding: 10px 0;
   vertical-align: top;
   text-align: left;
   font-weight: 400;
 }
-.case-study[data-study="atlas"] .article tr + tr {
-  border-top: 1px solid #e6e6e6;
-}
-.case-study[data-study="atlas"] .article tr:nth-child(2) {
-  border-color: #c8c8c8;
-}
-.case-study[data-study="atlas"] .article tr > :first-child {
+.case-study .article .story > table tr > :first-child {
   padding-right: clamp(18px, 4vw, 46px);
 }
-.case-study[data-study="atlas"] .article th[scope="col"] {
+.case-study .article .story > table th[scope="col"] {
   color: var(--ink);
   font-weight: 620;
   padding-top: 0;
+  border-bottom: 1px solid #e9ebe8;
 }
-.case-study[data-study="atlas"] .article th[scope="row"] {
+.case-study .article .story > table th[scope="row"] {
   color: var(--ink);
   font-weight: 500;
 }
-.case-study[data-study="atlas"] #prevention th[scope="row"] {
+.case-study[data-study="atlas"] #prevention .story > table th[scope="row"] {
   font-weight: 400;
   color: var(--text);
 }
@@ -91,20 +86,16 @@
   .case-study[data-study="atlas"] .article .story .feature h3 {
     font-size: 14px;
   }
-  .case-study[data-study="atlas"] .article table {
+  .case-study .article .story > table {
     font-size: 12px;
   }
   .case-study[data-study="atlas"] .hero .provenance img.logo {
     width: 70px;
   }
-  .case-study[data-study="atlas"] .article td,
-  .case-study[data-study="atlas"] .article th {
-    padding-block: 6px;
-  }
-  .case-study[data-study="atlas"] .article tr > :first-child {
+  .case-study .article .story > table tr > :first-child {
     width: 39%;
   }
-  .case-study[data-study="atlas"] #prevention tr > :first-child {
+  .case-study[data-study="atlas"] #prevention .story > table tr > :first-child {
     width: 49%;
   }
   .case-study[data-study="atlas"] .article .visual {

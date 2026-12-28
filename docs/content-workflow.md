@@ -25,7 +25,13 @@ Start by checking the branch, status, untracked files and the most recent approv
 3. For a public study, keep just the validated article fields in content/articles, without a study wrapper, private metadata or the source file list. Put only approved original assets in its flat public/case-media subdirectory, including the player files and dependencies. No screenshots, source maps, review data, settings, documents or input packages. Review player scripts, CSS and SVGs before publication. Preserve original bytes, attribution and chapter IDs.
 4. The public policy includes a mediaDigest. Compute this from the authorized source file list by sorting file names in JavaScript order, forming an array of [name, lowercase SHA-256 hex] pairs, JSON.stringify without spaces, then SHA-256 of that UTF-8 string. Check the result against the approved originals before changing the pin. Never regenerate it merely to bypass a failed validation. The build rejects unlisted or modified assets. Run npm run check:release, npm run check:packages, the build and npm run check:output.
 5. To restore protection, prepare the private package outside Git before switching access to restricted. Remove the corresponding publication JSON and media directory from the new checkout. Restore the appropriate passwordEnv name (MPMD_PASSWORD_HASH, ATLAS_PASSWORD_HASH or SAVED_ADDRESS_PASSWORD_HASH). The hosted private configuration is required only for published restricted entries. See [protected delivery](architecture.md). Test direct URLs, old aliases and sessions. Neither a flag change nor deleting files recalls cached copies, prior deployments or public Git history. Review those separately.
-6. Use the [anonymous preview checks](../README.md). Verify article and media links, keyboard and touch behavior, playback and reduced motion. Compare changed output at 1440, 1025, 1024, 651, 650, 390 and 375 px. Keep all QA evidence outside the checkout.
+6. Use the [anonymous preview checks](../README.md). Verify article and media links, keyboard and touch behavior, playback and reduced motion. Compare changed output at 1440, 1280, 1025, 1024, 651, 650, 390 and 375 px. Keep all QA evidence outside the checkout.
+
+### Editorial tables
+
+Place a native table directly inside the story block. Use `th scope="col"` for column headings and `th scope="row"` for row labels. The [shared styles](../components/case-study/variants.css) draw a continuous 1 px `#E9EBE8` line below the headings. Keep 10 px below heading text and 10 px above and below each body cell at every width. Leave the body and final edge unruled.
+
+Check all three tables in ATLAS (`#investigation` and `#prevention`), including Map mode versus Manual Allocation. Preserve the content-based width, column spacing, wrapping and 2 px chapter separators with their white highlight. Tables within images, product interfaces and motion demos keep their original appearance.
 
 ## Photography, Lab and other content
 
