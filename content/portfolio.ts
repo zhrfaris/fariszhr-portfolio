@@ -31,7 +31,7 @@ export const portfolio: readonly StudyEntry[] = [
     slug: "one-address-every-service",
     directory: "saved-address",
     status: "published",
-    access: { kind: "public", mediaDigest: "a29d65180d4e6d20eefcaf2d4802f871de3c5ba909d43898928a0f83d18e742f" },
+    access: { kind: "public", mediaDigest: "cc5c199d125f95d12d6020771c9892e1352d907409f18f3ad4e0fd943f5684c8" },
     title: "One Address, Every Service",
     brand: "Gojek",
     cover: {

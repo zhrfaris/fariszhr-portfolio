@@ -47,8 +47,8 @@
           "image": {
             "file": "01.png",
             "alt": "Transport used a separate form, GoFood offered saving below delivery instructions, GoSend opened a prompt over pickup details, and GoMart used a checkbox for future orders.",
-            "width": 2400,
-            "height": 1249
+            "width": 4800,
+            "height": 2498
           },
           "variant": "split-comparison"
         },
@@ -89,8 +89,8 @@
           "image": {
             "file": "02.png",
             "alt": "Cartography designed the shared sections and map interaction. Product teams chose which sections opened by default. GoFood and GoMart piloted the same form, with an entrance photo and contact for gift orders.",
-            "width": 1800,
-            "height": 1600
+            "width": 3600,
+            "height": 3200
           },
           "variant": ""
         }
@@ -117,8 +117,8 @@
           "image": {
             "file": "03a.png",
             "alt": "Expanded forms for GoFood and GoMart alongside GoSend. The delivery form groups a photo with an optional contact. GoSend asks for a recipient and keeps parcel and insurance details with the stop.",
-            "width": 2000,
-            "height": 2000
+            "width": 4000,
+            "height": 4000
           },
           "variant": ""
         },
@@ -132,8 +132,8 @@
           "image": {
             "file": "03b.png",
             "alt": "From search, a customer labels the place and selects Save this address. At checkout the same customer can confirm without saving.",
-            "width": 2000,
-            "height": 1100
+            "width": 4000,
+            "height": 2200
           },
           "variant": ""
         },
@@ -147,8 +147,8 @@
           "image": {
             "file": "03c.png",
             "alt": "The original and adapted GoSend forms show a larger map and rearranged sections. Package type and insurance stay with each destination.",
-            "width": 2000,
-            "height": 2000
+            "width": 4000,
+            "height": 4000
           },
           "variant": ""
         }
@@ -175,8 +175,8 @@
           "image": {
             "file": "04a.png",
             "alt": "An exploded view places the address form over a compact location selector, with one map beneath both.",
-            "width": 2000,
-            "height": 1400
+            "width": 4000,
+            "height": 2800
           },
           "variant": ""
         },
@@ -194,8 +194,8 @@
           "storyboard": {
             "file": "04b.png",
             "alt": "Address details, the form sliding down and Select location. The map expands to let the customer check the pin and confirm the point.",
-            "width": 2000,
-            "height": 1000
+            "width": 4000,
+            "height": 2000
           },
           "width": 720,
           "height": 1280
@@ -227,8 +227,8 @@
           "image": {
             "file": "05a.png",
             "alt": "The customer selects Leave at Lobby, adds Ask the security and saves an entrance photo. The driver sees the handover, note and photo together.",
-            "width": 1800,
-            "height": 1000
+            "width": 3600,
+            "height": 2000
           },
           "variant": ""
         },
@@ -242,8 +242,8 @@
           "image": {
             "file": "05b.png",
             "alt": "A chat prompt explored for the pilot would have offered Later and Save after a customer sent an entrance photo. It was left out of the release.",
-            "width": 1800,
-            "height": 800
+            "width": 3600,
+            "height": 1600
           },
           "variant": ""
         }
@@ -270,8 +270,8 @@
           "image": {
             "file": "06.png",
             "alt": "Expanded and filled Profile forms share a location, landmark, address photo and label. Delivery and Transport each have their own driver note.",
-            "width": 2100,
-            "height": 2000
+            "width": 4200,
+            "height": 4000
           },
           "variant": ""
         },
@@ -303,8 +303,8 @@
           "image": {
             "file": "07.png",
             "alt": "GoFood and GoMart rolled out the shared form. GoSend and Transport had design approval and were awaiting engineering at the time of the interview.",
-            "width": 2400,
-            "height": 2200
+            "width": 4800,
+            "height": 4400
           },
           "variant": "split-comparison"
         },
