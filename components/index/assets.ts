@@ -1,44 +1,13 @@
+// The original 29% slots are the registration points for both strips.
+// Rendered frames retain their transparent margins, including the open PCB.
 export const heroDevices = [
-  {
-    "id": "film",
-    "x": "2.200%",
-    "y": "60.048%",
-    "layer": 6,
-    "clip": "M 33 91 Q 33 80 44 67 L 70 36 Q 76 27 88 27 L 298 53 Q 316 56 317 77 L 317 276 Q 317 290 303 298 L 271 315 Q 264 318 252 317 L 53 300 Q 34 298 33 283 Z"
-  },
-  {
-    "id": "rotary",
-    "x": "15.650%",
-    "y": "46.708%",
-    "layer": 5,
-    "clip": "M 33 88 Q 33 77 44 67 L 70 40 Q 78 33 91 34 L 294 57 Q 312 60 312 79 L 312 271 Q 312 282 302 289 L 263 312 Q 255 316 244 315 L 49 295 Q 33 292 33 280 Z"
-  },
-  {
-    "id": "camera",
-    "x": "29.100%",
-    "y": "33.148%",
-    "layer": 4,
-    "clip": null
-  },
-  {
-    "id": "keypad",
-    "x": "42.550%",
-    "y": "19.477%",
-    "layer": 3,
-    "clip": "M 35 88 Q 35 75 46 65 L 72 35 Q 81 28 94 28 L 295 54 Q 312 56 312 78 L 312 277 Q 312 288 302 294 L 263 315 Q 255 319 244 318 L 53 300 Q 35 298 35 283 Z"
-  },
-  {
-    "id": "waveform",
-    "x": "56.000%",
-    "y": "7.905%",
-    "layer": 2,
-    "clip": "M 37 104 Q 37 92 47 80 L 72 55 Q 79 48 90 49 L 288 75 Q 308 78 308 97 L 308 263 Q 308 273 297 281 L 266 297 Q 258 301 246 300 L 54 281 Q 37 278 37 264 Z"
-  },
-  {
-    "id": "pcb",
-    "x": "69.450%",
-    "y": "-7.202%",
-    "layer": 1,
-    "clip": "M 32 77 Q 32 63 44 51 L 69 29 Q 76 23 89 24 L 300 49 Q 317 52 317 74 L 317 278 Q 317 291 306 298 L 268 314 Q 259 318 249 316 L 49 298 Q 32 296 32 281 Z"
-  }
+  { id: "film", x: 2.2, y: 60.048 },
+  { id: "rotary", x: 15.65, y: 46.708 },
+  { id: "camera", x: 29.1, y: 33.148 },
+  { id: "keypad", x: 42.55, y: 19.477 },
+  { id: "waveform", x: 56, y: 7.905 },
+  { id: "pcb", x: 69.45, y: -7.202 },
 ] as const;
+
+export const period = 13.45 * heroDevices.length;
+export const artwork = (id: string) => `/index-assets/v1/${id}.webp`;

@@ -1,9 +1,10 @@
-/* eslint-disable @next/next/no-img-element -- local sprite sheets and SVG cutouts have explicit dimensions */
+/* eslint-disable @next/next/no-img-element -- registered transparent frames with explicit dimensions */
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import localFont from "next/font/local";
 import { routes } from "@/content/routes";
-import { heroDevices } from "./assets";
+import { artwork, heroDevices, period } from "./assets";
+import { IndexMotion } from "./index-motion";
 import styles from "./index.module.css";
 
 const geist = localFont({
@@ -14,17 +15,16 @@ const geist = localFont({
 });
 
 const destinations = [
-  { id: "studio", title: "The Studio", lines: ["Selected product design work", "and detailed case studies."], href: routes.studio, sprite: 0 },
-  { id: "archive", title: "The Archive", lines: ["Film photography and visual", "journals, including photo zines."], href: routes.archive, sprite: 1 },
-  { id: "lab", title: "The Laboratory", lines: ["Hands-on creative experiments", "and interactive prototypes."], href: routes.lab, sprite: 2 },
+  { id: "studio", title: "The Studio", lines: ["Selected product design work", "and detailed case studies."], href: routes.studio },
+  { id: "archive", title: "The Archive", lines: ["Film photography and visual", "journals, including photo zines."], href: routes.archive },
+  { id: "lab", title: "The Laboratory", lines: ["Hands-on creative experiments", "and interactive prototypes."], href: routes.lab },
 ] as const;
 type Destination = (typeof destinations)[number];
-const asset = (name: string) => `/index-assets/${name}.webp`;
 const custom = (values: Record<string, string | number>) => values as CSSProperties;
 
 function HeroArtwork() {
   return (
-    <div className={styles.heroVisual} role="img" aria-label="Film module, rotary controller, camera, keypad, oscilloscope and circuit board arranged diagonally on a cutting mat.">
+    <div className={styles.heroVisual} role="group" aria-label="Film module, rotary controller, camera, keypad, oscilloscope and circuit board arranged diagonally on a cutting mat.">
       <div className={styles.heroMat}>
         <div className={styles.matPlane}>
           <div className={styles.matRuler}>
@@ -32,51 +32,37 @@ function HeroArtwork() {
           </div>
         </div>
       </div>
-      <div className={styles.heroArt}>
-        <div className={styles.ground}>
-          {heroDevices.map((device, i) => (
-            <i className={styles.footprint} key={device.id}
-              style={custom({ "--x": `${17.57 + i * 13.45}%`, "--y": `${93.964 - i * 13.45}%` })} />
-          ))}
-        </div>
-        {heroDevices.map((device) => {
-          const geometry = custom({ "--x": device.x, "--y": device.y, "--layer": device.layer });
-          const clipId = `index-cut-${device.id}`;
-          return device.clip ? (
-            <svg key={device.id} viewBox="0 0 350 350" className={styles.device} style={geometry}>
-              <defs><clipPath id={clipId}><path d={device.clip} /></clipPath></defs>
-              <image href={asset(device.id)} width="350" height="350" clipPath={`url(#${clipId})`} />
-            </svg>
-          ) : (
-            <img key={device.id} className={styles.device} style={geometry} src={asset(device.id)}
-              alt="" width={700} height={700} decoding="async" />
-          );
-        })}
-      </div>
+      <button type="button" className={styles.heroArt} data-hero
+        aria-label="Explore devices. Use the arrow keys to select, Enter to pause or resume, Escape to close."
+        aria-pressed="false">
+        <span className={styles.track} data-track aria-hidden="true">
+          {[0, 1].map((strip) => heroDevices.map(({ id, x, y }, i) => (
+            <span className={styles.device} data-device={id} key={strip + id}
+              style={custom({
+                "--x": `${x + strip * period}%`, "--y": `${y - strip * period}%`,
+                "--layer": (2 - strip) * heroDevices.length - i,
+              })}>
+              <span className={styles.frame} data-frame={id}>
+                <img src={artwork(id)} width={id === "camera" ? 576 : 608}
+                  height={id === "camera" ? 576 : 608} alt="" decoding="async"
+                  fetchPriority={id === "camera" || id === "keypad" ? "high" : "auto"} />
+              </span>
+            </span>
+          )))}
+        </span>
+      </button>
     </div>
   );
 }
 
 function DestinationCard({ destination }: { destination: Destination }) {
-  const { id, title, lines, sprite, href } = destination;
-  const cutoffs = id === "studio" ? ["75.14%", "41.16%", "20.58%"] :
-    id === "archive" ? ["75.41%", "38.67%", "20.17%"] : ["66%", "43.51%", "23.76%"];
+  const { id, title, lines, href } = destination;
   return (
     <Link prefetch={false} href={href} className={styles.card}>
       <span className={styles.face}>
         <span className={styles.stage} aria-hidden="true">
-          <span className={styles.object} style={custom({
-            "--sprite-offset": `-${sprite * 100}%`, "--sprite-position": `${sprite * 50}%`,
-            "--b1": cutoffs[0], "--b2": cutoffs[1], "--b3": cutoffs[2],
-          })}>
-            <span className={styles.sprite}>
-              <img src={asset("assembled-sheet")} className={styles.assembledSheet} width={2172} height={724} alt="" />
-            </span>
-            <span className={styles.exploded}>
-              {[styles.p1, styles.p2, styles.p3, styles.p4].map((part) => (
-                <span className={`${styles.part} ${part}`} key={part} />
-              ))}
-            </span>
+          <span className={styles.object} data-frame={id}>
+            <img src={artwork(id)} width={408} height={408} decoding="async" alt="" />
           </span>
         </span>
         <span className={styles.info}>
@@ -91,7 +77,7 @@ function DestinationCard({ destination }: { destination: Destination }) {
 
 export default function IndexPage() {
   return (
-    <div className={`${styles.root} ${geist.variable}`}>
+    <IndexMotion className={`${styles.root} ${geist.variable}`}>
       <section className={styles.heroBand} aria-labelledby="index-heading">
         <div className={styles.bandInner}>
           <header className={styles.siteHeader}>The Index</header>
@@ -109,6 +95,6 @@ export default function IndexPage() {
           </nav>
         </div>
       </section>
-    </div>
+    </IndexMotion>
   );
 }
