@@ -3,8 +3,30 @@ import { test } from "node:test";
 import { connection, directHost } from "../../scripts/archive-preview/db/sandbox";
 import { cutoff } from "../../scripts/archive-preview/sandbox";
 import { integrated } from "../../scripts/archive-preview/target";
+import { diagnostic, stage } from "../../scripts/archive-preview/prefetch";
 import { allowed } from "../../scripts/archive-preview/control";
 import { host, instant, preview, signed } from "../combined-fixture";
+
+test("only explicit mock mail overrides pass both build and runtime gates", async t=>{
+  t.mock.method(Date,"now",()=>instant);
+  const env={...preview(),NODE_ENV:"test" as const};
+  let calls=0;
+  const offline=async()=>{calls++;throw Error("Unexpected network request");};
+  assert.ok(integrated(env));
+  // Valid mock settings reach the next build check without requiring real credentials.
+  await assert.rejects(stage(env,offline),e=>diagnostic(e)==="NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME");
+  for(const change of [
+    {RESEND_API_KEY:"re_synthetic_inherited_key"},{RESEND_API_KEY:undefined},{RESEND_API_KEY:""},
+    {RESEND_API_KEY:env.RESEND_API_KEY+" "},{RESEND_EMAIL_DOMAIN:"inherited.example"},
+    {RESEND_EMAIL_DOMAIN:undefined},{RESEND_EMAIL_DOMAIN:""},{ARCHIVE_RESEND_FROM:"qa@example.invalid"},
+    {ARCHIVE_DELIVERY:"resend-test"},
+  ]) {
+    const invalid={...env,...change};
+    assert.ok(!integrated(invalid));
+    await assert.rejects(stage(invalid,offline),e=>diagnostic(e)==="target.sandbox.invalid");
+  }
+  assert.equal(calls,0);
+});
 
 test("combined preview pins the pooled host and uses separate credentials with verified TLS",t=>{
   t.mock.method(Date,"now",()=>instant);

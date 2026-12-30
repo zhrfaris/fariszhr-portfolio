@@ -14,6 +14,7 @@ export function preview() {
     ARCHIVE_REVIEW_END_MS:String(instant+900000),
     ARCHIVE_REVIEW_PASSWORD:randomBytes(32).toString("base64url"),
     ORIGIN_QA_MODE:"synthetic",
+    RESEND_API_KEY:"qa-mock-no-external-delivery",RESEND_EMAIL_DOMAIN:"qa-mock.invalid",
     NOTES_QA_BRANCH:"br-dark-field-bscvewo4",NOTES_INGRESS:"vercel-direct-preview",
     NOTES_STORAGE_MODE:"neon",NOTES_SENDER_SECRET:randomBytes(32).toString("hex"),
     NOTES_QA_PASSWORD:randomBytes(32).toString("base64url"),ARCHIVE_QA_PASSWORD:randomBytes(32).toString("base64url"),

@@ -10,7 +10,9 @@ export function sandboxSettings(e:Env) {
       e.ORIGIN_QA_DIRECT_HOST || e.ORIGIN_QA_POOL_HOST ||
       e.ARCHIVE_PREVIEW_ORIGIN || e.ARCHIVE_PREVIEW_DATABASE_URL || e.ARCHIVE_PROTECTION_READ_TOKEN ||
       e.ARCHIVE_DERIVATIVES || e.NOTES_DATABASE_URL || e.NOTES_QA_ENDPOINT || e.NOTES_BACKUP_DATABASE_URL ||
-      e.RESEND_API_KEY || e.ARCHIVE_RESEND_FROM || e.ARCHIVE_LOCAL_PG || e.NOTES_POSTGRES_SOCKET ||
+      // Require both harmless branch overrides. Never accept inherited mail settings.
+      e.RESEND_API_KEY !== "qa-mock-no-external-delivery" || e.RESEND_EMAIL_DOMAIN !== "qa-mock.invalid" ||
+      e.ARCHIVE_RESEND_FROM || e.ARCHIVE_LOCAL_PG || e.NOTES_POSTGRES_SOCKET ||
       e.PGSSLMODE || e.PGCHANNELBINDING || e.PGTARGETSESSIONATTRS || e.PGOPTIONS ||
       !/^[a-f0-9]{64}$/.test(e.NOTES_SENDER_SECRET ?? "") ||
       !/^[\w-]{42}[AEIMQUYcgkosw048]$/.test(e.ARCHIVE_PREVIEW_KEY ?? "") ||
