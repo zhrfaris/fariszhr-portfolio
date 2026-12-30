@@ -9,6 +9,17 @@ const cuts: Record<string, Part[]> = {
   keypad:   [[0, 9, 57, 100],  [59, 52, 251, 37],   [312, 302, 80, -93],   [394, 365, 62, -98]],
   waveform: [[0, 27, 58, 99],  [60, 75, 219, 34],   [281, 295, 89, -106],  [372, 371, 58, -102]],
   pcb:      [[0, 8, 49, 101],  [51, 189, 230, -82], [283, 39, 165, 100],   [450, 401, 46, -113]],
+  studio: [[0, 13, 83, 93.63], [85, 95, 162, 31.32], [249, 262, 73, -22.85], [324, 329, 104, -93.63]],
+  archive: [[0, 10, 90, 112.87], [92, 95, 183, 48.97], [277, 278, 95, -68.64], [374, 374, 64, -98.91]],
+  lab: [[0, 9, 133, 96.82], [135, 148, 107, 48.31], [244, 256, 80, -4.64], [326, 339, 99, -87.75]],
+};
+
+// Card renders use a wider orthographic view as the device opens.
+// Match the Blender camera and the existing 1.23× card presentation.
+const cardView: Record<string, number> = {
+  studio: 11.13 / 6.87,
+  archive: 10.685 / 6.87,
+  lab: 10.25 / 6.87,
 };
 
 // The parts travel 5% past their open positions, then return once.
@@ -25,6 +36,7 @@ export function hoverParts(host: HTMLElement, inPlace: boolean, onClosed: () => 
   const closeMs = inPlace ? 140 : 195;
   const id = host.dataset.frame!;
   const parts = cuts[id];
+  const view = cardView[id] ?? 1;
   const image = host.querySelector("img")!;
   // Touch devices keep the smaller poster until their first tap.
   const poster = image.naturalWidth > image.naturalHeight ? image : new Image();
@@ -72,6 +84,12 @@ export function hoverParts(host: HTMLElement, inPlace: boolean, onClosed: () => 
     progress = value;
     const size = poster.naturalHeight;
     ctx.clearRect(0, -pad, 448, canvas.height);
+    if (view !== 1) {
+      // Hold framing through the overshoot. Only the components overshoot.
+      const t = Math.min(1, value);
+      const scale = view * (1 + .23 * t) / (1 + (view - 1) * t);
+      canvas.style.transform = `scale(${scale})`;
+    }
     // Keep the electronics behind the housing while the cover lifts.
     const top = parts[0][1] + parts[0][3] * (1 - value);
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -87,7 +105,9 @@ export function hoverParts(host: HTMLElement, inPlace: boolean, onClosed: () => 
     // Blend the intact shell into the separate components at the seam.
     if (value < .19) {
       ctx.globalAlpha = 1 - value / .19;
-      ctx.drawImage(poster, 0, 0, size, size, 0, -parts[1][3] * value, 448, 448);
+      const side = 448 / view;
+      const inset = (448 - side) / 2;
+      ctx.drawImage(poster, 0, 0, size, size, inset, inset - parts[1][3] * value, side, side);
       ctx.globalAlpha = 1;
     }
     if (!canvas.parentNode) host.append(canvas);

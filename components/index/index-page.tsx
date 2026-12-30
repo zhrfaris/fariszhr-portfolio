@@ -66,7 +66,11 @@ function DestinationCard({ destination }: { destination: Destination }) {
       <span className={styles.face}>
         <span className={styles.stage} aria-hidden="true">
           <span className={styles.object} data-frame={id}>
-            <img src={artwork(id)} width={408} height={408} decoding="async" alt="" />
+            <picture>
+              <source media="(width > 740px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
+                srcSet={`/index-assets/hover/${id}.webp`} />
+              <img src={artwork(id)} width={408} height={408} decoding="async" alt="" />
+            </picture>
           </span>
         </span>
         <span className={styles.info}>

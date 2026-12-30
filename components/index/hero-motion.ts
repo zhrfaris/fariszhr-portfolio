@@ -18,13 +18,6 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
   let mouseDown = false;
   let contactCheck = 0;
 
-  // A failed hover sheet should still show the regular assembled image.
-  for (const image of track.querySelectorAll<HTMLImageElement>("picture img")) {
-    const fallback = () => image.parentElement?.querySelector("source")?.remove();
-    image.addEventListener("error", fallback, options);
-    if (image.complete && !image.naturalWidth) fallback();
-  }
-
   function playback() {
     const play = !selected && !hovers.size && !document.hidden && visible;
     for (const a of animations) {
