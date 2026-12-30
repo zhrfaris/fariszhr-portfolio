@@ -5,9 +5,9 @@ import { protect } from "../../lib/archive/postcards/privacy";
 import { budgetAvailable, connect, consumeWake, guardedStore, reserve, scoped } from "../../lib/archive/release/database";
 import { production, recipient, type Settings } from "../../lib/archive/release/policy";
 import { transport } from "../../lib/archive/release/transport";
-import { authenticate, path, simulatorWindow, type Probe } from "../../lib/archive/release/wake";
+import { authenticate, path } from "../../lib/archive/release/wake";
 
-type Signed = {nonce:string; at:number; probe?:Probe};
+type Signed = {nonce:string; at:number};
 
 async function cycle(signed:Signed, env:Settings) {
   const db=connect("archive_worker");
@@ -17,15 +17,6 @@ async function cycle(signed:Signed, env:Settings) {
 
 // This is internal to the worker. Only handleWake authenticates external requests.
 export async function processWake(signed:Signed,env:Settings,run:ReturnType<typeof scoped>,request:typeof fetch) {
-  if (typeof signed.probe === "string") {
-    if (!simulatorWindow(env,Date.now(),signed.probe === "simulate") || env.ARCHIVE_DISPATCH || env.ARCHIVE_ACCEPT ||
-        env.ARCHIVE_PUBLIC || env.ARCHIVE_READ || env.ARCHIVE_FEEDBACK ||
-        !await run(tx=>consumeWake(tx,signed))) return false;
-    await simulators(signed.probe,env,run,request);
-    return true;
-  }
-  // Prove the scoped worker transaction without cleanup, leasing or delivery.
-  if (signed.probe) return !env.ARCHIVE_DISPATCH && run(tx=>consumeWake(tx,signed));
   if (!await run(tx=>consumeWake(tx,signed))) return false;
   const store=guardedStore(run);
   await store.cleanup();
@@ -50,8 +41,6 @@ export async function processWake(signed:Signed,env:Settings,run:ReturnType<type
 
 export async function handleWake(method:string|undefined, url:string|undefined, h:Headers,
   env:Settings, run=cycle) {
-  // This temporary artifact must never dispatch a queued postcard.
-  if (env.ARCHIVE_DISPATCH || env.ARCHIVE_INSPECT_UNTIL) return 404;
   if (method!=="POST" || url!==path || !production(env) || env.ARCHIVE_WORKER!=="enabled" ||
       env.ARCHIVE_DB_VERIFIED!=="yes" || env.ARCHIVE_WEBHOOK_KEY || env.ARCHIVE_ACCEPT ||
       env.ARCHIVE_WAKE_SIGN || env.ARCHIVE_PUBLIC_SHA256) return 404;
@@ -73,40 +62,4 @@ export default async function worker(req:IncomingMessage,res:ServerResponse) {
     res.statusCode=await handleWake(req.method,req.url,h,process.env);
   } catch { /* No diagnostic data in responses. */ }
   res.end();
-}
-
-// Temporary private schedule proof. Never lease a card or accept a supplied address.
-async function simulators(mode:"simulate"|"check", env:Settings, run:ReturnType<typeof scoped>, request:typeof fetch) {
-  const targets = [
-    ["bounced@resend.dev","777c60e7-f616-4cdc-8c69-81957b393e7a"],
-    ["complained@resend.dev","7d10fb34-ed8f-4580-a30b-84a8f34b9c29"]
-  ] as const;
-  const vault = protect(env.ARCHIVE_CARD_KEY || "");
-  const tag = (to:string)=>vault.tag("suppression",to);
-  const [row] = await run(tx=>tx`SELECT
-    EXISTS (SELECT FROM archive.suppressed WHERE digest=${tag(targets[0][0])}) AS bounced,
-    EXISTS (SELECT FROM archive.suppressed WHERE digest=${tag(targets[1][0])}) AS complained,
-    EXISTS (SELECT FROM archive.attempts WHERE at_time>now()-interval '31 days') AS used`);
-  if (mode === "check") {
-    console.warn("[archive-sim]",row.bounced && row.complained ? "both" :
-      row.bounced ? "bounce-only" : row.complained ? "complaint-only" : "pending");
-    return;
-  }
-  const cap = Number(env.ARCHIVE_FREE_LIMIT);
-  if (row.used !== false || row.bounced !== false || row.complained !== false ||
-      !Number.isSafeInteger(cap) || cap < 2 || cap > 1240) throw Error("Simulator preflight failed");
-  // Use the real transport, with a stricter cap of two total attempts. No retries.
-  const provider = transport(env.ARCHIVE_SEND_KEY || "",env.ARCHIVE_FROM || "",
-    to=>run(tx=>reserve(tx,tag(to),2)),async (url,init)=>{
-      if (!simulatorWindow(env,Date.now(),true) || init?.signal?.aborted) throw Error();
-      return request(url,init);
-    });
-  const text = "The Archive automated feedback test.";
-  const signal = AbortSignal.timeout(7500);
-  for (const [to,id] of targets) {
-    if (to === targets[1][0]) await delay(1100);
-    if (!simulatorWindow(env,Date.now(),true) || signal.aborted) throw Error("Simulator window closed");
-    await provider.send(id,{to,subject:text,text,html:"<p>"+text+"</p>"},signal);
-    console.warn(to === targets[0][0] ? "[archive-sim] accepted-1" : "[archive-sim] accepted-2");
-  }
 }
