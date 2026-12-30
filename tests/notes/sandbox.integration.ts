@@ -75,3 +75,18 @@ test("Node requires exactly one valid session and rechecks SHA, host, window and
   t.mock.method(Date,"now",()=>instant+600000);
   assert.ok(!check());
 });
+
+test("short Neon shape only for distinct sandbox role passwords",t=>{
+  t.mock.method(Date,"now",()=>instant);
+  const notes="npg_"+"a1B".repeat(4), archive="npg_"+"c2D".repeat(4);
+  const env={...preview(),NOTES_QA_PASSWORD:notes,ARCHIVE_QA_PASSWORD:archive};
+  assert.ok(integrated(env));
+  for(const field of ["NOTES_QA_PASSWORD","ARCHIVE_QA_PASSWORD"]) {
+    for(const invalid of [notes.slice(1),notes.slice(0,-1),notes+"a",notes+" ","x".repeat(31),
+      notes.replace("B","_"),notes.replace("1","/"),notes+"\n","x".repeat(129),""])
+      assert.ok(!integrated({...env,[field]:invalid}));
+  }
+  assert.ok(!integrated({...env,ARCHIVE_QA_PASSWORD:notes}));
+  for(const field of ["ARCHIVE_PREVIEW_KEY","ARCHIVE_REVIEW_PASSWORD","NOTES_SENDER_SECRET"])
+    assert.ok(!integrated({...preview(),[field]:notes}));
+});
