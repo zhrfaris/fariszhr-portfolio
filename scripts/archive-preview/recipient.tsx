@@ -30,7 +30,7 @@ export default function PreviewRecipient({ journal }: { journal: Journal }) {
       setLetter(undefined);
       try {
         const response = await fetch("/archive-preview/letter", {
-          method: "POST", cache: "no-store", credentials: "omit", redirect: "error", signal,
+          method: "POST", cache: "no-store", credentials: "same-origin", redirect: "error", signal,
           referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" },
           body: JSON.stringify(sample ? { sample: sample[1] } : { token: fragment }),
         });

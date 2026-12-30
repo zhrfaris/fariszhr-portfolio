@@ -1,7 +1,7 @@
 import type { ISql, Sql } from "postgres";
 import { Conflict, Limited } from "./domain";
 
-export type Quota = { key: Buffer; limit: number; seconds: number };
+export type Quota = { key: Buffer; limit: number; seconds: number; cost?: number };
 type Entry = { id: string; request: Buffer; fingerprint: Buffer; capability: Buffer; body: Buffer; destination: Buffer };
 export type Receipt = { id: string; state: "queued" | "leased" | "failed" | "sent" };
 type Content = { id: string; body: Buffer; expires: Date };
@@ -18,13 +18,15 @@ export interface CardStore {
 }
 
 async function debit(sql: ISql, quota: Quota) {
+  const cost = quota.cost ?? 1;
+  if (!Number.isSafeInteger(cost) || cost <= 0 || cost > quota.limit) throw new Limited();
   const rows = await sql`
     INSERT INTO archive.limits AS l (bucket, hits, resets)
-      VALUES (${quota.key}, 1, now() + make_interval(secs => ${quota.seconds}))
+      VALUES (${quota.key}, ${cost}, now() + make_interval(secs => ${quota.seconds}))
     ON CONFLICT (bucket) DO UPDATE SET
-      hits = CASE WHEN l.resets <= now() THEN 1 ELSE l.hits + 1 END,
+      hits = CASE WHEN l.resets <= now() THEN excluded.hits ELSE l.hits + excluded.hits END,
       resets = CASE WHEN l.resets <= now() THEN excluded.resets ELSE l.resets END
-    WHERE l.resets <= now() OR l.hits < ${quota.limit}
+    WHERE l.resets <= now() OR l.hits + excluded.hits <= ${quota.limit}
     RETURNING hits`;
   if (!rows.length) throw new Limited();
 }

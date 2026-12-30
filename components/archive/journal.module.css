@@ -8,7 +8,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --nav-padding: 38px;
+  --journal-nav-padding: 16px;
   --gutter: clamp(40px, 23vw - 195px, 136px);
   background: var(--archive-canvas-journal);
   color: var(--archive-text);
@@ -43,7 +43,7 @@
 }
 
 .header {
-  padding: var(--nav-padding) max(clamp(24px, 10vw - 68px, 76px), var(--safe-side) + 6px) 0;
+  padding: 38px max(clamp(24px, 10vw - 68px, 76px), var(--safe-side) + 6px) 0;
   background: var(--archive-canvas-journal);
 }
 
@@ -52,11 +52,11 @@
   border-top: var(--safe-top) solid transparent;
   top: 0;
   z-index: 1;
-  padding-bottom: var(--nav-padding);
+  padding-block: var(--journal-nav-padding);
 }
 
 /* Keep keyboard targets and their focus outline below the journal header. */
-.content :is(button, a) { scroll-margin-top: calc(var(--safe-top) + 2 * var(--nav-padding) + 44px + 6px); }
+.content :is(button, a) { scroll-margin-top: calc(var(--safe-top) + 2 * var(--journal-nav-padding) + 44px + 6px); }
 
 .nav,
 .footer :is(button, a) {
@@ -107,7 +107,7 @@
 .intro {
   max-width: 492px;
   margin-left: auto;
-  padding-block: calc(clamp(120px, 16vw - 23.4px, 207px) - var(--nav-padding)) clamp(114px, 13vw, 187px);
+  padding-block: calc(clamp(120px, 16vw - 23.4px, 207px) - var(--journal-nav-padding)) clamp(114px, 13vw, 187px);
   color: var(--archive-ink-journal);
 }
 

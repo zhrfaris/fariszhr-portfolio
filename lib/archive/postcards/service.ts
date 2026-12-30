@@ -24,7 +24,7 @@ export function postcards(store: CardStore, secret: string, provider: Delivery, 
     }, [
       quota("source", actor, 5, 600),
       quota("recipient", mail, 3, 86400),
-      quota("total", "all", 100, 86400),
+      quota("total", "all", 40, 86400),
     ]);
   }
 

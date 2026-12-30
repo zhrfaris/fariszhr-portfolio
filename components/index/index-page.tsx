@@ -43,9 +43,13 @@ function HeroArtwork() {
                 "--layer": (2 - strip) * heroDevices.length - i,
               })}>
               <span className={styles.frame} data-frame={id}>
-                <img src={artwork(id)} width={id === "camera" ? 576 : 608}
-                  height={id === "camera" ? 576 : 608} alt="" decoding="async"
-                  fetchPriority={id === "camera" || id === "keypad" ? "high" : "auto"} />
+                <picture>
+                  <source media="(any-hover: hover) and (prefers-reduced-motion: no-preference)"
+                    srcSet={`/index-assets/hover/${id}.webp`} />
+                  <img src={artwork(id)} width={id === "camera" ? 576 : 608}
+                    height={id === "camera" ? 576 : 608} alt="" decoding="async"
+                    fetchPriority={id === "camera" || id === "keypad" ? "high" : "auto"} />
+                </picture>
               </span>
             </span>
           )))}
@@ -62,7 +66,11 @@ function DestinationCard({ destination }: { destination: Destination }) {
       <span className={styles.face}>
         <span className={styles.stage} aria-hidden="true">
           <span className={styles.object} data-frame={id}>
-            <img src={artwork(id)} width={408} height={408} decoding="async" alt="" />
+            <picture>
+              <source media="(width > 740px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
+                srcSet={`/index-assets/hover/${id}.webp`} />
+              <img src={artwork(id)} width={408} height={408} decoding="async" alt="" />
+            </picture>
           </span>
         </span>
         <span className={styles.info}>
@@ -80,7 +88,7 @@ export default function IndexPage() {
     <IndexMotion className={`${styles.root} ${geist.variable}`}>
       <section className={styles.heroBand} aria-labelledby="index-heading">
         <div className={styles.bandInner}>
-          <header className={styles.siteHeader}>The Index</header>
+          <header className={styles.siteHeader}><span>The Index</span></header>
           <div className={styles.hero}>
             <h1 id="index-heading">Design, photography,<br />and experiments.</h1>
             <p>I’m <strong>Faris Azhar</strong>, a product designer at Gojek. I design mapping experiences, shoot on film, and build experiments.</p>

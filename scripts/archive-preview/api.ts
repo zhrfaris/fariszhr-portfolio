@@ -1,11 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { photoNumber } from "../../lib/archive/photography";
 import { Conflict, InvalidPostcard, Limited, parseDraft } from "../../lib/archive/postcards/domain";
-import { localService } from "./db/local";
-import { localPreview, privateHeaders, unavailable } from "./guard";
+import { service as get, loopback } from "./hosted";
+import { permittedRequest, client } from "./access";
+import { hosted, localPreview, privateHeaders, unavailable } from "./guard";
 
-let instance: ReturnType<typeof localService> | undefined;
-const get = () => instance ??= localService();
 const reply = (status: number) => new Response(null, { status, headers: privateHeaders });
 
 async function decode(req: Request) {
@@ -23,14 +22,14 @@ async function decode(req: Request) {
   throw new InvalidPostcard();
 }
 
-// This adapter is for loopback only. Never trust forwarded headers as client identity.
-function localPost(operation: "view" | "submit", handler: (svc: ReturnType<typeof get>, body: object, req: Request) => Promise<Response>) {
+function previewPost(operation: "view" | "submit", handler: (svc: ReturnType<typeof get>, body: object, req: Request) => Promise<Response>) {
   return async (req: Request) => {
-    if (!localPreview(req) || req.method !== "POST" || new URL(req.url).search ||
-        req.headers.get("origin") !== "http://" + req.headers.get("host")) return unavailable();
+    const origin = hosted() ? process.env.ARCHIVE_PREVIEW_ORIGIN : "http://" + req.headers.get("host");
+    if (!permittedRequest(req) || req.method !== "POST" || new URL(req.url).search ||
+        req.headers.get("origin") !== origin) return unavailable();
     try {
       const service = get();
-      await service.ingress(operation, "loopback");
+      await service.ingress(operation, client(req));
       return await handler(service, await decode(req), req);
     } catch (error) {
       if (error instanceof InvalidPostcard) return reply(400);
@@ -43,11 +42,13 @@ function localPost(operation: "view" | "submit", handler: (svc: ReturnType<typeo
   };
 }
 
-export const sendPreview = localPost("submit", async (service, body, req) => {
+export const sendPreview = previewPost("submit", async (service, body, req) => {
   const draft = parseDraft(body);
   if (!draft.email.endsWith(".invalid")) return reply(400);
-  const receipt = await service.submit(draft, req.headers.get("idempotency-key") ?? "", "loopback");
+  const receipt = await service.submit(draft, req.headers.get("idempotency-key") ?? "", client(req));
   if (!await service.confirm(receipt)) return reply(503);
+
+  if (hosted()) return Response.json({ sent:true },{ headers:privateHeaders });
 
   // Temporary preview inbox for this browser only, separate from the recipient capability.
   const payload = receipt.id + "." + (Date.now() + 900_000);
@@ -59,10 +60,10 @@ export const sendPreview = localPost("submit", async (service, body, req) => {
   } });
 });
 
-export const viewPreview = localPost("view", async (service, input) => {
+export const viewPreview = previewPost("view", async (service, input) => {
   if (Object.keys(input).length !== 1) return unavailable();
   let token: string;
-  if ("sample" in input && typeof input.sample === "string" && photoNumber(input.sample)) {
+  if (!hosted() && "sample" in input && typeof input.sample === "string" && photoNumber(input.sample)) {
     // A fixed fictional fixture is separate from every submitted draft.
     const number = input.sample;
     const day = new Date().toISOString().slice(0,10);
@@ -90,7 +91,7 @@ export async function inbox(req: Request) {
   if (!cookie || Number(cookie[2]) <= Date.now()) return unavailable();
   const [, id, expires, signature] = cookie;
   try {
-    const service = get();
+    const service = loopback();
     const expected = service.vault.tag("mock-inbox", id + "." + expires).toString("base64url");
     if (!timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return unavailable();
     const html = await service.preview(id, "http://" + req.headers.get("host"));

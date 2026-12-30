@@ -1,4 +1,6 @@
 import "server-only";
+import { permit } from "@/scripts/archive-preview/access";
+import { cloudPhotos } from "@/scripts/archive-preview/hosted";
 import { readFile } from "node:fs/promises";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -16,10 +18,9 @@ type Editorial = Pick<Journal,"intro" | "footer"> & {
 const media = (name: string) => "/review-media/" + name;
 
 export async function loadJournal(): Promise<Journal> {
-  const host = (await headers()).get("host");
-  if (process.env.ARCHIVE_PRIVATE_QA !== "loopback-only" || !/^((127\.0\.0\.1)|localhost)(:\d+)?$/.test(host || "")) notFound();
+  if (!permit(await headers())) notFound();
   const data = async (name: string) => JSON.parse(await readFile(process.env.ARCHIVE_EDITORIAL + "/" + name + ".json", "utf8"));
-  const files = photography(JSON.parse(await readFile(process.env.ARCHIVE_DERIVATIVES + "/manifest.json", "utf8")), media);
+  const files = cloudPhotos() ?? photography(JSON.parse(await readFile(process.env.ARCHIVE_DERIVATIVES + "/manifest.json", "utf8")), media);
   const journal: Editorial = await data("journal");
   const collection: Collection = await data("collection.review");
   const records = new Map(collection.photos.map(p => [p.id,p]));

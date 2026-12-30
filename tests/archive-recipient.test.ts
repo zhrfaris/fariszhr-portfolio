@@ -178,6 +178,16 @@ test("isolated PostgreSQL outbox", { skip: process.env.ARCHIVE_TEST_PG !== "1" }
       await db`UPDATE archive.limits SET hits=100,resets=now()+interval '1 hour' WHERE bucket=${vault.tag("rate/total","all")}`;
       await assert.rejects(app.submit(draft,randomUUID(),"new"),Limited);
     });
+    await t.test("atomic media reservations and 40 global submissions per window", async()=>{
+      await reset();
+      const key = vault.tag("media","test");
+      const results = await Promise.allSettled(Array.from({length:10},()=>store.allow({key,limit:7,seconds:60,cost:2})));
+      assert.equal(results.filter(x=>x.status==="fulfilled").length,3);
+      await assert.rejects(store.allow({key,limit:7,seconds:60,cost:8}),Limited);
+      const submit = (i:number)=>app.submit({...draft,email:i+draft.email},randomUUID(),"source-"+i);
+      for(let i=1;i<=40;i++) await submit(i);
+      await assert.rejects(submit(41),Limited);
+    });
     await reset();
   } finally {
     await db.end();

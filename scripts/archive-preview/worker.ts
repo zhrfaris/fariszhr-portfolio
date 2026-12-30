@@ -1,7 +1,7 @@
-import { localService } from "./db/local";
+import { service as get } from "./hosted";
 
 async function main() {
-  const service = localService();
+  const service = get();
   let stop = false;
   process.once("SIGTERM", () => { stop = true; });
   process.once("SIGINT", () => { stop = true; });
@@ -13,7 +13,7 @@ async function main() {
           if (await service.dispatch() === "idle") break;
         }
       } catch {
-        console.error("Archive mock worker could not complete this cycle.");
+        console.error("Archive worker could not complete this cycle.");
         if (!process.argv.includes("--watch")) process.exitCode = 1;
       }
       if (!process.argv.includes("--watch")) break;

@@ -1,4 +1,4 @@
-// Assemble an untracked, loopback-only preview outside the repository.
+// Assemble an untracked, private preview outside the repository.
 // Run at the root of a checkout, after npm ci. Never copies assets or .env.
 import { mkdir, cp, readFile, writeFile, realpath, symlink } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -24,11 +24,29 @@ const text = await readFile(path, "utf8");
 const before = "const path = request.nextUrl.pathname;";
 const after = "const response = NextResponse.next();";
 if (!text.includes(before) || !text.includes(after)) throw Error("Review middleware integration");
-await writeFile(path, text.replace(before, before + `
+await writeFile(path, 'import { hosted } from "./scripts/archive-preview/guard";\n' + text.replace(before, before + `
   const review = path.startsWith("/archive-preview") || path.startsWith("/review-media/");
-  if (review && (process.env.ARCHIVE_PRIVATE_QA !== "loopback-only" ||
-      !/^(127[.]0[.]0[.]1|localhost)(:[0-9]+)?$/.test(request.headers.get("host") || ""))) {
-    return new NextResponse(null, { status: 404 });
+  const host = request.headers.get("host") ?? "";
+  const local = !process.env.VERCEL_ENV && process.env.ARCHIVE_PRIVATE_QA === "loopback-only" &&
+    /^(127[.]0[.]0[.]1|localhost)(:[0-9]+)?$/.test(host);
+  if (review && !local) {
+    if (!hosted() || "https://" + host !== process.env.ARCHIVE_PREVIEW_ORIGIN) {
+      return new NextResponse(null, {status:404});
+    }
+    const supplied = request.headers.get("authorization");
+    if (!supplied) {
+      return new NextResponse(null,{status:401,headers:{
+        "WWW-Authenticate":'Basic realm="Archive review"', "Cache-Control":"private, no-store",
+      }});
+    }
+    const expected = "Basic " + btoa("archive:" + process.env.ARCHIVE_REVIEW_PASSWORD);
+    let mismatch = supplied.length ^ expected.length;
+    for (let i = 0; i < expected.length; i++) {
+      mismatch |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
+    }
+    if (mismatch) {
+      return new NextResponse(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
+    }
   }`).replace(after, after + `
   if (path.startsWith("/archive-preview")) {
     response.headers.set("Referrer-Policy","no-referrer");
