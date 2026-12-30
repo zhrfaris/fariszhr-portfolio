@@ -1,17 +1,23 @@
 import "server-only";
-import type { TransactionSql } from "postgres";
+import type { Query } from "./native";
 import type { Target } from "./config";
 
 // Check the actual connection on every transaction, including pooled sessions.
-export async function verify(tx: TransactionSql, target: Target) {
+export async function verify(tx: Query, target: Target) {
   await tx`SET LOCAL search_path = pg_catalog, pg_temp`;
   await tx`SET LOCAL statement_timeout = 5000`;
   await tx`SET LOCAL lock_timeout = 3000`;
-  const identity = target.kind === "local"
-    ? tx`inet_server_addr() IS NULL AND current_setting('cluster_name') = 'studio_local'`
-    : tx`current_setting('neon.branch_id', true) = ${target.branch}
-      AND current_setting('neon.endpoint_id', true) = ${target.endpoint}`;
-  const [row] = await tx`SELECT (${identity}) AND current_database() = 'studio_notes'
+  // TLS and mandatory binding are verified by libpq against the direct host.
+  // A proxy's server-side pg_stat_ssl row describes a different connection.
+  const local = target.kind === "local";
+  const [row] = await tx`SELECT (CASE WHEN ${local}::boolean THEN
+      inet_server_addr() IS NULL AND current_setting('cluster_name') = 'studio_local'
+    ELSE current_setting('neon.branch_id', true) = ${local ? "" : target.branch}
+      AND current_setting('neon.endpoint_id', true) = ${local ? "" : target.endpoint}
+      AND current_setting('server_version_num')::int / 10000 = 18
+      AND current_setting('server_encoding') = 'UTF8'
+      AND coalesce(nullif(current_setting('neon.project_id', true), ''), 'super-heart-28892278') = 'super-heart-28892278'
+    END) AND current_database() = 'studio_notes'
     AND current_user = 'studio_notes_runtime' AND session_user = current_user
     AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
     AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member = r.oid)

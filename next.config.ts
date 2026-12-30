@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 import { redirects, routes } from "./content/routes";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/notes": ["./vendor/studio-pq/**/*"],
+    "/api/studio-link": ["./vendor/studio-pq/addon.node", "./vendor/studio-pq/link-check.cjs", "./vendor/studio-pq/licenses/*"],
+  },
   sassOptions: { silenceDeprecations: ["legacy-js-api"] },
   // Match legacy URLs with or without "/" before normalizing canonical pages.
   skipTrailingSlashRedirect: true,

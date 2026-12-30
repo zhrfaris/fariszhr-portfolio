@@ -1,0 +1,7 @@
+Modified pg-native 3.9.1 and npm libpq 1.11.0 wrappers: server-only binding lookup,
+SQLSTATE handling and bounded scalar parsing. See supplied upstream MIT notices.
+Compiled modified binding sources and rebuild instructions accompany the release kit.
+Linked statically with PostgreSQL 18.7 libpq and OpenSSL 3.5.10.
+Node v24.22.3 bundled CA roots exported as PEM using tls.rootCertificates.
+Mozilla CA list source: https://github.com/nodejs/node/blob/v24.22.3/src/node_root_certs.h
+https://www.mozilla.org/en-US/MPL/2.0/ (see MPL-2.0). No private keys included.

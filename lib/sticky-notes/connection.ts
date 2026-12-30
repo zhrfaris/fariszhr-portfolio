@@ -1,7 +1,10 @@
 import "server-only";
-import { lstatSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { lstatSync, readFileSync } from "node:fs";
 import postgres from "postgres";
-import type { Target } from "./config";
+import { target as configured, type Target } from "./config";
+import { nativePool, type Transactions } from "./native";
 import { postgresRepository } from "./postgres";
 
 const options = {
@@ -10,6 +13,8 @@ const options = {
   prepare: false, fetch_types: false, debug: false, onnotice: () => {},
 };
 
+export function pool(target: Extract<Target, {kind: "local"}>): postgres.Sql;
+export function pool(target: Target): Transactions;
 export function pool(target: Target) {
   if (target.kind === "local") {
     const dir = lstatSync(target.socket);
@@ -17,8 +22,21 @@ export function pool(target: Target) {
       throw Error("Invalid local Notes socket");
     return postgres({ ...options, host: target.socket, ssl: false });
   }
-  return postgres({ ...options, host: target.host, password: target.password,
-    ssl: { rejectUnauthorized: true, minVersion: "TLSv1.2", servername: target.host } });
+  const actual = configured();
+  if (actual?.kind !== "production" || JSON.stringify(actual) !== JSON.stringify(target))
+    throw Error("Unverified Notes target");
+  const roots = join(process.cwd(), "vendor/studio-pq/roots.crt");
+  if (!/^[/a-zA-Z0-9._-]+$/.test(roots) ||
+      createHash("sha256").update(readFileSync(roots)).digest("hex") !==
+      "15783a17671365196e5e4ba6ddea3132df72538fef70be91bbd91f45c85c170f")
+    throw Error("Unverified trust store");
+  return nativePool([
+    "host=" + actual.host, "port=5432", "dbname=studio_notes", "user=studio_notes_runtime",
+    "password=" + actual.password, "sslmode=verify-full", "sslrootcert=" + roots,
+    "sslcertmode=disable", "channel_binding=require", "require_auth=scram-sha-256",
+    "ssl_min_protocol_version=TLSv1.2", "gssencmode=disable", "client_encoding=UTF8",
+    "connect_timeout=5", "tcp_user_timeout=6000", "passfile=/dev/null",
+  ].join(" "));
 }
 
 let current: { target: Target; repo: ReturnType<typeof postgresRepository> } | undefined;

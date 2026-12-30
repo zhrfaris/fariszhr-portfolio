@@ -14,8 +14,8 @@ test("Notes is opt-in, requires direct verified ingress, independent of other si
     VERCEL:"1", VERCEL_ENV:"production", VERCEL_TARGET_ENV:"production", VERCEL_GIT_COMMIT_REF:"main",
     VERCEL_GIT_REPO_OWNER:"zhrfaris", VERCEL_GIT_REPO_SLUG:"fariszhr-portfolio",
     STUDIO_NOTES_SENDER_SECRET:randomBytes(32).toString("hex"), STUDIO_NOTES_PASSWORD:randomBytes(24).toString("hex"),
-    STUDIO_NOTES_POOL_HOST:"ep-unit-tests-pooler.c-7.ap-southeast-1.aws.neon.tech",
-    STUDIO_NOTES_BRANCH:"br-unit-tests", STUDIO_NOTES_ENDPOINT:"ep-unit-tests", STUDIO_NOTES_ENABLED:"1",
+    STUDIO_NOTES_DIRECT_HOST:"ep-fancy-salad-bsjzb9pb.c-7.ap-southeast-1.aws.neon.tech",
+    STUDIO_NOTES_BRANCH:"br-green-fog-bs47zre9", STUDIO_NOTES_ENDPOINT:"ep-fancy-salad-bsjzb9pb", STUDIO_NOTES_ENABLED:"1",
   };
   assert.equal(target({}), null);
   const host = "www.farisazhar.com";
@@ -31,7 +31,10 @@ test("Notes is opt-in, requires direct verified ingress, independent of other si
     {STUDIO_NOTES_ENABLED:undefined}, {STUDIO_NOTES_ENABLED:"0"}, {VERCEL_ENV:"preview"},
     {VERCEL_GIT_REPO_OWNER:"other"}, {VERCEL_GIT_REPO_SLUG:"other"},
     {VERCEL_TARGET_ENV:"preview"}, {VERCEL_GIT_COMMIT_REF:"other"}, {STUDIO_NOTES_PASSWORD:undefined},
-    {STUDIO_NOTES_POOL_HOST:"localhost"}, {STUDIO_NOTES_ENDPOINT:"ep-other"}, {PGOPTIONS:"alternate"},
+    {STUDIO_NOTES_POOL_HOST:"localhost"}, {STUDIO_NOTES_DIRECT_HOST:"localhost"},
+    {STUDIO_NOTES_DIRECT_HOST:env.STUDIO_NOTES_DIRECT_HOST.replace(".c-", "-pooler.c-")},
+    {STUDIO_NOTES_BRANCH:"br-other"}, {PGHOSTADDR:"127.0.0.1"}, {PGSERVICE:"other"},
+    {PGCHANNELBINDING:"disable"}, {PGSSLROOTCERT:"other"}, {PGSSLMODE:"disable"}, {STUDIO_NOTES_ENDPOINT:"ep-other"}, {PGOPTIONS:"alternate"},
     {STUDIO_NOTES_SOCKET:"/tmp/studio-notes-aaa"}, {STUDIO_NOTES_SENDER_SECRET:""},
   ]) {
     process.env = {...env, ...change};
