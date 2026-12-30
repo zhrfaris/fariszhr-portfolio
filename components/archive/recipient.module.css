@@ -1,0 +1,46 @@
+.status {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.scroller.scroller {
+  overflow-y: auto;
+}
+
+.opened.opened {
+  --card: min(523px, 46vw - 13px, (var(--safe-height) - var(--header) - 96px) * 523 / 364);
+  --height: max(186px, var(--card) * 364 / 523);
+  --gap: min(28px, 2vw);
+  --caption: 60px;
+  --start: max(16px, (var(--safe-height) - var(--header) - var(--height) - 104px) / 2);
+  min-height: calc(var(--height) + 96px);
+}
+
+.opened [role="region"]:focus { outline: none; }
+
+@media (max-width: 650px) {
+  .closed.closed {
+    top: max(66px, (var(--safe-height) - 242px) / 2);
+  }
+
+  .closed.closed > div:first-child {
+    width: min(345px, 100vw - 48px, (var(--safe-height) - 136px) * 523 / 364);
+  }
+
+  .closed.closed > div:last-child {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding-inline: 12px;
+    text-align: center;
+  }
+
+  .closed.closed button { width: auto; }
+  .opened.opened {
+    --card: min(345px, 100vw - 48px);
+    min-height: 532px;
+    padding-top: max(0px, (var(--safe-height) - 64px - 542px) / 2);
+  }
+}

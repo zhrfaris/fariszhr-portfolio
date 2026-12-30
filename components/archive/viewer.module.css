@@ -1,0 +1,168 @@
+.trigger {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  cursor: pointer;
+}
+
+.viewer {
+  --paper-shadow: 0 1px 3px #0000000b, 0 5px 16px -3px #00000017;
+  --safe-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  /* Keep the canvas edge to edge while positioning controls inside the safe area. */
+  border-block: solid transparent;
+  border-block-width: var(--safe-top) var(--safe-bottom);
+  background: var(--archive-canvas);
+  overflow: hidden;
+}
+
+[data-archive-theme="dark"] .viewer { --paper-shadow: none; }
+.viewer:focus-visible { outline: none; }
+.lock { position: fixed; inset: 0; }
+
+.panel {
+  --top: 103px;
+  --bottom: 64px;
+  display: grid;
+  height: 100%;
+  place-items: center;
+  padding-block: var(--top) var(--bottom);
+  grid-template-columns: 100%;
+}
+
+.viewer > header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  background: transparent;
+}
+
+.viewer > header nav { gap: 10px; }
+
+.close {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  border-radius: 50%;
+}
+
+.close img { position: absolute; left: 50%; transform: translateX(-50%); }
+
+.stage {
+  --available: calc(var(--safe-height) - var(--top) - var(--bottom) - 59px);
+  --print: min(1080px, 100%, var(--available) * 1.5);
+  width: min(1080px, 100% - 88px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  row-gap: 15px;
+  align-items: center;
+  justify-items: center;
+  max-width: max(540px, var(--available) * 1.5);
+}
+
+.title { grid-area: 2 / 1; justify-self: start; }
+.links { grid-area: 2 / 3; justify-self: end; }
+.links :is(button, a) { height: 44px; }
+
+.strip {
+  grid-area: 1 / 1 / 2 / -1;
+  width: 100%;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.track {
+  position: relative;
+  width: var(--print);
+  aspect-ratio: 3 / 2;
+  margin: auto;
+  pointer-events: none;
+}
+
+.print {
+  position: absolute;
+  inset: 0;
+  background: var(--archive-print-paper);
+  opacity: 0;
+}
+
+.print::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  background: var(--archive-print-paper);
+  box-shadow: var(--paper-shadow);
+}
+
+.print img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.print[data-offset="0"] { z-index: 1; opacity: 1; }
+
+.arrows { grid-area: 2 / 2; display: flex; }
+.arrows button { width: 44px; height: 44px; --outward: -1; }
+.arrows button:last-child { --outward: 1; }
+.arrows button:last-child img { scale: -1 1; }
+[data-archive-theme="dark"] .arrows img { filter: brightness(0) invert(96.1%); }
+
+.arrows button:active img {
+  opacity: .62;
+  translate: calc(1px * var(--outward)) 0;
+}
+
+@media (min-width: 651px) and (max-height: 690px) {
+  .panel { --top: 86px; --bottom: 18px; }
+  .viewer > header { padding-top: 16px; }
+}
+
+@media (max-width: 650px) {
+  .panel { --top: 98px; --bottom: 0px; }
+  .stage {
+    --print: min(100% - 72px, (var(--safe-height) - 320px) * 1.5);
+    width: 100%;
+    max-width: none;
+    grid-template-columns: 100%;
+    gap: 24px;
+  }
+
+  .title, .links { grid-area: auto; justify-self: center; }
+  .strip { grid-area: auto; touch-action: pan-y pinch-zoom; }
+  .arrows { grid-area: auto; margin-top: 30px; gap: 24px; }
+  .print { opacity: 1; }
+  .print::before { inset: -6px; }
+  .print[data-offset="-2"] { transform: translateX(calc(-200% - 44px)); }
+  .print[data-offset="-1"] { transform: translateX(calc(-100% - 22px)); }
+  .print[data-offset="1"] { transform: translateX(calc(100% + 22px)); }
+  .print[data-offset="2"] { transform: translateX(calc(200% + 44px)); }
+}
+
+@media (max-width: 650px) and (max-height: 580px) {
+  .panel { --top: 64px; }
+  .viewer > header { padding-block: 6px; }
+  .stage { --print: min(100% - 72px, (var(--safe-height) - 218px) * 1.5); gap: 12px; }
+  /* In short landscape viewports, only the two adjacent prints should peek through. */
+  .strip { clip-path: inset(-24px max(0px, (100% - 3 * var(--print) - 66px) / 2)); }
+  .arrows { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewer[data-state="open"] { animation: dissolve 240ms ease-out; }
+  .title > span { animation: dissolve 200ms ease-out; }
+  .arrows img { transition: translate 85ms ease-out, opacity 85ms ease-out; }
+
+  @media (max-width: 650px) {
+    .title > span { animation-duration: 300ms; }
+    .viewer[data-state="closed"], .lock[data-state="closed"] { animation: dismiss 240ms ease-in-out; }
+  }
+}
+
+@keyframes dissolve {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dismiss {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

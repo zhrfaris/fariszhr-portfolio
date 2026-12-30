@@ -1,0 +1,27 @@
+import "server-only";
+import { isIP } from "node:net";
+import { onVercel, sharedMode } from "./mode";
+
+// Only the platform's direct deployment URL is supported. No aliases or
+// extra proxies. Vercel overwrites X-Forwarded-For on this ingress.
+// https://vercel.com/docs/headers/request-headers
+export function ingress(request: Request) {
+  const mode = sharedMode();
+  const host = request.headers.get("host");
+  if (!mode || !host) return null;
+  if (!onVercel()) {
+    if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return null;
+    return { mode, origin: "http://" + host, peer: "127.0.0.1" } as const;
+  }
+
+  const h = request.headers;
+  if (host !== process.env.VERCEL_URL || new URL(request.url).origin !== "https://" + host ||
+      h.get("x-forwarded-proto") !== "https" ||
+      (h.has("x-forwarded-host") && h.get("x-forwarded-host") !== host)) return null;
+  const peer = h.get("x-vercel-forwarded-for");
+  const valid = peer && !peer.includes("%") && isIP(peer) !== 0 &&
+    peer === h.get("x-forwarded-for") && (!h.has("x-real-ip") || h.get("x-real-ip") === peer) &&
+    !h.has("forwarded");
+  // No IP list parsing, client-selected header precedence or loopback fallback.
+  return { mode, origin: "https://" + host, peer: valid ? peer : null } as const;
+}
