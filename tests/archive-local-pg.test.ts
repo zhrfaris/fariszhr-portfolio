@@ -12,7 +12,7 @@ import { Conflict, Limited, PermanentlyRejected } from "../lib/archive/postcards
 import { protect } from "../lib/archive/postcards/privacy";
 
 const host = process.env.ARCHIVE_TEST_SOCKET;
-test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and quotas", {skip:!host}, async()=>{
+test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and quotas", {skip:!host}, async t=>{
   assert.ok(host && host.startsWith("/") && !host.includes(",") && !process.env.VERCEL);
   assert.ok(lstatSync(host+"/.s.PGSQL.57492").isSocket());
   const db=(username:string)=>postgres({host,username,database:"neondb",port:57492,prepare:false,max:5});
@@ -117,6 +117,39 @@ test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and qu
     assert.equal(await processWake(probe,closed,workerRun,stub),false);
     assert.equal(await api.status(pending.id),"queued");
     assert.equal(keys.length,0);
+    // Only the two reserved simulator addresses, using the injected offline transport.
+    const log=t.mock.method(console,"warn",()=>{});
+    const sim={...closed,ARCHIVE_PUBLIC:undefined,ARCHIVE_READ:undefined,ARCHIVE_FEEDBACK:undefined,
+      ARCHIVE_RESEND_SIMULATORS_UNTIL:new Date(Date.now()+3000000).toISOString()};
+    const send={...signed(),probe:"simulate" as const}, seen:string[]=[];
+    const fake:typeof fetch=async(url,req)=>{
+      assert.equal(url,"https://api.resend.com/emails");
+      const body=JSON.parse(String(req?.body));
+      assert.equal(body.to.length,1);seen.push(body.to[0]);
+      assert.equal(body.text,"The Archive automated feedback test.");
+      return Response.json({id:"fixture"});
+    };
+    assert.equal(await processWake(send,cycleEnv,workerRun,fake),false);
+    await assert.rejects(processWake({...send,...signed()},{...sim,ARCHIVE_FREE_LIMIT:"1"},workerRun,fake));
+    assert.equal(await processWake(send,sim,workerRun,fake),true);
+    assert.equal(await processWake(send,sim,workerRun,fake),false);
+    await assert.rejects(processWake({...send,...signed()},sim,workerRun,fake));
+    assert.deepEqual(seen,["bounced@resend.dev","complained@resend.dev"]);
+    assert.equal(await api.status(pending.id),"queued");
+    assert.equal((await root`SELECT count(*)::int AS n FROM archive.attempts`)[0].n,2);
+    for (const address of ["unrelated@example.invalid",...seen]) {
+      await apiRun(tx=>tx`INSERT INTO archive.suppressed(digest) VALUES(${vault.tag("suppression",address)})`);
+      assert.equal(await processWake({...signed(),probe:"check"},sim,workerRun,fake),true);
+    }
+    assert.deepEqual(log.mock.calls.map(c=>c.arguments),[
+      ["[archive-sim] accepted-1"],["[archive-sim] accepted-2"],["[archive-sim]","pending"],
+      ["[archive-sim]","bounce-only"],["[archive-sim]","both"]]);
+    assert.equal(seen.length,2);
+    log.mock.restore();
+    await root`TRUNCATE archive.attempts`;
+    await assert.rejects(processWake({...send,...signed()},sim,workerRun,fake));
+    assert.equal(seen.length,2);
+    await root`TRUNCATE archive.suppressed`;
     const request=signed();
     assert.equal(await processWake(request,{...cycleEnv,ARCHIVE_DISPATCH:undefined},workerRun,stub),true);
     assert.equal(await processWake(request,cycleEnv,workerRun,stub),false);

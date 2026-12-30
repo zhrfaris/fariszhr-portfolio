@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { recover } from "../lib/archive/release/recovery";
-import { authenticate, inspection, signer } from "../lib/archive/release/wake";
+import { authenticate, simulatorWindow } from "../lib/archive/release/wake";
 import { Limited } from "../lib/archive/postcards/domain";
-import { handleWake } from "../scripts/archive-release/worker";
 
 const time = Date.now();
 const worker = "fariszhr-archive-worker.vercel.app";
@@ -156,64 +155,60 @@ test("one committed, separately signed probe even on concurrent events or uncert
     ["[archive-probe] worker-204"],["[archive-probe] unconfirmed"]]);
 });
 
-test("short read-only inspection cannot debit, call the normal handler, or turn into a wake",async t=>{
-  const now=Date.now(), until=new Date(now+300000).toISOString();
-  const web={...probe,ARCHIVE_RECOVERY_PROBE:undefined,ARCHIVE_RECOVERY_PROBE_UNTIL:undefined,
-    ARCHIVE_INSPECT_UNTIL:until};
-  const target={VERCEL:"1",VERCEL_ENV:"production",ARCHIVE_WORKER:"enabled",ARCHIVE_WORKER_HOST:worker,
-    ARCHIVE_DB_VERIFIED:"yes",ARCHIVE_INSPECT_UNTIL:until,
-    ARCHIVE_WAKE_VERIFY:keys.publicKey.export({format:"der",type:"spki"}).toString("base64")};
+test("simulator opt-in is time-bound on both deployments and ambiguous attempts only allow checks",async t=>{
   const log=t.mock.method(console,"warn",()=>{});
-  const deny=t.mock.fn(async()=>{throw Error("private");});
-  const event=new Headers({...probeEvent,"ce-vssscheduledat":new Date(now).toISOString()});
-  for(const change of [{ARCHIVE_RECOVERY_PROBE:"enabled"},{ARCHIVE_RECOVERY_PROBE_UNTIL:"stale"},
-    {ARCHIVE_RECOVERY:"enabled"},{ARCHIVE_ACCEPT:"enabled"},{ARCHIVE_DISPATCH:"enabled"},{ARCHIVE_SEND_KEY:"private"},
-    {VERCEL_ENV:"preview"},{ARCHIVE_RECOVERY_SCHEDULE_ID:undefined},{ARCHIVE_RECOVERY_SCHEDULE_ID:"other"}])
-    assert.equal(await recover(event,{...web,...change},deny,deny,now),404);
-  for(const deadline of ["bad",new Date(now).toISOString(),new Date(now+600001).toISOString()])
-    assert.equal(await recover(event,{...web,ARCHIVE_INSPECT_UNTIL:deadline},deny,deny,now),200);
-  assert.equal(await recover(new Headers(probeEvent),web,deny,deny,now),200);
-  let h=new Headers(), calls=0;
-  const send:typeof fetch=async(_,init)=>{
-    calls++;h=new Headers(init?.headers);h.set("host",worker);h.set("x-forwarded-proto","https");
-    return new Response(null,{status:404});
-  };
-  await Promise.all(Array.from({length:8},()=>recover(event,web,deny,send,now)));
-  assert.equal(calls,1);
-  assert.deepEqual(log.mock.calls.map(c=>c.arguments),[["[archive-inspect]","http-404"]]);
-  assert.ok(inspection(h,target));
-  assert.equal(inspection(h,target,now+31000),undefined);
-  assert.equal(inspection(h,{...target,ARCHIVE_INSPECT_UNTIL:new Date(now+300001).toISOString()}),undefined);
-  const normal={...target,ARCHIVE_INSPECT_UNTIL:undefined};
-  for(const marker of [undefined,"1","inspect"]) {
-    const copy=new Headers(h);
-    if(marker) copy.set("x-archive-probe",marker); else copy.delete("x-archive-probe");
-    assert.equal(authenticate(copy,normal),undefined);
-    assert.equal(await handleWake("POST","/api/wake",copy,normal,deny),404);
-  }
-  for(const mode of [true,false]) await signer(env,mode)(async(_,init)=>{
-    const copy=new Headers(init?.headers);copy.set("x-archive-probe","inspect");
-    assert.equal(inspection(copy,target),undefined);
-    return new Response(null,{status:204});
-  });
-  const invalid=new Headers(h);invalid.set("x-archive-signature","A".repeat(86));
-  assert.equal(await handleWake("POST","/api/wake",invalid,target,deny),404);
-  assert.equal(log.mock.callCount(),1);
-  const credential=t.mock.fn(():string=>{throw Error("inspection must not read the delivery credential");});
-  const provisioned=(flags:Record<string,string>={})=>
-    Object.defineProperty({...target,...flags},"ARCHIVE_SEND_KEY",{get:credential,enumerable:true});
-  const network=t.mock.method(globalThis,"fetch",async()=>{throw Error("unexpected network");});
-  for(const [key,value,reason] of [["host","private.invalid","host"],["x-forwarded-proto","http","proto"],
-    ["content-encoding","private","encoding"],["transfer-encoding","private","transfer"],["content-length","1","length"]]) {
-    const copy=new Headers(h);copy.set(key,value);
-    assert.equal(await handleWake("POST","/api/wake",copy,provisioned(),deny),404);
-    assert.deepEqual(log.mock.calls.at(-1)?.arguments,["[archive-inspect]",reason]);
-  }
-  for(const flag of ["ARCHIVE_DISPATCH","ARCHIVE_ACCEPT","ARCHIVE_WEBHOOK_KEY","ARCHIVE_WAKE_SIGN","ARCHIVE_PUBLIC_SHA256"]) {
-    assert.equal(await handleWake("POST","/api/wake",h,provisioned({[flag]:"private"}),deny),404);
-    assert.deepEqual(log.mock.calls.at(-1)?.arguments,["[archive-inspect]","mixed"]);
-  }
-  assert.equal(credential.mock.callCount(),0);
-  assert.equal(network.mock.callCount(),0);
+  const until=new Date(time+3000000).toISOString();
+  const event={...probeEvent,"ce-vssscheduledat":new Date(time).toISOString()};
+  const web={...probe,ARCHIVE_RECOVERY_PROBE:undefined,ARCHIVE_RECOVERY_PROBE_UNTIL:undefined,
+    ARCHIVE_RECOVERY_VERIFIED:"yes",ARCHIVE_WORKER_VERIFIED:"yes",
+    ARCHIVE_RESEND_SIMULATORS_UNTIL:until,ARCHIVE_FEEDBACK:"enabled",
+    ARCHIVE_WEBHOOK_KEY:"whsec_"+randomBytes(32).toString("base64")};
+  const verifier={ARCHIVE_CARD_KEY:web.ARCHIVE_CARD_KEY,ARCHIVE_WORKER_HOST:worker,ARCHIVE_RESEND_SIMULATORS_UNTIL:until,
+    ARCHIVE_WAKE_VERIFY:keys.publicKey.export({format:"der",type:"spki"}).toString("base64")};
+  const deny=t.mock.fn(async()=>{throw Error();});
+  for(const change of [{ARCHIVE_ACCEPT:"enabled"},{ARCHIVE_DISPATCH:"enabled"},{ARCHIVE_RECOVERY:"enabled"},
+      {ARCHIVE_RECOVERY_VERIFIED:undefined},{ARCHIVE_INSPECT_UNTIL:"expired"},{ARCHIVE_RECOVERY_PROBE_UNTIL:"expired"},
+      {ARCHIVE_RECOVERY_PROBE:"enabled"},{ARCHIVE_WORKER_VERIFIED:""},{ARCHIVE_FEEDBACK:""},
+      {ARCHIVE_RECOVERY_SCHEDULE_ID:"wrong"},{VERCEL_ENV:"preview"},{VERCEL_GIT_COMMIT_REF:"wrong"}])
+    assert.equal(await recover(new Headers(event),{...web,...change},deny,deny,time),404);
+  for(const expiry of ["bad",new Date(time).toISOString(),new Date(time+3600001).toISOString()])
+    assert.equal(await recover(new Headers(event),{...web,ARCHIVE_RESEND_SIMULATORS_UNTIL:expiry},deny,deny,time),200);
+  assert.equal(await recover(new Headers(probeEvent),web,deny,deny,time),200);
   assert.equal(deny.mock.callCount(),0);
+  assert.equal(simulatorWindow(web,time+600000,true),false);
+  assert.equal(simulatorWindow(web,time+600000),true);
+  const late={...web,ARCHIVE_RESEND_SIMULATORS_UNTIL:new Date(time+1200000).toISOString()};
+  const checks:string[]=[];
+  assert.equal(await recover(new Headers(event),late,async(_,budget)=>{assert.ok(budget);},async(_,init)=>{
+    checks.push(new Headers(init?.headers).get("x-archive-probe")!);
+    return new Response(null,{status:204});
+  },time),200);
+  assert.deepEqual(checks,["check"]);
+  let claimed=false;
+  const modes:string[]=[];
+  const tick=(n:number)=>recover(new Headers({...event,"ce-id":"no-log-"+n}),web,
+    async(q,budget,cap)=>{
+      if(budget){assert.equal(cap.limit,4);return;}
+      assert.equal(q.limit,1);assert.equal(q.seconds,86400);
+      if(claimed) throw new Limited();
+      claimed=true;
+    },async(url,init)=>{
+      assert.equal(url,"https://"+worker+"/api/wake");
+      const h=new Headers(init?.headers);
+      h.set("host",worker);h.set("x-forwarded-proto","https");
+      const mode=h.get("x-archive-probe")!;
+      assert.equal(authenticate(h,verifier)?.probe,mode);
+      modes.push(mode);
+      for(const change of [{ARCHIVE_RESEND_SIMULATORS_UNTIL:""},{ARCHIVE_DISPATCH:"enabled"},
+          {ARCHIVE_INSPECT_UNTIL:until},{ARCHIVE_CARD_KEY:randomBytes(32).toString("base64url")},
+          {ARCHIVE_RESEND_SIMULATORS_UNTIL:new Date(time+2800000).toISOString()}])
+        assert.equal(authenticate(h,{...verifier,...change}),undefined);
+      h.set("x-archive-probe",mode==="simulate"?"check":"simulate");
+      assert.equal(authenticate(h,verifier),undefined);
+      if(mode==="simulate") throw Error("no-log");
+      return new Response(null,{status:204});
+    },time);
+  assert.deepEqual(await Promise.all([tick(1),tick(2)]),[503,200]);
+  assert.deepEqual(modes,["simulate","check"]);
+  assert.deepEqual(log.mock.calls.map(c=>c.arguments),[["[archive-sim] unconfirmed"]]);
 });
