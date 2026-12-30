@@ -248,7 +248,7 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
       setError("");
       try {
         const response = await fetch("/archive-preview/send", {
-          method: "POST", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer",
+          method: "POST", redirect: "error", cache: "no-store", referrerPolicy: "same-origin",
           headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.id },
           body: JSON.stringify({ ...draft, number: photo.number }), signal: AbortSignal.timeout(15000),
         });

@@ -6,7 +6,7 @@ import type { Journal } from "../../components/archive/photo-journal";
 
 // Fragments never reach the HTTP request target or referrer. Keep the link
 // usable on reload without persisting tokens in cookies or web storage.
-export default function PreviewRecipient({ journal }: { journal: Journal }) {
+export default function PreviewRecipient({ journal, mockInbox=false }: { journal: Journal; mockInbox?:boolean }) {
   const [letter, setLetter] = useState<Letter | null>();
   useEffect(() => {
     let active: AbortController | undefined;
@@ -24,15 +24,15 @@ export default function PreviewRecipient({ journal }: { journal: Journal }) {
       if (document.hidden) return;
       const fragment = location.hash.slice(1);
       const sample = /^sample-(0(?:0[1-9]|1[0-8]))$/.exec(fragment);
-      if (!sample && !/^[\w-]{43}$/.test(fragment)) return;
+      if (!mockInbox && !sample && !/^[\w-]{43}$/.test(fragment)) return;
       active = new AbortController();
       const { signal } = active;
       setLetter(undefined);
       try {
         const response = await fetch("/archive-preview/letter", {
           method: "POST", cache: "no-store", credentials: "same-origin", redirect: "error", signal,
-          referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(sample ? { sample: sample[1] } : { token: fragment }),
+          referrerPolicy: "same-origin", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(mockInbox ? {mock:true} : sample ? { sample: sample[1] } : { token: fragment }),
         });
         if (!response.ok) throw new Error("Unavailable");
         const card: Letter & { expires: number } = await response.json();
@@ -70,7 +70,7 @@ export default function PreviewRecipient({ journal }: { journal: Journal }) {
       window.removeEventListener("pageshow", restore);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, []);
+  }, [mockInbox]);
   return <Recipient artwork={journal.artwork} photos={journal.chapters.flatMap(c => c.photos)}
-    letter={letter} returnHref="/archive-preview" />;
+    letter={letter} returnHref={mockInbox?"/archive":"/archive-preview"} />;
 }

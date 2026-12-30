@@ -1,10 +1,11 @@
 import "server-only";
-import { timingSafeEqual } from "node:crypto";
-import { exactTarget } from "./target";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { reviewPins, session } from "./review-session";
 
+// Repeat verification at the Node boundary, independently of middleware.
 export function allowed(h:Pick<Headers,"get"|"has">) {
-  if (!exactTarget(h)) return false;
-  const expected=Buffer.from("Basic "+Buffer.from("archive:"+process.env.ARCHIVE_REVIEW_PASSWORD).toString("base64"));
-  const actual=Buffer.from(h.get("authorization") ?? "");
-  return expected.length===actual.length && timingSafeEqual(expected,actual);
+  const proof=session(h,reviewPins());
+  if (!proof) return false;
+  const expected=createHmac("sha256",process.env.ARCHIVE_REVIEW_PASSWORD!).update(proof.input).digest();
+  return timingSafeEqual(expected,Buffer.from(proof.tag,"hex"));
 }

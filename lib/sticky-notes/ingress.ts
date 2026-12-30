@@ -1,4 +1,5 @@
 import "server-only";
+import { allowed } from "@/scripts/archive-preview/control";
 import { isIP } from "node:net";
 import { onVercel, sharedMode } from "./mode";
 
@@ -6,7 +7,7 @@ import { onVercel, sharedMode } from "./mode";
 // extra proxies. Vercel overwrites X-Forwarded-For on this ingress.
 // https://vercel.com/docs/headers/request-headers
 export function ingress(request: Request) {
-  if (process.env.ARCHIVE_PRIVATE_QA === "hosted") return null;
+  if ((onVercel() || process.env.ARCHIVE_PRIVATE_QA === "hosted") && !allowed(request.headers)) return null;
   const mode = sharedMode();
   const host = request.headers.get("host");
   if (!mode || !host) return null;
@@ -16,7 +17,12 @@ export function ingress(request: Request) {
   }
 
   const h = request.headers;
-  if (host !== process.env.VERCEL_URL || new URL(request.url).origin !== "https://" + host ||
+  // Next may reconstruct a loopback origin behind its trusted proxy. Only
+  // accept that form with both deployment headers and a verified session.
+  const url=new URL(request.url);
+  const internal=url.protocol==="https:" && url.hostname==="localhost" && h.get("x-forwarded-host")===host;
+  if (url.pathname!=="/api/notes" || host !== process.env.VERCEL_URL ||
+      (!internal && url.origin !== "https://" + host) ||
       h.get("x-forwarded-proto") !== "https" ||
       (h.has("x-forwarded-host") && h.get("x-forwarded-host") !== host)) return null;
   const peer = h.get("x-vercel-forwarded-for");

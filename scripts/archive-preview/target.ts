@@ -1,3 +1,4 @@
+import { cutoff, sandboxSettings } from "./sandbox";
 // QA branch only. Vercel Deployment Protection is checked by the operator.
 // VERCEL_URL is the immutable deployment hostname, never a branch alias.
 type Env = Readonly<Record<string,string|undefined>>;
@@ -24,10 +25,14 @@ export function targetFailure(e:Env, now = Date.now()) {
   if (!/^[0-9a-f]{40}$/.test(e.ARCHIVE_PREVIEW_SHA ?? "")) return "ARCHIVE_PREVIEW_SHA";
   if (e.ARCHIVE_PREVIEW_SHA !== e.VERCEL_GIT_COMMIT_SHA) return "VERCEL_GIT_COMMIT_SHA";
   if (!/^[a-z0-9-]+\.vercel\.app$/.test(e.VERCEL_URL ?? "")) return "VERCEL_URL";
-  if (e.ARCHIVE_PROTECTION_READ_TOKEN || e.ARCHIVE_PREVIEW_DATABASE_URL || e.ARCHIVE_PREVIEW_KEY ||
+  if (e.NODE_TLS_REJECT_UNAUTHORIZED === "0") return "tls.disabled";
+  if (e.ORIGIN_QA_MODE !== undefined) {
+    if (end > cutoff || !sandboxSettings(e)) return "sandbox.invalid";
+    return null;
+  }
+  if (e.NOTES_QA_PASSWORD || e.ARCHIVE_QA_PASSWORD || e.ARCHIVE_PROTECTION_READ_TOKEN || e.ARCHIVE_PREVIEW_DATABASE_URL || e.ARCHIVE_PREVIEW_KEY ||
       e.NOTES_INGRESS || e.NOTES_STORAGE_MODE || e.ARCHIVE_DELIVERY || e.ARCHIVE_DERIVATIVES)
     return "services.enabled";
-  if (e.NODE_TLS_REJECT_UNAUTHORIZED === "0") return "tls.disabled";
   return null;
 }
 
@@ -42,4 +47,8 @@ export function exactTarget(h:HeadersIn) {
     (!h.has("x-forwarded-host") || h.get("x-forwarded-host") === host) &&
     (!h.has("origin") || h.get("origin") === "https://"+host) &&
     (!h.has("sec-fetch-site") || ["none","same-origin"].includes(h.get("sec-fetch-site")!));
+}
+
+export function integrated(e:Env=process.env) {
+  return e.ORIGIN_QA_MODE==="synthetic" && approved(e);
 }

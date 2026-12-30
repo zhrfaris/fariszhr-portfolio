@@ -5,8 +5,8 @@ import { isProduction, metaURL } from "@/content/seo";
 
 // Restrict indexing to the canonical production host, including deployments
 // reached via their generated alias. Authorization stays in the server reader.
-export function middleware(request: NextRequest) {
-  const gated = review(request);
+export async function middleware(request: NextRequest) {
+  const gated = await review(request);
   if (gated) return gated;
   const path = request.nextUrl.pathname;
   if (path.startsWith("/case-media/")) {

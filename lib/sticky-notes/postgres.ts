@@ -19,10 +19,11 @@ function placed(r: Row): PlacedNote {
 }
 
 // The caller owns the connection. No connection or migration at import/build time.
-export function postgresRepository(sql: Sql, qaBranch?: string): NoteRepository {
+export function postgresRepository(sql: Sql, qaBranch?: string | ((tx:TransactionSql)=>Promise<void>)): NoteRepository {
   // Provision this role setting only after independently verifying the branch.
   // Check inside each transaction, since a pooled session can change.
-  async function checkTarget(tx: TransactionSql, expected: string) {
+  async function checkTarget(tx: TransactionSql, expected: NonNullable<typeof qaBranch>) {
+    if (typeof expected === "function") return expected(tx);
     const [row] = await tx`SELECT current_database() = 'sticky_notes_qa'
       AND current_user = 'sticky_notes_qa' AND session_user = current_user
       AND current_setting('studio.qa_branch', true) = ${expected}
@@ -89,6 +90,7 @@ export function postgresRepository(sql: Sql, qaBranch?: string): NoteRepository 
       });
     },
     async moderate(id, status) {
+      if (qaBranch) throw Error("Operator only");
       // A tombstone contains no visitor text. Keep both reservations and the
       // request key so an old retry cannot resurrect content or reuse a slot.
       const rows = status === "deleted"

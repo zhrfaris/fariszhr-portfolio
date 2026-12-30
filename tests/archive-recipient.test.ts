@@ -178,6 +178,33 @@ test("isolated PostgreSQL outbox", { skip: process.env.ARCHIVE_TEST_PG !== "1" }
       await db`UPDATE archive.limits SET hits=100,resets=now()+interval '1 hour' WHERE bucket=${vault.tag("rate/total","all")}`;
       await assert.rejects(app.submit(draft,randomUUID(),"new"),Limited);
     });
+    await t.test("a daily denial rolls back the per-second debit", async () => {
+      await reset();
+      const second = {key:vault.tag("provider","second"),limit:1,seconds:1};
+      const day = {key:vault.tag("provider","day"),limit:40,seconds:86400};
+      await store.allow({...day,cost:40});
+      await assert.rejects(store.allow(second,day), Limited);
+      const [row] = await db`SELECT hits FROM archive.limits WHERE bucket = ${second.key}`;
+      assert.equal(row, undefined);
+      await db`UPDATE archive.limits SET resets=now()`;
+      await store.allow(second,day);
+      const [usage] = await db`SELECT hits FROM archive.limits WHERE bucket = ${day.key}`;
+      assert.equal(usage.hits,1);
+    });
+    await t.test("preserve an in-flight final lease and stop before the provider retry deadline", async () => {
+      await reset();
+      const {id} = await app.submit(draft,randomUUID(),"one");
+      const lease = await store.claim(id);
+      assert.ok(lease);
+      await db`UPDATE archive.cards SET created_at=now()-interval '23 hours 59 minutes 30 seconds',
+        expires_at=now()+interval '28 days' WHERE id=${id}`;
+      assert.equal((await app.cleanup()).abandoned,0);
+      await db`UPDATE archive.cards SET due_at=now() WHERE id=${id}`;
+      assert.equal(await app.dispatch(id),"idle");
+      assert.equal((await app.cleanup()).abandoned,1);
+      assert.equal(await store.finish(lease,"sent"),false);
+      assert.equal(calls,0);
+    });
     await t.test("atomic media reservations and 40 global submissions per window", async()=>{
       await reset();
       const key = vault.tag("media","test");

@@ -1,4 +1,5 @@
 import "server-only";
+import { openSandbox } from "@/scripts/archive-preview/db/sandbox";
 import { qaConnection, qaTarget } from "./qa-target";
 import { isAbsolute } from "node:path";
 import postgres from "postgres";
@@ -8,7 +9,7 @@ import { postgresRepository } from "./postgres";
 import type { NoteRepository } from "./repository";
 
 type Mode = NonNullable<ReturnType<typeof sharedMode>>;
-type Database = Exclude<Mode, "memory">;
+type Database = Exclude<Mode, "memory"|"sandbox">;
 
 const pool = {
   max: 3,
@@ -40,6 +41,13 @@ type Board = Pick<NoteRepository, "visible" | "attach">;
 let current: { mode: Mode; pin?: string; board: Board } | undefined;
 
 export function notesRepository(mode: Mode): Board {
+  if (mode==="sandbox") {
+    if (current?.mode==="sandbox") return current.board;
+    const { db, check }=openSandbox("sticky_notes_qa");
+    const board=postgresRepository(db,check);
+    current={mode,board};
+    return board;
+  }
   const target = mode === "neon" ? qaTarget(process.env) : undefined;
   const pin = target && target.branch + ":" + target.pool;
   if (current?.mode === mode) {

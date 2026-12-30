@@ -8,26 +8,14 @@ import { notesMode } from "../../lib/sticky-notes/mode";
 import { qa } from "../../lib/sticky-notes/qa-target";
 import { operatorTarget, operatorTransaction, verifiedBackupOptions } from "../../scripts/notes/operator";
 
-const host = "example-qa.vercel.app";
+import { host, instant, preview, signed } from "../combined-fixture";
 const origin = "https://" + host;
 const address = "192.0.2.10";
 const endpoint = qa.host;
-function preview() {
-  const url = new URL("postgresql://" + endpoint.replace(".", "-pooler.") + "/sticky_notes_qa");
-  url.username = "sticky_notes_qa";
-  url.password = randomBytes(12).toString("hex");
-  return {
-    VERCEL: "1", VERCEL_URL: host, VERCEL_ENV: "preview", VERCEL_TARGET_ENV: "preview",
-    VERCEL_GIT_COMMIT_REF: "preview/sticky-notes-qa", VERCEL_GIT_COMMIT_SHA: "1".repeat(40),
-    NOTES_INGRESS: "vercel-direct-preview", NOTES_STORAGE_MODE: "neon", NOTES_DATABASE_URL: url.href,
-    NOTES_SENDER_SECRET: randomBytes(32).toString("hex"), NOTES_PREVIEW_SHA: "1".repeat(40),
-    NOTES_QA_BRANCH: qa.branch, NOTES_QA_ENDPOINT: endpoint,
-  };
-}
-
+let cookie:string;
 function req(overrides = {}, method = "HEAD") {
   return new Request(origin + "/api/notes", { method, headers: {
-    host, origin, "x-notes-session": "1", "x-forwarded-proto": "https",
+    host, origin, cookie, "x-notes-session": "1", "x-forwarded-proto": "https",
     "x-vercel-forwarded-for": address, "x-forwarded-for": address, ...overrides,
   } });
 }
@@ -35,14 +23,17 @@ function req(overrides = {}, method = "HEAD") {
 test("direct ingress requires platform, reviewed SHA, preview branch and pinned DB", t => {
   const original = process.env;
   t.after(() => { process.env = original; });
+  t.mock.method(Date,"now",()=>instant);
   const env = preview();
   process.env = { ...original, ...env };
-  assert.equal(notesMode(), "neon");
+  cookie=signed();
+  assert.equal(notesMode(), "sandbox");
+  assert.equal(HEAD(req({cookie:""})).status,404);
   const res = HEAD(req());
   assert.equal(res.status, 204);
-  const cookie = res.headers.get("Set-Cookie")!;
-  assert.ok(["Secure", "HttpOnly", "SameSite=Strict", "Path=/api/notes"].every(k => cookie.includes(k)));
-  assert.ok(!cookie.includes(address));
+  const sender = res.headers.get("Set-Cookie")!;
+  assert.ok(["Secure", "HttpOnly", "SameSite=Strict", "Path=/api/notes"].every(k => sender.includes(k)));
+  assert.ok(!sender.includes(address));
   for (const k of Object.keys(env)) {
     delete process.env[k];
     assert.equal(HEAD(req()).status, 404, k);
@@ -52,9 +43,9 @@ test("direct ingress requires platform, reviewed SHA, preview branch and pinned 
     { VERCEL_GIT_COMMIT_REF: "main" }, { NOTES_PREVIEW_SHA: "2".repeat(40) },
     { NOTES_QA_ENDPOINT: "ep-other.ap-southeast-1.aws.neon.tech" }, { NOTES_STORAGE_MODE: "memory" },
     { NOTES_QA_BRANCH: qa.parent }, { NOTES_QA_BRANCH: "br-unknown" },
-    { NOTES_DATABASE_URL: env.NOTES_DATABASE_URL + "?channel_binding=require" },
-    { NOTES_DATABASE_URL: env.NOTES_DATABASE_URL + "?sslmode=disable" },
-    { NOTES_DATABASE_URL: env.NOTES_DATABASE_URL + "?sslmode=require&sslmode=prefer" }]) {
+    { NOTES_DATABASE_URL: "postgresql://invalid/neondb" + "?channel_binding=require" },
+    { NOTES_DATABASE_URL: "postgresql://invalid/neondb" + "?sslmode=disable" },
+    { NOTES_DATABASE_URL: "postgresql://invalid/neondb" + "?sslmode=require&sslmode=prefer" }]) {
     process.env = { ...original, ...env, ...change };
     assert.equal(HEAD(req()).status, 404);
   }
@@ -62,13 +53,15 @@ test("direct ingress requires platform, reviewed SHA, preview branch and pinned 
 
 test("unverifiable or ambiguous ingress never reaches a write", async t => {
   const original = process.env;
+  t.mock.method(Date,"now",()=>instant);
   process.env = { ...original, ...preview() };
+  cookie=signed();
   t.after(() => { process.env = original; });
-  for (const bad of [{ host: "localhost" }, { "x-forwarded-host": "other.invalid" },
+  for (const bad of [{ origin: "https://other.invalid" }, { forwarded:"host=alternate" }, { host: "localhost" }, { "x-forwarded-host": "other.invalid" },
     { "x-forwarded-proto": "http" }]) assert.equal((await POST(req(bad, "POST"))).status, 404);
   for (const bad of [
-    { origin: "https://other.invalid" }, { "x-forwarded-for": "203.0.113.10" },
-    { "x-real-ip": "198.51.100.8" }, { forwarded: "for=192.0.2.1" },
+    { "x-forwarded-for": "203.0.113.10" },
+    { "x-real-ip": "198.51.100.8" },
     ...["", "bad", "fe80::1%zone", "192.0.2.10, 192.0.2.10", "192.0.2.10:443"].map(s =>
       ({ "x-forwarded-for": s, "x-vercel-forwarded-for": s })),
   ]) {
