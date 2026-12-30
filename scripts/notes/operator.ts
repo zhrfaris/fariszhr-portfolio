@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { qaTarget } from "../../lib/sticky-notes/qa-target";
+import { qa, qaConnection } from "../../lib/sticky-notes/qa-target";
 import { localDb, Usage } from "./local";
 
 type Job = "backup" | "recover" | "migrate";
@@ -24,19 +24,13 @@ export function operatorTarget(job: Job) {
 
 // The operator token is never shared with Next.js. Confirm the endpoint's
 // current owner before connecting. Never derive a target from a generic URL.
-async function previewReader() {
-  const { host, branch } = qaTarget(process.env);
-  const project = process.env.NOTES_QA_PROJECT;
+export async function verifiedBackupOptions() {
+  const { project, host, branch } = qa;
   const key = process.env.NOTES_NEON_READ_KEY;
-  const url = new URL(process.env.NOTES_BACKUP_DATABASE_URL ?? "");
   const endpoint = host.split(".")[0];
-  if (!key || !project || !/^[a-z0-9-]+$/.test(project) ||
-      !["postgres:", "postgresql:"].includes(url.protocol) || url.hostname !== host ||
-      (url.port && url.port !== "5432") || url.username !== "sticky_notes_backup" ||
-      url.pathname !== "/sticky_notes_qa" || !url.password || url.hash ||
-      !["", "?sslmode=require", "?sslmode=verify-full"].includes(url.search)) {
+  if (!key || process.env.NOTES_QA_PROJECT !== project || process.env.NOTES_QA_BRANCH_NAME !== qa.name)
     throw new Usage("Invalid preview reader configuration.");
-  }
+  const options = qaConnection(process.env, "backup");
   async function metadata(path: string) {
     const response = await fetch("https://console.neon.tech/api/v2/projects/" + project + "/" + path, {
       headers: { Authorization: "Bearer " + key }, redirect: "error", signal: AbortSignal.timeout(8000),
@@ -46,14 +40,19 @@ async function previewReader() {
   }
   const { branch: b } = await metadata("branches/" + branch);
   if (b?.project_id !== project || b.id !== branch || b.default !== false ||
-      b.primary === true || b.protected !== false || !b.parent_id || b.name !== process.env.NOTES_QA_BRANCH_NAME ||
-      !/^preview[/-]/.test(b.name ?? "")) throw new Usage("Not a verified disposable preview.");
+      (b.primary !== undefined && b.primary !== false) || b.protected !== false ||
+      b.parent_id !== qa.parent || b.name !== qa.name || b.init_source !== "schema-only" ||
+      typeof b.expires_at !== "string" || !(Date.parse(b.expires_at) > Date.now()))
+    throw new Usage("Not a verified disposable preview.");
   const { endpoint: ep } = await metadata("endpoints/" + endpoint);
   if (ep?.project_id !== project || ep.id !== endpoint || ep.branch_id !== branch || ep.host !== host)
     throw new Usage("Endpoint does not belong to this preview.");
+  return options;
+}
+
+async function previewReader() {
   return postgres({
-    host, database: "sticky_notes_qa", username: "sticky_notes_backup", port: 5432,
-    password: decodeURIComponent(url.password), ssl: { rejectUnauthorized: true, servername: host },
+    ...await verifiedBackupOptions(),
     max: 1, prepare: false, fetch_types: false, connect_timeout: 8, onnotice: () => {},
     connection: { default_transaction_read_only: true },
   });
@@ -71,13 +70,13 @@ export async function operatorTransaction<T>(job: Job, dry: boolean,
       await sql`SET LOCAL search_path TO pg_catalog, pg_temp`;
       await sql`SET LOCAL lock_timeout TO '5s'`;
       await sql`SET LOCAL statement_timeout TO '30s'`;
-      const [row] = await sql`SELECT current_database() AS db, current_user AS role,
+      const [row] = await sql`SELECT current_database() AS db, current_user AS role, session_user = current_user AS unchanged,
         current_setting('cluster_name') AS cluster, inet_server_addr() IS NULL AS local,
         current_setting('studio.qa_branch', true) AS marker,
         NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
           AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member = r.oid) AS limited
         FROM pg_roles r WHERE rolname = session_user`;
-      if (row?.db !== database || row.role !== username || !row.limited ||
+      if (row?.db !== database || row.role !== username || !row.limited || !row.unchanged ||
           (target === "neon-preview" ? row.local || row.marker !== process.env.NOTES_QA_BRANCH
             : !row.local || row.cluster !== database)) {
         throw new Usage("Unexpected database, cluster or operator role.");

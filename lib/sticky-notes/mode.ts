@@ -1,5 +1,5 @@
 import "server-only";
-import { qaTarget } from "./qa-target";
+import { qaConnection } from "./qa-target";
 
 export function onVercel() {
   const e = process.env;
@@ -17,9 +17,8 @@ function approvedPreview() {
       !/^[a-z0-9-]+\.vercel\.app$/.test(e.VERCEL_URL ?? "") ||
       !/^[a-f0-9]{64}$/.test(e.NOTES_SENDER_SECRET ?? "")) return false;
   try {
-    const url = new URL(e.NOTES_DATABASE_URL ?? "");
-    return url.hostname === qaTarget(e).pool && url.pathname === "/sticky_notes_qa" &&
-      url.username === "sticky_notes_qa" && !!url.password;
+    qaConnection(e, "runtime");
+    return true;
   } catch { return false; }
 }
 

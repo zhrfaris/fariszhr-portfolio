@@ -1,25 +1,27 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { qa } from "../../lib/sticky-notes/qa-target";
 import { connectionOptions } from "../../lib/sticky-notes/connection";
 import { GET, POST } from "../../app/api/notes/route";
 
 test("only the dedicated QA role on a pooled TLS endpoint is accepted", () => {
-  const url = new URL("postgresql://ep-review-pooler.ap-southeast-1.aws.neon.tech/notes");
+  const pin = { NOTES_QA_BRANCH: qa.branch, NOTES_QA_ENDPOINT: qa.host };
+  const url = new URL("postgresql://" + qa.host.replace(".", "-pooler.") + "/sticky_notes_qa");
   url.username = "sticky_notes_qa";
   url.password = randomUUID();
   url.searchParams.set("sslmode", "require");
-  const options = connectionOptions("neon", { NOTES_DATABASE_URL: url.href });
+  const options = connectionOptions("neon", { ...pin, NOTES_DATABASE_URL: url.href });
   assert.equal(options.prepare, false);
   assert.equal(options.max, 3);
   assert.equal(options.host, url.hostname);
-  assert.deepEqual(options.ssl, { rejectUnauthorized: true, servername: url.hostname });
+  assert.deepEqual(options.ssl, { rejectUnauthorized: true, servername: url.hostname, minVersion: "TLSv1.2" });
   for (const invalid of [
     url.href.replace("-pooler.", "."), url.href.replace("neon.tech", "neon.tech.example.org"),
     url.href.replace("sticky_notes_qa", "owner"), url.href.replace("require", "disable"),
     url.href + "&channel_binding=require", "malformed" + url.password,
   ]) {
-    assert.throws(() => connectionOptions("neon", { NOTES_DATABASE_URL: invalid }),
+    assert.throws(() => connectionOptions("neon", { ...pin, NOTES_DATABASE_URL: invalid }),
       (e: Error) => e.message === "Invalid Neon QA connection settings");
   }
   assert.throws(() => connectionOptions("neon", { DATABASE_URL: url.href }));

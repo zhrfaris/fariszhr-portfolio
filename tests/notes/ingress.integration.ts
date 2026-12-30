@@ -5,14 +5,15 @@ import { HEAD, POST } from "../../app/api/notes/route";
 import { ingress } from "../../lib/sticky-notes/ingress";
 import { identify } from "../../lib/sticky-notes/sender";
 import { notesMode } from "../../lib/sticky-notes/mode";
-import { operatorTarget, operatorTransaction } from "../../scripts/notes/operator";
+import { qa } from "../../lib/sticky-notes/qa-target";
+import { operatorTarget, operatorTransaction, verifiedBackupOptions } from "../../scripts/notes/operator";
 
 const host = "example-qa.vercel.app";
 const origin = "https://" + host;
 const address = "192.0.2.10";
-const endpoint = "ep-test.ap-southeast-1.aws.neon.tech";
+const endpoint = qa.host;
 function preview() {
-  const url = new URL("postgresql://ep-test-pooler.ap-southeast-1.aws.neon.tech/sticky_notes_qa");
+  const url = new URL("postgresql://" + endpoint.replace(".", "-pooler.") + "/sticky_notes_qa");
   url.username = "sticky_notes_qa";
   url.password = randomBytes(12).toString("hex");
   return {
@@ -20,7 +21,7 @@ function preview() {
     VERCEL_GIT_COMMIT_REF: "preview/sticky-notes-qa", VERCEL_GIT_COMMIT_SHA: "1".repeat(40),
     NOTES_INGRESS: "vercel-direct-preview", NOTES_STORAGE_MODE: "neon", NOTES_DATABASE_URL: url.href,
     NOTES_SENDER_SECRET: randomBytes(32).toString("hex"), NOTES_PREVIEW_SHA: "1".repeat(40),
-    NOTES_QA_BRANCH: "br-test", NOTES_QA_ENDPOINT: endpoint,
+    NOTES_QA_BRANCH: qa.branch, NOTES_QA_ENDPOINT: endpoint,
   };
 }
 
@@ -49,7 +50,11 @@ test("direct ingress requires platform, reviewed SHA, preview branch and pinned 
   }
   for (const change of [{ VERCEL_ENV: "production" }, { VERCEL_TARGET_ENV: "production" },
     { VERCEL_GIT_COMMIT_REF: "main" }, { NOTES_PREVIEW_SHA: "2".repeat(40) },
-    { NOTES_QA_ENDPOINT: "ep-other.ap-southeast-1.aws.neon.tech" }, { NOTES_STORAGE_MODE: "memory" }]) {
+    { NOTES_QA_ENDPOINT: "ep-other.ap-southeast-1.aws.neon.tech" }, { NOTES_STORAGE_MODE: "memory" },
+    { NOTES_QA_BRANCH: qa.parent }, { NOTES_QA_BRANCH: "br-unknown" },
+    { NOTES_DATABASE_URL: env.NOTES_DATABASE_URL + "?channel_binding=require" },
+    { NOTES_DATABASE_URL: env.NOTES_DATABASE_URL + "?sslmode=disable" },
+    { NOTES_DATABASE_URL: env.NOTES_DATABASE_URL + "?sslmode=require&sslmode=prefer" }]) {
     process.env = { ...original, ...env, ...change };
     assert.equal(HEAD(req()).status, 404);
   }
@@ -101,20 +106,49 @@ test("mocked Neon control plane refuses default, protected or mismatched targets
   url.username = "sticky_notes_backup";
   url.password = randomBytes(12).toString("hex");
   process.env = { ...original, NOTES_OPERATOR_ENV: "neon-preview", NOTES_QA_ENDPOINT: endpoint,
-    NOTES_QA_BRANCH: "br-test", NOTES_QA_BRANCH_NAME: "preview/test", NOTES_QA_PROJECT: "sample",
+    NOTES_QA_BRANCH: qa.branch, NOTES_QA_BRANCH_NAME: qa.name, NOTES_QA_PROJECT: qa.project,
     NOTES_NEON_READ_KEY: "mock", NOTES_BACKUP_DATABASE_URL: url.href };
   t.after(() => { process.env = original; });
-  const branch = { id: "br-test", name: "preview/test", project_id: "sample", default: false,
-    protected: false, parent_id: "br-root" };
-  let change = {};
+  const branch = { id: qa.branch, name: qa.name, project_id: qa.project, default: false,
+    protected: false, parent_id: qa.parent, init_source: "schema-only",
+    expires_at: new Date(Date.now() + 3600000).toISOString() };
+  const ep = { id: endpoint.split(".")[0], project_id: qa.project, host: endpoint, branch_id: qa.branch };
+  let change = {}, endpointChange = {};
+  const paths: string[] = [];
   t.mock.method(globalThis, "fetch", async (path: string, options: RequestInit) => {
     assert.equal(options.redirect, "error");
     assert.ok(!options.method || options.method === "GET");
+    paths.push(path);
     return Response.json(path.includes("/branches/") ? { branch: { ...branch, ...change } } :
-      { endpoint: { id: "ep-test", project_id: "sample", host: endpoint, branch_id: "br-other" } });
+      { endpoint: { ...ep, ...endpointChange } });
   });
+  const verified = await verifiedBackupOptions();
+  assert.equal(verified.username, "sticky_notes_backup");
+  assert.equal(verified.host, endpoint);
+  assert.equal(verified.ssl.rejectUnauthorized, true);
+  const base = "https://console.neon.tech/api/v2/projects/" + qa.project;
+  assert.deepEqual(paths, [base + "/branches/" + qa.branch, base + "/endpoints/" + ep.id]);
   for (change of [{ default: true }, { protected: true }, { primary: true }, { name: "main" },
-    { project_id: "other" }, { id: "br-other" }, { default: undefined }, {}]) {
-    await assert.rejects(operatorTransaction("backup", true, async () => assert.fail()), /verified disposable|does not belong/);
+    { name: "preview/test" }, { project_id: "other" }, { id: qa.parent }, { id: "br-other" },
+    { default: undefined }, { protected: undefined }, { parent_id: "br-other" },
+    { init_source: "parent-data" }, { init_source: undefined }, { expires_at: "expired" },
+    { expires_at: "2000-01-01T00:00:00Z" }, { expires_at: undefined }]) {
+    await assert.rejects(verifiedBackupOptions(), /verified disposable/);
   }
+  change = {};
+  for (endpointChange of [{ branch_id: qa.parent }, { branch_id: "br-other" }, { project_id: "other" },
+    { id: "ep-other" }, { host: "ep-other.ap-southeast-1.aws.neon.tech" }]) {
+    await assert.rejects(verifiedBackupOptions(), /does not belong/);
+  }
+  await assert.rejects(operatorTransaction("backup", true, async () => assert.fail()), /does not belong/);
+  const configured = process.env;
+  paths.length = 0;
+  for (const invalid of [{ NODE_TLS_REJECT_UNAUTHORIZED: "0" }, { NOTES_QA_BRANCH: qa.parent }, { NOTES_QA_BRANCH_NAME: "main" },
+    { NOTES_QA_PROJECT: "other" }, { NOTES_QA_ENDPOINT: "ep-other.ap-southeast-1.aws.neon.tech" },
+    { NOTES_BACKUP_DATABASE_URL: url.href + "?sslmode=verify-full&channel_binding=require" },
+    { NOTES_BACKUP_DATABASE_URL: "malformed" + url.password }]) {
+    process.env = { ...configured, ...invalid };
+    await assert.rejects(verifiedBackupOptions(), (e: Error) => !e.message.includes(url.password));
+  }
+  assert.equal(paths.length, 0);
 });
