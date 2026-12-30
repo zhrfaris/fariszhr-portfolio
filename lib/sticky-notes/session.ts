@@ -3,7 +3,7 @@ import type { Query } from "./native";
 import type { Target } from "./config";
 
 // Check the actual connection on every transaction, including pooled sessions.
-export async function verify(tx: Query, target: Target, role: "studio_notes_runtime" | "studio_notes_moderator" = "studio_notes_runtime") {
+export async function verify(tx: Query, target: Target, role: "studio_notes_runtime" | "studio_notes_moderator" | "studio_notes_expiry" = "studio_notes_runtime") {
   await tx`SET LOCAL search_path = pg_catalog, pg_temp`;
   await tx`SET LOCAL statement_timeout = 5000`;
   await tx`SET LOCAL lock_timeout = 3000`;
@@ -17,7 +17,8 @@ export async function verify(tx: Query, target: Target, role: "studio_notes_runt
       'sticky_notes.replay(uuid)'::regprocedure,
       'sticky_notes.occupied(boolean,box)'::regprocedure,
       'sticky_notes.publish(uuid,text,text,text,text,text,text,float8,float8,float8,float8,float8,float8,float8,float8,int,int)'::regprocedure
-    ] ELSE ARRAY['sticky_notes.expire_submissions()'::regprocedure,
+    ] WHEN current_user='studio_notes_expiry' THEN ARRAY['sticky_notes.expire_submissions()'::regprocedure]
+    ELSE ARRAY['sticky_notes.expire_submissions()'::regprocedure,
                  'sticky_notes.moderate(uuid,text)'::regprocedure] END AS ids
   )
   SELECT (CASE WHEN ${local}::boolean THEN

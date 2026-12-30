@@ -1,7 +1,7 @@
 # Studio Notes release checklist
 
 Keep collection disabled during combined review. No migration, login, scheduled task or
-network access is triggered by building this patch. Only the Notes API traces the native
+network access is triggered by building this patch. Both the Notes API and the private expiry function trace the native
 package. Keep the license files with it. Recheck Linux x64 Node 24 ABI 137, libpq 18.7,
 OpenSSL 3.5.10 and the CA bundle after dependency changes. The native driver uses at
 most two connections per process. Budget for all function instances and operator sessions.
@@ -12,7 +12,7 @@ Use the Neon owner account in the dedicated Studio project super-heart-28892278,
 database studio_notes. Confirm the exact direct endpoint, branch and database below
 in the provider console and the reviewed locked postcheck. Use the independent
 read-only postcheck only while its empty, locked assumptions hold. Do not reinstall.
-The four application roles start NOLOGIN NOINHERIT. The owner stays NOLOGIN permanently.
+The four original roles start NOLOGIN NOINHERIT. An independently approved fifth expiry role must start locked too. The owner stays NOLOGIN permanently.
 Check the live ACLs, fixed definer search paths, public schema restrictions, lack of
 memberships and the negative tests in [the operating contract](README.md).
 Never use an Archive, portfolio, shared pooler or provider-admin login in the app.
@@ -23,18 +23,16 @@ The database owner needs an interactive trusted terminal or provider-approved
 equivalent. Use psql 18 directly with a verified CA, sslmode=verify-full,
 channel_binding=require, require_auth=scram-sha-256 and gssencmode=disable.
 Check the session identity and project first. Stop if the provider cannot meet
-these settings. Use a private password manager with unique random 32-byte hex
-values for each service and another independent value for sender signing.
-
-For each approved service separately, set SCRAM password encryption in the operator
-session and use the interactive psql password prompt. For example, with a locked
-backup account use `SET password_encryption='scram-sha-256';`, then
-`\password studio_notes_backup`. Allow LOGIN only on that named account after
-checking the grant inventory. Repeat only for the independently cleared moderator
-and runtime identities, with runtime last. Do not grant additional rights, memberships
-or inheritance. Do not paste secrets into SQL text, URLs, tickets, Git, shell history
-or chat. Keep test credentials separate. The locked postcheck will no longer pass
-after LOGIN. Check each real service in its own connection before opening ingress.
+these settings. After separate approval for each existing SQL role, the owner alone
+uses the provider's Reset password control in an unrecorded private session and
+stores its result directly in a dedicated vault entry. The reset can disconnect
+clients. Wait for completion and check the account is still locked with unchanged
+grants. Stop if reset is unavailable or incompatible. Neon rejected client-generated
+SCRAM verifiers. Never paste passwords into SQL, scripts, commands, tickets or chat.
+Enable LOGIN only on that cleared identity. The owner role stays locked.
+Verify each identity separately through a hidden prompt and metadata-only checks.
+Do not run the legacy four-role postcheck after changing the role inventory or
+enabling a login. Recheck the read-only security contract for all five roles.
 
 - Backup may SELECT only notes and allocator. Require the backup preflight below.
 - Moderator may read the five approved note columns and execute only moderate and
@@ -75,12 +73,40 @@ including deletion reconciliation. Do not back up sender or network markers.
 Establish an actual operator, retention window and verified restore before launch.
 
 **Quiet Hall cleanup.** Admission removes expired markers on successful writes.
-Expiry is one hour from acceptance. Only the moderator can run the existing cleanup
-function outside admission. The private CLI uses an advisory transaction lock and
-a five-second statement limit. It is safe to rerun. Never give the web project the
-moderator credential.
+Markers expire after one hour. The static studio-expire function in vercel.json
+uses only schedule/v1beta. Deploy this handler only with that private trigger.
+CloudEvent fields check job identity but cannot authenticate public traffic.
+Never use a path target, add an HTTP trigger or merge the probe. Production
+static schedules can start immediately and consume quota even with both flags
+off. Confirm the owner accepts this before deploying. Verify no public route
+on the actual platform with flags off, including a forged-event POST.
 
-The optional units in scripts/studio-notes/operator are inactive examples for a
+The original runtime has no direct EXECUTE for expiry. Use a separately approved
+studio_notes_expiry role with only CONNECT on studio_notes, USAGE on sticky_notes
+and EXECUTE on sticky_notes.expire_submissions(). No memberships, grant options,
+table access, other Studio functions or schema creation. Check default database
+reachability and residual PUBLIC privileges separately before enabling LOGIN.
+Never grant expiry to runtime or put backup, moderator or owner keys in Vercel.
+Production project secrets can be visible to other server functions. There is
+no per-function credential isolation implied by the trigger.
+
+Both flags must be 1 to connect. Verify the dedicated role before the single
+idempotent sweep. The job and emergency moderator CLI share the transaction lock
+(176669, 1). A busy lock, failed verification or transport failure returns 503.
+No in-process retries. Allow 5s to connect, 5s per statement, 3s on locks,
+12s transaction timeout, 15s client deadline and 30s function limit.
+On-call must check actual successful sweeps, not disabled acknowledgements.
+
+UTC minutes 07 and 37 use default Hobby jitter. Up to 45 minutes between
+healthy runs implies up to 105 minutes from submission, plus dispatch and
+execution. Delays and outages can extend retention. Alert at a missed run,
+investigate at 50 minutes without success and pause collection at 60 minutes.
+Obtain approval for the retention target. Test isolated failure, duplicate and
+recovery cases before enabling. Budget 1,488 runs in 31 days before retries.
+Account for Archive, deployment churn, shared usage and Neon wake costs.
+
+Do not run two schedulers. The optional units in scripts/studio-notes/operator
+are inactive alternatives for a
 confirmed always-on private Linux host. Provision a dedicated unprivileged user and
 a trusted root-owned checkout at /opt/studio-operator with pinned dependencies,
 Node 24 at /usr/bin/node and a host-encrypted systemd credential named moderator at
@@ -98,7 +124,7 @@ approved, monitored path that also runs during quiet periods.
 
 ## 4. Vercel Production only
 
-Use these six settings together only on the approved main build.
+Use these settings only on the approved main build. Keep both flags off for review.
 
 | Variable | Required value |
 | --- | --- |
@@ -107,6 +133,8 @@ Use these six settings together only on the approved main build.
 | STUDIO_NOTES_BRANCH | br-green-fog-bs47zre9 |
 | STUDIO_NOTES_PASSWORD | Sensitive runtime-only secret, 16–128 ASCII letters, digits, underscore or hyphen |
 | STUDIO_NOTES_SENDER_SECRET | Sensitive independent 64 lowercase hex characters |
+| STUDIO_EXPIRY_PASSWORD | Sensitive, independent expiry-only password with the runtime format |
+| STUDIO_EXPIRY_ENABLED | 1 only for approved hosted cleanup, absent or 0 otherwise |
 | STUDIO_NOTES_ENABLED | 1 only after all checks, absent or 0 otherwise |
 
 Require the platform-provided VERCEL=1, VERCEL_ENV and VERCEL_TARGET_ENV both
@@ -124,5 +152,5 @@ before any production change. After activation verify static controls, HEAD 204
 and an authorized window GET, without exposing visitor data. Preserve Index and
 the existing Archive gate. For rollback restore the prior disabled artifact,
 disable the flag for subsequent builds and verify GET/HEAD/POST 404. If necessary
-the owner can lock the runtime login and drain only its sessions. Keep cleanup
-running until outstanding tags expire. Preserve the database and backups.
+the owner can lock the runtime login and drain only its sessions. Either flag off stops automated sweeps. Arrange supervised private CLI
+cleanup until outstanding markers expire before rollback. Preserve the database and backups.

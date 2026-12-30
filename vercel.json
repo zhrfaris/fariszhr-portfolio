@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/studio-expire/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "studio-expire": {
+      "schedule": "7,37 * * * *",
+      "timezone": "UTC",
+      "function": "api/studio-expire"
+    }
+  }
+}

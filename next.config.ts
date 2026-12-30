@@ -3,6 +3,7 @@ import { redirects, routes } from "./content/routes";
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
+    "/api/studio-expire": ["./vendor/studio-pq/**/*"],
     "/api/notes": ["./vendor/studio-pq/**/*"],
     "/api/archive/*": ["./vendor/studio-pq/**/*"],
   },

@@ -1,6 +1,6 @@
 # Studio Notes operating contract
 
-The static Studio at / mounts the approved Hall only when STUDIO_NOTES_ENABLED is exactly 1 during the build. The Node route checks configuration again on every request. Leave it unset by default. An enabled build with missing settings must fail. No database calls occur during build or on the homepage. The only web endpoint is /api/notes. There is no mail provider, outbox, scheduled task, login, moderation URL, automatic migration, sample content or browser storage import. Notes never use portfolio credentials. Keep DNS, Vercel settings and migrations outside of application builds.
+The static Studio at / mounts the approved Hall only when STUDIO_NOTES_ENABLED is exactly 1 during the build. The Node route checks configuration again on every request. Leave it unset by default. An enabled build with missing settings must fail. No database calls occur during build or on the homepage. The only web endpoint is /api/notes. The separate private function uses a schedule-only Vercel trigger. See [the activation gates](release.md). There is no mail provider, outbox, login, moderation URL, automatic migration, sample content or browser storage import. Notes never use portfolio credentials. Keep DNS, Vercel settings and migrations outside of application builds.
 
 ## Verification
 
