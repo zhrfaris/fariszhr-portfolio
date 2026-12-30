@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
+import StickyNotes from "@/components/studio/sticky-notes";
 import type { CSSProperties } from "react";
 import { profile } from "@/content/profile";
 import { publishedStudies, studyPath } from "@/content/portfolio";
@@ -38,7 +39,7 @@ function FooterArrow() {
   );
 }
 
-export default function Page() {
+function Workbench() {
   return (
     <div className="studio-preview">
       <div className="mat-markings" aria-hidden="true">
@@ -182,5 +183,14 @@ export default function Page() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <>
+      <Workbench />
+      <StickyNotes />
+    </>
   );
 }

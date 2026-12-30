@@ -1,0 +1,121 @@
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { count, duplicateText, limit, MESSAGE_LIMIT, type Note } from "./model";
+import { dismiss } from "./motion";
+import styles from "./notes.module.css";
+
+export type SendFailure = "failed" | { until: number; duplicate: string | null } | null;
+
+function useCountdown(until: number) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!until) return;
+    let timer: number;
+    function tick() {
+      const time = Date.now();
+      setNow(time);
+      if (time < until) timer = window.setTimeout(tick, Math.min(1000, until - time));
+    }
+    tick();
+    return () => clearTimeout(timer);
+  }, [until]);
+  return Math.max(0, Math.ceil((until - now) / 1000));
+}
+
+function Feedback({ failure, seconds }: { failure: NonNullable<SendFailure>; seconds: number }) {
+  const label = failure === "failed" ? "Couldn’t send. Try again."
+    : seconds <= 0 ? "You can try again now."
+    : failure.duplicate ? "Duplicate note." : "Too many notes.";
+  return (
+    <span className={styles.feedback}>
+      <span role="alert">{label}</span>
+      {seconds > 0 && <span> Wait {seconds > 60 ? Math.ceil(seconds / 60) + "m" : seconds + "s"}.</span>}
+    </span>
+  );
+}
+
+type Props = {
+  failure: SendFailure;
+  onAttach: (note: Note) => void;
+  onClose: () => void;
+  fromHall: boolean;
+};
+
+export function Editor({ failure, onAttach, onClose, fromHall }: Props) {
+  const modal = useRef<HTMLDialogElement>(null);
+  const [message, setMessage] = useState("");
+  const [name, setName] = useState("");
+  const composing = useRef(false);
+  const limitError = failure && failure !== "failed" ? failure : null;
+  const seconds = useCountdown(limitError?.until ?? 0);
+  const stale = limitError?.duplicate && duplicateText(limitError.duplicate) !== duplicateText(message);
+  const blocked = seconds > 0 && limitError?.duplicate === null;
+  const valid = !!message.trim() && !blocked;
+
+  useLayoutEffect(() => {
+    const dialog = modal.current!;
+    const viewport = window.visualViewport;
+    function fit() {
+      dialog.style.setProperty("--available", (viewport?.height ?? innerHeight) + "px");
+      dialog.style.setProperty("--offset", (viewport?.offsetTop ?? 0) + "px");
+    }
+    fit();
+    dialog.showModal();
+    dialog.querySelector("textarea")?.focus({ preventScroll: true });
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    return () => {
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      dialog.close();
+    };
+  }, []);
+
+  function close() {
+    dismiss(modal.current!, onClose, 150);
+  }
+
+  function update(field: keyof Note, input: HTMLTextAreaElement | HTMLInputElement) {
+    const value = composing.current ? input.value : limit(input.value, field);
+    if (field === "message") setMessage(value);
+    else setName(value);
+    // Composition can end with a value exceeding the limit even if React's
+    // last committed value already matched the capped string.
+    if (value !== input.value) input.value = value;
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (blocked || composing.current || modal.current?.dataset.closing) return;
+    const body = limit(message, "message");
+    if (body.trim()) onAttach({ message: body, name: limit(name, "name").trim() });
+  }
+
+  return (
+    <dialog ref={modal} className={styles.editor} aria-labelledby="note-title"
+      data-from-hall={fromHall} onCancel={event => { event.preventDefault(); close(); }}>
+      <form className={styles.sheet} onSubmit={submit} onCompositionStart={() => { composing.current = true; }}>
+        <header>
+          <h2 id="note-title">A note for Faris</h2>
+          <button className={styles.close} type="button" aria-label="Close note" onClick={close} />
+        </header>
+        <div className={styles.writing}>
+          <textarea aria-label="Message" aria-describedby="note-count" value={message}
+            placeholder="Write your message…" rows={4}
+            onChange={e => update("message", e.currentTarget)}
+            onCompositionEnd={e => { composing.current = false; update("message", e.currentTarget); }} />
+          {failure && !stale && <Feedback failure={failure} seconds={seconds} />}
+          <output id="note-count" aria-live="polite">{count(message)} / {MESSAGE_LIMIT}</output>
+        </div>
+        <footer>
+          <label>
+            <span aria-hidden="true">—</span>
+            <input value={name} placeholder="Your name (optional)" aria-label="Your name (optional)"
+              autoComplete="off" onChange={e => update("name", e.currentTarget)}
+              onCompositionEnd={e => { composing.current = false; update("name", e.currentTarget); }} />
+          </label>
+          <button className={styles.attach} type="submit" disabled={!valid}>Attach note</button>
+        </footer>
+      </form>
+    </dialog>
+  );
+}
