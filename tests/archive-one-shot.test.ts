@@ -16,8 +16,8 @@ function simulated() {
     ARCHIVE_OWNER:"unapproved@example.invalid", ARCHIVE_DELIVERY:"one-shot",ARCHIVE_PROTECTION:"sso-only",
     ARCHIVE_PROVIDER_SCOPE:"sending-only-no-tracking",ARCHIVE_KEY_PIN:"a".repeat(64),
     ARCHIVE_OPERATOR_PUBLIC:randomBytes(32).toString("base64url"),
-    RESEND_EMAIL_DOMAIN:"postcards.farisazhar.com",ARCHIVE_RESEND_FROM:"fixture@postcards.farisazhar.com",
-    RESEND_API_KEY:"re_test_"+randomBytes(20).toString("hex")};
+    RESEND_EMAIL_DOMAIN:"qa-mock.invalid",RESEND_API_KEY:"qa-mock-no-external-delivery",ARCHIVE_RESEND_FROM:"fixture@postcards.farisazhar.com",
+    ARCHIVE_ONE_SHOT_RESEND_KEY:"re_test_"+randomBytes(20).toString("hex")};
 }
 
 test("one-shot ingress has no mock, worker, notes or sharing fallback",async t=>{
@@ -43,9 +43,25 @@ test("one-shot ingress has no mock, worker, notes or sharing fallback",async t=>
   for(const changes of [{VERCEL_ENV:"production"},{VERCEL_TARGET_ENV:"production"},{VERCEL_PROJECT_ID:"wrong"},
     {VERCEL_GIT_COMMIT_SHA:"f".repeat(40)},{VERCEL_GIT_COMMIT_REF:"main"},{ARCHIVE_REVIEW_END_MS:String(time)},
     {ARCHIVE_REVIEW_START_MS:String(time+1)},{ARCHIVE_DELIVERY:"mock"},{ARCHIVE_PROTECTION:undefined},
-    {ARCHIVE_PROVIDER_SCOPE:undefined},{VERCEL_AUTOMATION_BYPASS_SECRET:"1"},{RESEND_API_KEY:"qa-mock-no-external-delivery"},
+    {ARCHIVE_PROVIDER_SCOPE:undefined},{VERCEL_AUTOMATION_BYPASS_SECRET:"1"},{RESEND_API_KEY:"re_ambient_unapproved_key"},{RESEND_API_KEY:undefined},{RESEND_EMAIL_DOMAIN:undefined},{RESEND_EMAIL_DOMAIN:"postcards.farisazhar.com"},{ARCHIVE_ONE_SHOT_RESEND_KEY:undefined},
     {NOTES_STORAGE_MODE:"neon"},{ARCHIVE_OPERATOR_PUBLIC:""},{ARCHIVE_RESEND_FROM:"other@example.invalid"}])
     assert.ok(!operatorPreview({...valid,...changes}));
   process.env={...saved,...preview()};
   assert.equal((await probe("/archive-review"))?.status,404);
+});
+
+test("only the previous sandbox Notes settings can coexist with the operator",t=>{
+  t.mock.method(Date,"now",()=>time);
+  const prior=preview();
+  const e={...prior,...simulated(),NOTES_PREVIEW_SHA:"e".repeat(40)};
+  assert.ok(operatorPreview(e));
+  assert.ok(!integrated(e));
+  for(const change of [
+    {NOTES_STORAGE_MODE:"memory"},{NOTES_QA_BRANCH:"main"},{NOTES_PREVIEW_SHA:"invalid"},
+    {NOTES_SENDER_SECRET:""},{NOTES_QA_PASSWORD:e.ARCHIVE_QA_PASSWORD},
+    {NOTES_INGRESS:"direct"},{NOTES_DATABASE_URL:"hidden"},{NOTES_BACKUP_DATABASE_URL:"hidden"},
+    {NOTES_POSTGRES_SOCKET:"/tmp"},{NOTES_QA_ENDPOINT:"alternate"},{NOTES_BYPASS:"1"},
+    {ARCHIVE_PREVIEW_DATABASE_URL:"hidden"},{VERCEL_AUTOMATION_BYPASS_SECRET:"x"},
+  ]) assert.equal(operatorPreview({...e,...change}),false);
+  assert.ok(!integrated({...prior,ARCHIVE_ONE_SHOT_RESEND_KEY:e.ARCHIVE_ONE_SHOT_RESEND_KEY}));
 });

@@ -1,3 +1,4 @@
+import { denyOperatorNotes } from "../../scripts/archive-preview/one/policy";
 import { randomUUID } from "node:crypto";
 import { overlaps } from "@/components/studio/sticky-notes/layout";
 import type { PlacedNote } from "@/components/studio/sticky-notes/model";
@@ -34,6 +35,7 @@ class Grid {
 
 // One process, for isolated local review only. Reservations survive moderation.
 export function memoryRepository(): NoteRepository {
+  denyOperatorNotes();
   const rows = new Map<string, { note: PlacedNote; status: Status }>();
   const requests = new Map<string, string>();
   const grids = { desktop: new Grid(), mobile: new Grid() };
@@ -41,6 +43,7 @@ export function memoryRepository(): NoteRepository {
   let tail = Promise.resolve();
   return {
     async visible(area) {
+      denyOperatorNotes();
       const result: PlacedNote[] = [];
       for (const { note, status } of rows.values()) {
         if (status !== "visible") continue;
@@ -55,6 +58,7 @@ export function memoryRepository(): NoteRepository {
       return result;
     },
     async attach(key, input) {
+      denyOperatorNotes();
       const data = submission(key, input);
       const task = tail.then(async () => {
         const previous = requests.get(key);
@@ -75,6 +79,7 @@ export function memoryRepository(): NoteRepository {
       return task;
     },
     async moderate(id, status) {
+      denyOperatorNotes();
       const row = rows.get(id);
       if (!row || row.status === "deleted") return false;
       row.status = status;

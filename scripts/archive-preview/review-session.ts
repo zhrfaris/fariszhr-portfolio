@@ -33,7 +33,7 @@ export function session(h: HeaderSource, pin: ReviewPins) {
     if (!m) return null;
     const end = Number(m[1]);
     if (end <= now() || end > pin.until || end > now() + lifetime) return null;
-    return {end, input:signingInput(pin,end,m[2]),tag:m[3]};
+    return {end, nonce:m[2], input:signingInput(pin,end,m[2]),tag:m[3]};
 }
 
 export async function hasReviewSession(h: HeaderSource, pin: ReviewPins) {

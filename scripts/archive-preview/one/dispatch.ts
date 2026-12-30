@@ -42,7 +42,7 @@ export function dispatch(body:string,deadline:number):Promise<Result> {
     const req=request("https://api.resend.com/emails",{
       method:"POST",agent:false,signal,rejectUnauthorized:true,minVersion:"TLSv1.2",
       headers:{"Content-Type":"application/json","Content-Length":Buffer.byteLength(body),
-        "Idempotency-Key":budget,Authorization:"Bearer "+process.env.RESEND_API_KEY!},
+        "Idempotency-Key":budget,Authorization:"Bearer "+process.env.ARCHIVE_ONE_SHOT_RESEND_KEY!},
     },res=>{
       let size=0;
       const chunks:Buffer[]=[];

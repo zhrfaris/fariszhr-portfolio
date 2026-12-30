@@ -1,4 +1,4 @@
-import { blocked, configured, mode } from "./one/policy";
+import { blocked, configured, mode, operatorOnly } from "./one/policy";
 import { cutoff, sandboxSettings } from "./sandbox";
 // QA branch only. Vercel Deployment Protection is checked by the operator.
 // VERCEL_URL is the immutable deployment hostname, never a branch alias.
@@ -56,7 +56,7 @@ export function exactTarget(h:HeadersIn) {
 }
 
 export function integrated(e:Env=process.env) {
-  return e.ORIGIN_QA_MODE==="synthetic" && approved(e);
+  return !operatorOnly(e) && e.ORIGIN_QA_MODE==="synthetic" && approved(e);
 }
 
 export function operatorPreview(e:Readonly<Record<string,string|undefined>>=process.env) {

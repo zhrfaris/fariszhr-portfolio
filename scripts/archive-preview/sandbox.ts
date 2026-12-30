@@ -4,7 +4,7 @@ export const cutoff = Date.parse("2026-12-31T04:00:00Z");
 export const branch = "br-dark-field-bscvewo4";
 
 // Only the two QA database roles. Format cannot prove provenance.
-function qaRolePassword(value = "") {
+export function qaRolePassword(value = "") {
   return /^(?:[\w-]{32,128}|npg_[A-Za-z0-9]{12})$/.test(value);
 }
 

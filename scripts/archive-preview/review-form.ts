@@ -4,7 +4,6 @@ import { isIP } from "node:net";
 import type { CardStore } from "../../lib/archive/postcards/store";
 import { Limited } from "../../lib/archive/postcards/domain";
 import { privateHeaders, unavailable } from "./guard";
-import { challenge } from "./one/policy";
 import { operatorPreview } from "./target";
 import { cookie, inWindow, lifetime, now, signingInput, type ReviewPins } from "./review-session";
 
@@ -55,8 +54,6 @@ export async function reviewForm(req: Request, pin: ReviewPins, limiter: Pick<Ca
     const out=new Headers({...privateHeaders,Location:single?"/":"/archive"});
     const flags="; Max-Age="+(end-start)+"; Path=/; Secure";
     out.append("Set-Cookie",cookie+"="+end+"."+nonce+"."+tag+flags+"; HttpOnly; SameSite=Strict");
-    // Public challenge only. Signing it needs the separate offline operator key.
-    if(single) out.append("Set-Cookie",challenge+"="+end+"."+nonce+flags+"; SameSite=Strict");
     return new Response(null,{status:303,headers:out});
   } catch (e) {
     if (e instanceof Limited) return new Response(null,{status:429,headers:{...privateHeaders,"Retry-After":"600"}});

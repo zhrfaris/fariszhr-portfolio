@@ -1,3 +1,4 @@
+import { denyOperatorNotes } from "../../scripts/archive-preview/one/policy";
 import "server-only";
 import type { Sql, TransactionSql } from "postgres";
 import type { PlacedNote } from "@/components/studio/sticky-notes/model";
@@ -20,6 +21,7 @@ function placed(r: Row): PlacedNote {
 
 // The caller owns the connection. No connection or migration at import/build time.
 export function postgresRepository(sql: Sql, qaBranch?: string | ((tx:TransactionSql)=>Promise<void>)): NoteRepository {
+  denyOperatorNotes();
   // Provision this role setting only after independently verifying the branch.
   // Check inside each transaction, since a pooled session can change.
   async function checkTarget(tx: TransactionSql, expected: NonNullable<typeof qaBranch>) {
@@ -36,6 +38,7 @@ export function postgresRepository(sql: Sql, qaBranch?: string | ((tx:Transactio
     desktop_height, mobile_x, mobile_y, mobile_angle, mobile_height`;
   return {
     async visible(area) {
+      denyOperatorNotes();
       // The GiST exclusions already index both rotated footprints. Include
       // partially visible papers even when their centres are out of frame.
       const footprint = area?.layout === "mobile" ? sql`mobile_area` : sql`desktop_area`;
@@ -53,6 +56,7 @@ export function postgresRepository(sql: Sql, qaBranch?: string | ((tx:Transactio
       });
     },
     async attach(key, input, sender) {
+      denyOperatorNotes();
       const data = submission(key, input);
       return sql.begin("isolation level read committed", async tx => {
         if (qaBranch) await checkTarget(tx, qaBranch);
@@ -90,6 +94,7 @@ export function postgresRepository(sql: Sql, qaBranch?: string | ((tx:Transactio
       });
     },
     async moderate(id, status) {
+      denyOperatorNotes();
       if (qaBranch) throw Error("Operator only");
       // A tombstone contains no visitor text. Keep both reservations and the
       // request key so an old retry cannot resurrect content or reuse a slot.

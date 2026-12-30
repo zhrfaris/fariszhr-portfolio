@@ -1,3 +1,4 @@
+import { denyOperatorNotes } from "../../scripts/archive-preview/one/policy";
 // Non-secret control-plane identifiers. Changing the disposable target requires
 // a new review, not just a different set of environment variables.
 export const qa = Object.freeze({
@@ -12,6 +13,7 @@ export const qa = Object.freeze({
 type Env = Readonly<Record<string, string | undefined>>;
 
 export function qaTarget(env: Env) {
+  denyOperatorNotes(env);
   if (env.NODE_TLS_REJECT_UNAUTHORIZED === "0" ||
       env.NOTES_QA_ENDPOINT !== qa.host || env.NOTES_QA_BRANCH !== qa.branch ||
       (env.NOTES_QA_PROJECT !== undefined && env.NOTES_QA_PROJECT !== qa.project) ||

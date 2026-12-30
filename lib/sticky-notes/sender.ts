@@ -1,3 +1,4 @@
+import { denyOperatorNotes } from "../../scripts/archive-preview/one/policy";
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
@@ -10,6 +11,7 @@ const cookie = "studio_note_sender";
 const lifetime = 3600;
 
 function sign(data: string) {
+  denyOperatorNotes();
   const key = process.env.NOTES_STORAGE_MODE === "memory" ? fixtureKey : process.env.NOTES_SENDER_SECRET;
   if (!key || !/^[a-f0-9]{64}$/.test(key)) throw Error("Missing sender key");
   return createHmac("sha256", Buffer.from(key, "hex")).update(data).digest("hex");

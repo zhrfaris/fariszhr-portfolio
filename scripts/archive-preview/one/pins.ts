@@ -8,7 +8,7 @@ export function owner(s:string) {
   return s;
 }
 export function pins(e=process.env) {
-  if (!configured(e) || !approved(e) || hash(e.RESEND_API_KEY!)!==e.ARCHIVE_KEY_PIN)
+  if (!configured(e) || !approved(e) || hash(e.ARCHIVE_ONE_SHOT_RESEND_KEY!)!==e.ARCHIVE_KEY_PIN)
     throw Error("Operator disabled");
   owner(e.ARCHIVE_OWNER!);
   const raw=Buffer.from(e.ARCHIVE_OPERATOR_PUBLIC!,"base64url");

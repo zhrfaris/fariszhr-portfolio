@@ -1,3 +1,4 @@
+import { denyOperatorNotes } from "../../scripts/archive-preview/one/policy";
 import "server-only";
 import { openSandbox } from "@/scripts/archive-preview/db/sandbox";
 import { qaConnection, qaTarget } from "./qa-target";
@@ -26,6 +27,7 @@ const pool = {
 // Parse only the fields we use. Do not forward connection string parameters
 // that could redirect the driver or override TLS, pool or logging settings.
 export function connectionOptions(mode: Database, env: Readonly<Record<string, string | undefined>>): postgres.Options<Record<string, never>> {
+  denyOperatorNotes(env);
   const username = "sticky_notes_qa";
   if (mode === "postgres-local") {
     const socket = env.NOTES_POSTGRES_SOCKET;
@@ -41,6 +43,7 @@ type Board = Pick<NoteRepository, "visible" | "attach">;
 let current: { mode: Mode; pin?: string; board: Board } | undefined;
 
 export function notesRepository(mode: Mode): Board {
+  denyOperatorNotes();
   if (mode==="sandbox") {
     if (current?.mode==="sandbox") return current.board;
     const { db, check }=openSandbox("sticky_notes_qa");
