@@ -76,7 +76,7 @@ test("closed by default, no error details, verified transaction before every ide
   await check(request({}),404);
   await check(request(event,"GET"),404);
   await check(request(event,"POST","?force=true"),404);
-  for (const change of [{STUDIO_NOTES_ENABLED:"0"},{STUDIO_EXPIRY_ENABLED:"0"},{STUDIO_EXPIRY_ENABLED:undefined}]) {
+  for (const change of [{STUDIO_NOTES_DIAGNOSTICS:"1"}, {STUDIO_NOTES_ENABLED:"0"},{STUDIO_EXPIRY_ENABLED:"0"},{STUDIO_EXPIRY_ENABLED:undefined}]) {
     process.env={...env,...change};
     await check(request(),204);
     assert.equal((await POST(request())).status,204);

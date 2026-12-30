@@ -8,5 +8,7 @@ export default function StickyNotes() {
     if (process.env.STUDIO_NOTES_ENABLED === "1") throw Error("Invalid Studio Notes configuration");
     return null;
   }
+  // Keep the static CTA hidden during the temporary ingress check. Still validate the build.
+  if (process.env.STUDIO_NOTES_DIAGNOSTICS === "1") return null;
   return <Board />;
 }

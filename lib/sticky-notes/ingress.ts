@@ -1,17 +1,36 @@
 import "server-only";
 import { isIP } from "node:net";
-import { target } from "./config";
+import { diagnosticsEnabled, target, type TargetFailure } from "./config";
+
+type Failure = TargetFailure | "host_missing" | "path" | "query" | "fetch_site" | "local_host"
+  | "host" | "forward_host_missing" | "forward_host" | "forward_proto_missing" | "forward_proto"
+  | "url_protocol" | "url_origin" | "get_origin" | "peer_missing" | "peer_zone" | "peer_format"
+  | "peer_forward" | "peer_real";
+
+// Temporary server diagnostics. One fixed code per reason per warm instance.
+// No request, environment values, errors or caller-supplied strings in logs.
+const reported = new Set<Failure>();
+function diagnose(reason: Failure) {
+  if (diagnosticsEnabled() && !reported.has(reason)) {
+    reported.add(reason);
+    try { console.warn("[studio-ingress]", reason); } catch { /* Never affect the response. */ }
+  }
+  return null;
+}
 
 export function ingress(request: Request) {
-  const selected = target();
+  const selected = target(process.env, diagnose);
   const h = request.headers;
   const host = h.get("host");
   const url = new URL(request.url);
-  if (!selected || !host || url.pathname !== "/api/notes" ||
-      (request.method !== "GET" && url.search) ||
-      (h.has("sec-fetch-site") && !["none", "same-origin"].includes(h.get("sec-fetch-site")!))) return null;
+  if (!selected) return null;
+  if (!host) return diagnose("host_missing");
+  if (url.pathname !== "/api/notes") return diagnose("path");
+  if (request.method !== "GET" && url.search) return diagnose("query");
+  if (h.has("sec-fetch-site") && !["none", "same-origin"].includes(h.get("sec-fetch-site")!))
+    return diagnose("fetch_site");
   if (selected.kind === "local") {
-    if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return null;
+    if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return diagnose("local_host");
     return { target: selected, origin: "http://" + host, peer: "127.0.0.1" };
   }
 
@@ -21,11 +40,19 @@ export function ingress(request: Request) {
   // Next can reconstruct an internal URL behind the platform proxy.
   // Both external host headers must independently match the approved host.
   const internal = url.protocol === "https:" && url.hostname === "localhost";
-  if (host !== publicHost || h.get("x-forwarded-host") !== publicHost ||
-      h.get("x-forwarded-proto") !== "https" || (!internal && url.origin !== origin) ||
-      (request.method === "GET" && h.has("origin") && h.get("origin") !== origin)) return null;
+  if (host !== publicHost) return diagnose("host");
+  if (h.get("x-forwarded-host") !== publicHost)
+    return diagnose(h.has("x-forwarded-host") ? "forward_host" : "forward_host_missing");
+  if (h.get("x-forwarded-proto") !== "https")
+    return diagnose(h.has("x-forwarded-proto") ? "forward_proto" : "forward_proto_missing");
+  if (!internal && url.origin !== origin)
+    return diagnose(url.protocol === "https:" ? "url_origin" : "url_protocol");
+  if (request.method === "GET" && h.has("origin") && h.get("origin") !== origin)
+    return diagnose("get_origin");
   const peer = h.get("x-vercel-forwarded-for");
-  const valid = peer && !peer.includes("%") && isIP(peer) !== 0 &&
-    peer === h.get("x-forwarded-for") && (!h.has("x-real-ip") || h.get("x-real-ip") === peer);
-  return { target: selected, origin, peer: valid ? peer : null };
+  const failure = !peer ? "peer_missing" : peer.includes("%") ? "peer_zone" :
+    isIP(peer) === 0 ? "peer_format" : peer !== h.get("x-forwarded-for") ? "peer_forward" :
+    h.has("x-real-ip") && h.get("x-real-ip") !== peer ? "peer_real" : null;
+  if (failure) diagnose(failure);
+  return { target: selected, origin, peer: failure ? null : peer };
 }

@@ -1,4 +1,5 @@
 import { parseArea } from "@/components/studio/sticky-notes/viewport";
+import { diagnosticsEnabled } from "@/lib/sticky-notes/config";
 import { ingress } from "@/lib/sticky-notes/ingress";
 import { notesRepository } from "@/lib/sticky-notes/connection";
 import { identify, senderCookie } from "@/lib/sticky-notes/sender";
@@ -35,6 +36,7 @@ export function HEAD(request: Request) {
 export async function GET(request: Request) {
   const ctx = ingress(request);
   if (!ctx) return reply(null, 404);
+  if (diagnosticsEnabled()) return reply(null, new URL(request.url).search ? 404 : 400);
   const area = parseArea(new URL(request.url).searchParams);
   if (!area) return reply(null, 400);
   try {
@@ -45,6 +47,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (diagnosticsEnabled()) return reply(null, 404);
   const ctx = ingress(request);
   if (!ctx) return reply(null, 404);
   if (!ctx.peer || request.headers.get("origin") !== ctx.origin) return reply(null, 403);

@@ -1,5 +1,5 @@
 import "server-only";
-import { target } from "./config";
+import { diagnosticsEnabled, target } from "./config";
 import { openExpiry } from "./direct";
 import { verify } from "./session";
 import type { Transactions } from "./native";
@@ -23,7 +23,7 @@ type Lease = Transactions & { end(): void };
 
 export async function handleExpiry(request: Request, acquire: () => Lease = openExpiry) {
   if (!scheduled(request)) return response(404);
-  if (process.env.STUDIO_EXPIRY_ENABLED !== "1" || process.env.STUDIO_NOTES_ENABLED !== "1")
+  if (diagnosticsEnabled() || process.env.STUDIO_EXPIRY_ENABLED !== "1" || process.env.STUDIO_NOTES_ENABLED !== "1")
     return response(204);
   const selected = target();
   if (selected?.kind !== "production") return response(503);
