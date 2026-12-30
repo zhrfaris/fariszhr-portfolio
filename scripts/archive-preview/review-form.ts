@@ -1,4 +1,3 @@
-import { reportDenial } from "./review-denial";
 // Node route handler only. No password, cookie, request or exception logging.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
@@ -21,10 +20,7 @@ const headers = { ...privateHeaders, "Content-Type":"text/html; charset=utf-8",
 export async function reviewForm(req: Request, pin: ReviewPins, limiter: Pick<CardStore,"allow">) {
   const h = req.headers;
   const url=new URL(req.url);
-  if (!inWindow(h,pin) || url.pathname!=="/archive-review" || url.search) {
-    if (url.pathname==="/archive-review" && req.method==="GET") reportDenial("node",h,!!url.search);
-    return unavailable();
-  }
+  if (!inWindow(h,pin) || url.pathname!=="/archive-review" || url.search) return unavailable();
   if (req.method === "GET") return new Response(form,{ headers });
   if (req.method !== "POST" || h.get("origin") !== "https://" + pin.host ||
       (h.has("sec-fetch-site") && h.get("sec-fetch-site") !== "same-origin") ||

@@ -57,19 +57,24 @@ test("unverifiable or ambiguous ingress never reaches a write", async t => {
   process.env = { ...original, ...preview() };
   cookie=signed();
   t.after(() => { process.env = original; });
-  for (const bad of [{ origin: "https://other.invalid" }, { forwarded:"host=alternate" }, { host: "localhost" }, { "x-forwarded-host": "other.invalid" },
-    { "x-forwarded-proto": "http" }]) assert.equal((await POST(req(bad, "POST"))).status, 404);
+  const forwarded="for=203.0.113.19;host=alternate.invalid;proto=http";
+  const session=req({forwarded,"x-forwarded-host":host});
+  assert.equal(HEAD(session).status,204);
+  assert.deepEqual(ingress(session),{mode:"sandbox",origin,peer:address});
+  assert.equal(ingress(new Request("https://alternate.invalid/api/notes",{headers:session.headers})),null);
+  for (const bad of [{ origin: "https://other.invalid" }, {cookie:""}, {host:"localhost"}, { "x-forwarded-host": "other.invalid" },
+    { "x-forwarded-proto": "http" }]) assert.equal((await POST(req({forwarded,...bad}, "POST"))).status, 404);
   for (const bad of [
     { "x-forwarded-for": "203.0.113.10" },
     { "x-real-ip": "198.51.100.8" },
     ...["", "bad", "fe80::1%zone", "192.0.2.10, 192.0.2.10", "192.0.2.10:443"].map(s =>
       ({ "x-forwarded-for": s, "x-vercel-forwarded-for": s })),
   ]) {
-    assert.equal(HEAD(req(bad)).status, 403);
-    assert.equal((await POST(req(bad, "POST"))).status, 403);
+    assert.equal(HEAD(req({forwarded,...bad})).status, 403);
+    assert.equal((await POST(req({forwarded,...bad}, "POST"))).status, 403);
   }
   for (const key of ["x-vercel-forwarded-for", "x-forwarded-for", "origin"]) {
-    const r = req({}, "POST");
+    const r = req({forwarded}, "POST");
     r.headers.delete(key);
     assert.equal((await POST(r)).status, 403);
   }

@@ -25,10 +25,10 @@ export function ingress(request: Request) {
       (!internal && url.origin !== "https://" + host) ||
       h.get("x-forwarded-proto") !== "https" ||
       (h.has("x-forwarded-host") && h.get("x-forwarded-host") !== host)) return null;
+  // Ignore RFC 7239 Forwarded. Only the matching Vercel peer headers count.
   const peer = h.get("x-vercel-forwarded-for");
   const valid = peer && !peer.includes("%") && isIP(peer) !== 0 &&
-    peer === h.get("x-forwarded-for") && (!h.has("x-real-ip") || h.get("x-real-ip") === peer) &&
-    !h.has("forwarded");
+    peer === h.get("x-forwarded-for") && (!h.has("x-real-ip") || h.get("x-real-ip") === peer);
   // No IP list parsing, client-selected header precedence or loopback fallback.
   return { mode, origin: "https://" + host, peer: valid ? peer : null } as const;
 }

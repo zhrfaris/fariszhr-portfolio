@@ -17,7 +17,7 @@ test("review form is bound to the protected preview and a short window", async t
   const password=env.ARCHIVE_REVIEW_PASSWORD;
   const pin={host,sha:env.ARCHIVE_PREVIEW_SHA,until:time+900};
   process.env={...saved,...env};
-  const base={host,"x-forwarded-proto":"https","x-forwarded-for":"192.0.2.1"};
+  const base={host,forwarded:"for=203.0.113.19;host=conflict.invalid;proto=http","x-forwarded-proto":"https","x-forwarded-for":"192.0.2.1"};
   const url = origin + "/archive-review";
   const pass = "password=" + password;
   const req = (body=pass, fields={}, path=url) => new Request(path, { method:"POST", body,

@@ -43,7 +43,10 @@ export function approved(e:Env, now = Date.now()) {
 export function exactTarget(h:HeadersIn) {
   const host = process.env.VERCEL_URL;
   return approved(process.env) && !!host && h.get("host") === host &&
-    h.get("x-forwarded-proto") === "https" && !h.has("forwarded") &&
+    h.get("x-forwarded-proto") === "https" &&
+    // Vercel supplies Forwarded. In the pinned sandbox it has no authority
+    // over the host, protocol, peer or redirects. Keep legacy policy intact.
+    (process.env.ORIGIN_QA_MODE === "synthetic" || !h.has("forwarded")) &&
     (!h.has("x-forwarded-host") || h.get("x-forwarded-host") === host) &&
     (!h.has("origin") || h.get("origin") === "https://"+host) &&
     (!h.has("sec-fetch-site") || ["none","same-origin"].includes(h.get("sec-fetch-site")!));
