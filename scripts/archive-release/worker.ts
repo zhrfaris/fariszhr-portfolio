@@ -7,7 +7,7 @@ import { production, recipient, type Settings } from "../../lib/archive/release/
 import { transport } from "../../lib/archive/release/transport";
 import { authenticate, path } from "../../lib/archive/release/wake";
 
-type Signed = {nonce:string; at:number};
+type Signed = {nonce:string; at:number; probe?:boolean};
 
 async function cycle(signed:Signed, env:Settings) {
   const db=connect("archive_worker");
@@ -17,6 +17,8 @@ async function cycle(signed:Signed, env:Settings) {
 
 // This is internal to the worker. Only handleWake authenticates external requests.
 export async function processWake(signed:Signed,env:Settings,run:ReturnType<typeof scoped>,request:typeof fetch) {
+  // Prove the scoped worker transaction without cleanup, leasing or delivery.
+  if (signed.probe) return !env.ARCHIVE_DISPATCH && run(tx=>consumeWake(tx,signed));
   if (!await run(tx=>consumeWake(tx,signed))) return false;
   const store=guardedStore(run);
   await store.cleanup();

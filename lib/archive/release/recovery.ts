@@ -23,28 +23,50 @@ export async function recover(headers: Headers, env: Settings, reserve: CardStor
       headers.get("ce-vssexpression") !== expression ||
       !Number.isFinite(scheduled) || scheduled > now + 30_000 || now - scheduled >= interval) return 404;
 
-  // A registered but disabled schedule is a no-op, including Preview Run Once.
-  if (!env.ARCHIVE_RECOVERY || env.ARCHIVE_RECOVERY === "disabled") return 200;
-  if (env.ARCHIVE_RECOVERY !== "enabled" || !production(env) || env.VERCEL_TARGET_ENV !== "production" ||
+  const probe = env.ARCHIVE_RECOVERY_PROBE === "enabled";
+  const off = !env.ARCHIVE_RECOVERY || env.ARCHIVE_RECOVERY === "disabled";
+  if (off && !probe) return 200;
+  if (!production(env) || env.VERCEL_TARGET_ENV !== "production" ||
       env.ARCHIVE_JOURNAL_PREVIEW || env.ARCHIVE_WORKER || env.ARCHIVE_SEND_KEY ||
       env.ARCHIVE_DISPATCH || env.ARCHIVE_WAKE_VERIFY ||
-      env.ARCHIVE_WORKER_VERIFIED !== "yes" || env.ARCHIVE_WORKER_HOST !== "fariszhr-archive-worker.vercel.app" ||
-      headers.get("ce-vssscheduleid") !== env.ARCHIVE_RECOVERY_SCHEDULE_ID ||
-      !availability(env).read) return 404;
+      env.ARCHIVE_WORKER_HOST !== "fariszhr-archive-worker.vercel.app" || !availability(env).read) return 404;
+
+  const id = headers.get("ce-vssscheduleid")!;
+  if (probe) {
+    if (!off || env.ARCHIVE_ACCEPT || env.ARCHIVE_WORKER_VERIFIED || env.ARCHIVE_RECOVERY_VERIFIED ||
+        env.VERCEL_GIT_COMMIT_REF !== "main" || env.VERCEL_GIT_REPO_OWNER !== "zhrfaris" ||
+        env.VERCEL_GIT_REPO_SLUG !== "fariszhr-portfolio") return 404;
+    // Only allow the public schedule identifier shape. Never log arbitrary headers.
+    if (!/^(?:sch_)?[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) {
+      console.warn("[archive-probe] unexpected-id");
+      return 404;
+    }
+    if (!env.ARCHIVE_RECOVERY_SCHEDULE_ID) {
+      console.warn("[archive-probe] schedule", id);
+      return 200;
+    }
+    const until = Date.parse(env.ARCHIVE_RECOVERY_PROBE_UNTIL || "");
+    if (id !== env.ARCHIVE_RECOVERY_SCHEDULE_ID) return 404;
+    if (!Number.isFinite(until) || until <= now || until - now > 3600000) return 200;
+  } else if (env.ARCHIVE_RECOVERY !== "enabled" || env.ARCHIVE_WORKER_VERIFIED !== "yes" ||
+      id !== env.ARCHIVE_RECOVERY_SCHEDULE_ID) return 404;
 
   try {
-    const wake = signer(env);
+    const wake = signer(env, probe);
     const vault = protect(env.ARCHIVE_CARD_KEY || "");
-    // Commit the execution claim before a network call. Ambiguous responses
-    // wait for the next tick. This budget is independent of immediate wakes.
+    // One committed probe attempt across all events, including ambiguous failures.
+    // The one-hour window closes before the rolling 24h claim can expire.
     await reserve(
       { key: vault.tag("recovery-run", execution), limit: 1, seconds: 86400 },
-      { key: vault.tag("recovery-budget", "day"), limit: 76, seconds: 86400 }
+      { key: vault.tag("recovery-budget", "day"), limit: 76, seconds: 86400 },
+      ...(probe ? [{ key: vault.tag("recovery-probe", "day"), limit: 1, seconds: 86400 }] : [])
     );
     await wake(request);
+    if (probe) console.warn("[archive-probe] worker-204");
     return 200;
   } catch (error) {
     if (error instanceof Limited) return 200;
+    if (probe) console.warn("[archive-probe] unconfirmed");
     return 503;
   }
 }

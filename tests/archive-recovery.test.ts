@@ -87,3 +87,70 @@ test("recovery signs one empty POST, never forwards metadata or repeats an ambig
   assert.equal(await invoke("two"),200);
   assert.equal(calls,2);
 });
+
+const schedule = "sch_01ABCDEFGHJKMNPQRSTVWXYZ12";
+const probeEvent = {...event,"ce-vssscheduleid":schedule,"ce-source":"/schedule/default/archive-recovery",
+  "ce-vssnamespace":"default"};
+const probe = {...env, VERCEL_GIT_COMMIT_REF:"main", VERCEL_GIT_REPO_OWNER:"zhrfaris",
+  VERCEL_GIT_REPO_SLUG:"fariszhr-portfolio", ARCHIVE_RECOVERY:undefined, ARCHIVE_WORKER_VERIFIED:undefined,
+  ARCHIVE_RECOVERY_PROBE:"enabled", ARCHIVE_RECOVERY_SCHEDULE_ID:schedule,
+  ARCHIVE_RECOVERY_PROBE_UNTIL:new Date(time+3600000).toISOString()};
+
+test("private probe discovery logs only the schedule ID and cannot open a connection",async t=>{
+  const log=t.mock.method(console,"warn",()=>{});
+  const deny=t.mock.fn(async()=>{throw Error();});
+  const discover={...probe,ARCHIVE_RECOVERY_SCHEDULE_ID:undefined,ARCHIVE_WAKE_SIGN:undefined};
+  for (const id of [schedule,schedule.slice(4)]) {
+    const h=new Headers({...probeEvent,"ce-vssscheduleid":id});
+    assert.equal(await recover(h,discover,deny,deny,time),200);
+    assert.deepEqual(log.mock.calls.at(-1)?.arguments,["[archive-probe] schedule",id]);
+  }
+  const invalid=new Headers({...probeEvent,"ce-vssscheduleid":"do-not-log@example.invalid"});
+  assert.equal(await recover(invalid,discover,deny,deny,time),404);
+  assert.deepEqual(log.mock.calls.at(-1)?.arguments,["[archive-probe] unexpected-id"]);
+  for(const change of [{VERCEL_ENV:"preview"},{VERCEL_GIT_COMMIT_REF:"other"},{ARCHIVE_ACCEPT:"enabled"},
+    {ARCHIVE_DISPATCH:"enabled"},{ARCHIVE_RECOVERY:"enabled"},{ARCHIVE_WORKER_VERIFIED:"yes"},
+    {ARCHIVE_RECOVERY_VERIFIED:"yes"},{ARCHIVE_WORKER_HOST:"wrong.vercel.app"},{ARCHIVE_READ:""},
+    {ARCHIVE_DB_VERIFIED:""},{ARCHIVE_RECOVERY_SCHEDULE_ID:schedule.slice(4)}])
+    assert.equal(await recover(new Headers(probeEvent),{...probe,...change},deny,deny,time),404);
+  for (const until of [undefined,"bad",new Date(time).toISOString(),new Date(time+3600001).toISOString()])
+    assert.equal(await recover(new Headers(probeEvent),{...probe,ARCHIVE_RECOVERY_PROBE_UNTIL:until},deny,deny,time),200);
+  for (const k of Object.keys(probeEvent)) {
+    const h=new Headers(probeEvent);h.delete(k);
+    assert.equal(await recover(h,probe,deny,deny,time),404);
+  }
+  assert.equal(deny.mock.callCount(),0);
+  assert.equal(log.mock.callCount(),3);
+});
+
+test("one committed, separately signed probe even on concurrent events or uncertain status",async t=>{
+  const log=t.mock.method(console,"warn",()=>{});
+  const verifier={ARCHIVE_WORKER_HOST:worker,
+    ARCHIVE_WAKE_VERIFY:keys.publicKey.export({format:"der",type:"spki"}).toString("base64")};
+  for (const status of [204,503]) {
+    let claimed="",attempts=0;
+    const request:typeof fetch=async(url,init)=>{
+      attempts++;
+      assert.equal(url,"https://"+worker+"/api/wake");
+      assert.equal(init?.body,undefined);
+      const h=new Headers(init?.headers);
+      h.set("host",worker);h.set("x-forwarded-proto","https");
+      assert.equal(authenticate(h,verifier)?.probe,true);
+      assert.equal(authenticate(h,{...verifier,ARCHIVE_DISPATCH:"enabled"}),undefined);
+      h.delete("x-archive-probe");
+      assert.equal(authenticate(h,verifier),undefined);
+      return new Response(null,{status});
+    };
+    const tick=(n:number)=>recover(new Headers({...probeEvent,"ce-id":"private-"+n}),probe,
+      async(run,day,lock)=>{
+        assert.equal(run.limit,1);assert.equal(day.limit,76);
+        assert.equal(lock.limit,1);assert.equal(lock.seconds,86400);
+        if (claimed) {assert.equal(claimed,lock.key.toString("hex"));throw new Limited();}
+        claimed=lock.key.toString("hex");
+      },request,time);
+    assert.deepEqual(await Promise.all([tick(1),tick(2),tick(1)]),[status===204?200:503,200,200]);
+    assert.equal(attempts,1);
+  }
+  assert.deepEqual(log.mock.calls.map(c=>c.arguments),[
+    ["[archive-probe] worker-204"],["[archive-probe] unconfirmed"]]);
+});

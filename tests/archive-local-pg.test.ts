@@ -110,6 +110,13 @@ test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and qu
       return keys.length===1 ? new Response(null,{status:503}) : Response.json({id:"simulated"});
     };
     const signed=()=>({nonce:randomUUID(),at:Date.now()});
+    const probe={...signed(),probe:true};
+    const closed={...cycleEnv,ARCHIVE_DISPATCH:undefined};
+    assert.equal(await processWake(probe,cycleEnv,workerRun,stub),false);
+    assert.equal(await processWake(probe,closed,workerRun,stub),true);
+    assert.equal(await processWake(probe,closed,workerRun,stub),false);
+    assert.equal(await api.status(pending.id),"queued");
+    assert.equal(keys.length,0);
     const request=signed();
     assert.equal(await processWake(request,{...cycleEnv,ARCHIVE_DISPATCH:undefined},workerRun,stub),true);
     assert.equal(await processWake(request,cycleEnv,workerRun,stub),false);

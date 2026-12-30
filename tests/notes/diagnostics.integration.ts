@@ -33,7 +33,9 @@ test("ingress diagnostics are opt-in, bounded and contain only fixed failure cod
     } });
   }
   function check(code?: string) {
-    assert.deepEqual(logs.splice(0), code ? [["[studio-ingress]", code]] : []);
+    const expected = code ? [["[studio-ingress]", code]] : [];
+    if (code === "preload") expected.push(["[studio-preload]", "outside_scope"]);
+    assert.deepEqual(logs.splice(0), expected);
   }
   for (const change of [{ VERCEL_ENV: "preview" }, { STUDIO_NOTES_ENABLED: "0" },
     { STUDIO_NOTES_DIAGNOSTICS: undefined }, { STUDIO_NOTES_DIAGNOSTICS: "0" }]) {

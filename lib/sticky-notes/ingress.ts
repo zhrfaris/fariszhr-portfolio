@@ -1,4 +1,5 @@
 import "server-only";
+import { preloadEvidence } from "./preload-probe";
 import { isIP } from "node:net";
 import { diagnosticsEnabled, target, type TargetFailure } from "./config";
 
@@ -13,7 +14,10 @@ const reported = new Set<Failure>();
 function diagnose(reason: Failure) {
   if (diagnosticsEnabled() && !reported.has(reason)) {
     reported.add(reason);
-    try { console.warn("[studio-ingress]", reason); } catch { /* Never affect the response. */ }
+    try {
+      console.warn("[studio-ingress]", reason);
+      if (reason === "preload") console.warn("[studio-preload]", preloadEvidence());
+    } catch { /* Never affect the response. */ }
   }
   return null;
 }
