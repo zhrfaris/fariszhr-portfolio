@@ -1,4 +1,4 @@
-import { credentials } from "./database";
+import { credentials } from "./credentials";
 import { validWebhookKey } from "./feedback";
 import { protect } from "../postcards/privacy";
 import { reader, type Settings } from "./policy";

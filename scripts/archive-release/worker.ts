@@ -11,29 +11,32 @@ type Signed = {nonce:string; at:number};
 
 async function cycle(signed:Signed, env:Settings) {
   const db=connect("archive_worker");
-  try {
-    const run=scoped(db,"archive_worker");
-    if (!await run(tx=>consumeWake(tx,signed))) return false;
-    const store=guardedStore(run);
-    await store.cleanup();
-    await run(async tx=>{
-      await tx`DELETE FROM archive.attempts WHERE at_time <= now()-interval '31 days'`;
-      await tx`DELETE FROM archive.wakes WHERE received < now()-interval '2 minutes'`;
-    });
-    if (env.ARCHIVE_FEEDBACK!=="enabled" || env.ARCHIVE_DISPATCH!=="enabled" ||
-        env.ARCHIVE_READ!=="enabled" || env.ARCHIVE_PUBLIC!=="enabled") return true;
-    const cap=Number(env.ARCHIVE_FREE_LIMIT);
-    if (!Number.isSafeInteger(cap) || cap < 1 || cap > 1240) throw Error();
-    const key=env.ARCHIVE_CARD_KEY || "";
-    const vault=protect(key);
-    const provider=transport(env.ARCHIVE_SEND_KEY || "", env.ARCHIVE_FROM || "",
-      email=>run(tx=>reserve(tx,vault.tag("suppression",email),cap)),fetch);
-    const service=postcards(store,key,provider,recipient,"Someone");
-    // No caller-selected job. One oldest due lease per wake, with one short rate-limit retry.
-    if (!await run(tx=>budgetAvailable(tx,cap))) await delay(1050);
-    if (await run(tx=>budgetAvailable(tx,cap))) await service.dispatch();
-    return true;
-  } finally { await db.end({timeout:1}); }
+  try { return await processWake(signed,env,scoped(db,"archive_worker"),fetch); }
+  finally { db.end(); }
+}
+
+// This is internal to the worker. Only handleWake authenticates external requests.
+export async function processWake(signed:Signed,env:Settings,run:ReturnType<typeof scoped>,request:typeof fetch) {
+  if (!await run(tx=>consumeWake(tx,signed))) return false;
+  const store=guardedStore(run);
+  await store.cleanup();
+  await run(async tx=>{
+    await tx`DELETE FROM archive.attempts WHERE at_time <= now()-interval '31 days'`;
+    await tx`DELETE FROM archive.wakes WHERE received < now()-interval '2 minutes'`;
+  });
+  if (env.ARCHIVE_FEEDBACK!=="enabled" || env.ARCHIVE_DISPATCH!=="enabled" ||
+      env.ARCHIVE_READ!=="enabled" || env.ARCHIVE_PUBLIC!=="enabled") return true;
+  const cap=Number(env.ARCHIVE_FREE_LIMIT);
+  if (!Number.isSafeInteger(cap) || cap < 1 || cap > 1240) throw Error();
+  const key=env.ARCHIVE_CARD_KEY || "";
+  const vault=protect(key);
+  const provider=transport(env.ARCHIVE_SEND_KEY || "", env.ARCHIVE_FROM || "",
+    email=>run(tx=>reserve(tx,vault.tag("suppression",email),cap)),request);
+  const service=postcards(store,key,provider,recipient,"Someone");
+  // No caller-selected job. One oldest due lease per wake, with one short rate-limit retry.
+  if (!await run(tx=>budgetAvailable(tx,cap))) await delay(1050);
+  if (await run(tx=>budgetAvailable(tx,cap))) await service.dispatch();
+  return true;
 }
 
 export async function handleWake(method:string|undefined, url:string|undefined, h:Headers,

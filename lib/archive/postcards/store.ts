@@ -1,4 +1,4 @@
-import type { ISql, Sql, TransactionSql } from "postgres";
+import type { NativeQuery as Query } from "../../sticky-notes/native";
 import { Conflict, Limited } from "./domain";
 
 export type Quota = { key: Buffer; limit: number; seconds: number; cost?: number };
@@ -17,7 +17,7 @@ export interface CardStore {
   cleanup(): Promise<{ cards: number; buckets: number; abandoned: number }>;
 }
 
-async function debit(sql: ISql, quota: Quota) {
+async function debit(sql: Query, quota: Quota) {
   const cost = quota.cost ?? 1;
   if (!Number.isSafeInteger(cost) || cost <= 0 || cost > quota.limit) throw new Limited();
   const rows = await sql`
@@ -31,45 +31,35 @@ async function debit(sql: ISql, quota: Quota) {
   if (!rows.length) throw new Limited();
 }
 
-export function postgresStore(db: Sql | TransactionSql, check?: () => Promise<void>): CardStore {
-  const atomic = <T>(work:(sql:TransactionSql)=>Promise<T>) =>
-    "begin" in db ? db.begin(work) : db.savepoint(work);
+// scoped() owns the transaction. A failed quota or claim aborts the entire lease.
+export function postgresStore(db: Query): CardStore {
   return {
     async allow(quota, ...additional) {
-      await check?.();
-      if (!additional.length) return debit(db, quota);
-      await atomic(async sql => {
-        for (const item of [quota, ...additional]) await debit(sql, item);
-      });
+      for (const item of [quota, ...additional]) await debit(db, item);
     },
     async insert(entry, quotas) {
-      await check?.();
       // The encrypted payload doubles as the outbox row. A quota failure
       // rolls the row and all preceding debits back in the same transaction.
-      return atomic(async sql => {
-        const [created] = await sql<Receipt[]>`
-          INSERT INTO archive.cards (id, request_hash, payload_hash, capability_hash, body, destination)
-          VALUES (${entry.id}, ${entry.request}, ${entry.fingerprint}, ${entry.capability}, ${entry.body}, ${entry.destination})
-          ON CONFLICT (request_hash) DO NOTHING RETURNING id, state`;
-        if (created) {
-          for (const quota of quotas) await debit(sql, quota);
-          return created;
-        }
-        const [previous] = await sql<Receipt[]>`
-          SELECT id, state FROM archive.cards
-          WHERE request_hash = ${entry.request} AND payload_hash = ${entry.fingerprint} AND expires_at > now()`;
-        if (!previous) throw new Conflict();
-        return previous;
-      });
+      const [created] = await db<Receipt[]>`
+        INSERT INTO archive.cards (id, request_hash, payload_hash, capability_hash, body, destination)
+        VALUES (${entry.id}, ${entry.request}, ${entry.fingerprint}, ${entry.capability}, ${entry.body}, ${entry.destination})
+        ON CONFLICT (request_hash) DO NOTHING RETURNING id, state`;
+      if (created) {
+        for (const quota of quotas) await debit(db, quota);
+        return created;
+      }
+      const [previous] = await db<Receipt[]>`
+        SELECT id, state FROM archive.cards
+        WHERE request_hash = ${entry.request} AND payload_hash = ${entry.fingerprint} AND expires_at > now()`;
+      if (!previous) throw new Conflict();
+      return previous;
     },
     async status(id) {
-      await check?.();
       const [row] = await db<Receipt[]>`
         SELECT id, state FROM archive.cards WHERE id = ${id} AND expires_at > now()`;
       return row?.state;
     },
     async claim(id) {
-      await check?.();
       // No external I/O holds a database lock. A crashed worker loses its
       // lease after 60 seconds. Only the current lease can commit a result.
       const [job] = await db<Job[]>`
@@ -79,7 +69,7 @@ export function postgresStore(db: Sql | TransactionSql, check?: () => Promise<vo
             -- Leave a complete lease inside the provider's idempotency window.
             AND created_at > now() - interval '24 hours' + interval '60 seconds'
             AND expires_at > now() + interval '60 seconds'
-            ${id ? db`AND id = ${id}` : db``}
+            AND (${id ?? null}::uuid IS NULL OR id = ${id ?? null}::uuid)
           ORDER BY due_at, id FOR UPDATE SKIP LOCKED LIMIT 1
         )
         UPDATE archive.cards c SET state = 'leased', lease = gen_random_uuid(),
@@ -89,7 +79,6 @@ export function postgresStore(db: Sql | TransactionSql, check?: () => Promise<vo
       return job;
     },
     async finish(job, result) {
-      await check?.();
       const retry = result === "queued";
       const delay = Math.min(3600, 30 * 2 ** (job.attempts - 1));
       const rows = await db`
@@ -101,29 +90,27 @@ export function postgresStore(db: Sql | TransactionSql, check?: () => Promise<vo
       return rows.length === 1;
     },
     async find(hash) {
-      await check?.();
       const [card] = await db<Content[]>`
         SELECT id, body, expires_at AS expires FROM archive.cards
         WHERE capability_hash = ${hash} AND state = 'sent' AND expires_at > now()`;
       return card;
     },
     async cleanup() {
-      await check?.();
       // Repeat in bounded batches. Concurrent workers skip locked rows.
       const cards = await db`
         DELETE FROM archive.cards WHERE id IN (SELECT id FROM archive.cards
-          WHERE expires_at <= now() ORDER BY expires_at FOR UPDATE SKIP LOCKED LIMIT 250)`;
+          WHERE expires_at <= now() ORDER BY expires_at FOR UPDATE SKIP LOCKED LIMIT 250) RETURNING 1`;
       const buckets = await db`
         DELETE FROM archive.limits WHERE bucket IN (SELECT bucket FROM archive.limits
-          WHERE resets <= now() ORDER BY resets FOR UPDATE SKIP LOCKED LIMIT 250)`;
+          WHERE resets <= now() ORDER BY resets FOR UPDATE SKIP LOCKED LIMIT 250) RETURNING 1`;
       const abandoned = await db`
         UPDATE archive.cards SET state = 'failed', destination = NULL, lease = NULL
         WHERE id IN (SELECT id FROM archive.cards WHERE state IN ('queued','leased')
           AND (state <> 'leased' OR due_at <= now())
           AND (created_at <= now() - interval '24 hours' + interval '60 seconds'
             OR (attempts >= 6 AND due_at <= now()))
-          FOR UPDATE SKIP LOCKED LIMIT 250)`;
-      return { cards: cards.count, buckets: buckets.count, abandoned: abandoned.count };
+          FOR UPDATE SKIP LOCKED LIMIT 250) RETURNING 1`;
+      return { cards: cards.length, buckets: buckets.length, abandoned: abandoned.length };
     },
   };
 }

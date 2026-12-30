@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { lstatSync } from "node:fs";
+import { processWake } from "../scripts/archive-release/worker";
+import { nativePool } from "../lib/sticky-notes/native";
 import postgres from "postgres";
 import { consumeWake, budgetAvailable, guardedStore, reserve, scoped } from "../lib/archive/release/database";
 import { postcards } from "../lib/archive/postcards/service";
@@ -14,12 +16,66 @@ test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and qu
   assert.ok(host && host.startsWith("/") && !host.includes(",") && !process.env.VERCEL);
   assert.ok(lstatSync(host+"/.s.PGSQL.57492").isSocket());
   const db=(username:string)=>postgres({host,username,database:"neondb",port:57492,prepare:false,max:5});
+  const pools:ReturnType<typeof nativePool>[]=[];
   const root=db("harness"), a=db("archive_api"), w=db("archive_worker");
   try {
     const [proof]=await root`SELECT inet_server_addr() IS NULL AND current_user='harness'
       AND current_setting('cluster_name')='archive_disposable_test' AS isolated`;
     assert.equal(proof.isolated,true);
-    const apiRun=scoped(a,"archive_api"), workerRun=scoped(w,"archive_worker");
+    assert.match(host,/^\/[a-zA-Z0-9._/-]+$/);
+    const tls=process.env.ARCHIVE_TEST_NATIVE_TLS==="1";
+    const password=randomBytes(24).toString("hex");
+    const params=(role:string)=>"dbname=neondb user="+role+" port=57492 connect_timeout=3 "+
+      (tls ? "host=localhost hostaddr=127.0.0.1 sslmode=verify-full sslrootcert="+host+
+        "/server.crt channel_binding=require require_auth=scram-sha-256 sslcertmode=disable "+
+        "ssl_min_protocol_version=TLSv1.2 gssencmode=disable passfile=/dev/null password="+password :
+        "host="+host+" sslmode=disable");
+    if (tls) {
+      assert.equal((await root`SELECT current_setting('listen_addresses') AS addr`)[0].addr,"127.0.0.1");
+      // Throwaway credentials exist only inside this test process and cluster.
+      for(const role of ["archive_api","archive_worker"])
+        await root.unsafe("ALTER ROLE "+role+" PASSWORD '"+password+"'");
+    }
+    const make=(config:string)=>{
+      const pool=nativePool(config);
+      pools.push(pool);
+      return pool;
+    };
+    const apiPool=make(params("archive_api")), workerPool=make(params("archive_worker"));
+    const apiRun=scoped(apiPool,"archive_api"), workerRun=scoped(workerPool,"archive_worker");
+    await assert.rejects(scoped(apiPool,"archive_worker")(async()=>0),/isolation failed/);
+    if (tls) {
+      const bad=params("archive_api");
+      for(const [idx,cfg] of [bad.replace("host=localhost","host=wrong.invalid"),
+          bad.replace("server.crt","wrong.crt"), bad.replace(password,"bad"),
+          bad.replace("user=archive_api","user=no_scram")].entries()) {
+        await assert.rejects(make(cfg).begin("read only",async()=>true),/transport unavailable/,"negative TLS case "+idx);
+      }
+      await assert.rejects(make("host="+host+" port=57492 dbname=neondb user=archive_api channel_binding=require require_auth=scram-sha-256").begin("read only",async()=>true),/transport unavailable/);
+      const [proof]=await apiRun(tx=>tx`SELECT ssl, version FROM pg_stat_ssl WHERE pid=pg_backend_pid()`);
+      assert.equal(proof.ssl,true);
+      assert.match(String(proof.version),/^TLSv1\.[23]$/);
+    }
+    const time=new Date("2026-01-02T03:04:05.678Z"), bin=Buffer.from([0,92,255,39,0]);
+    const big=BigInt("9223372036854775807"), payload={value:"雪",arr:[false,null,4]};
+    const [typed]=await apiRun(tx=>tx`SELECT ${big}::int8 AS big, ${time}::timestamptz AS stamp,
+      ${time}::timestamp AS wall, ${JSON.stringify(payload)}::jsonb AS payload,
+      ${JSON.stringify(payload)}::json AS js, ${bin}::bytea AS bin,
+      ${Buffer.alloc(0)}::bytea AS empty, ${null}::text AS absent, NULL::bytea AS missing,
+      ${""}::text AS blank, ${true}::boolean AS yes, ${-12}::int4 AS n`);
+    assert.deepEqual(typed,{big,stamp:time,wall:time,payload,js:payload,bin,empty:Buffer.alloc(0),
+      absent:null,missing:null,blank:"",yes:true,n:-12});
+    const [clock]=await apiRun(tx=>tx`SELECT ${"23:59:59.123456"}::time AS local_time,
+      ${"09:30:00+07"}::timetz AS zoned, ${"-9223372036854775808"}::bigint AS min`);
+    assert.deepEqual(clock,{local_time:"23:59:59.123456",zoned:"09:30:00+07",min:BigInt("-9223372036854775808")});
+    await assert.rejects(apiRun(tx=>tx`SELECT ${"no\0nul"}::text`));
+    await assert.rejects(apiRun(tx=>tx`SELECT ${Number.MAX_SAFE_INTEGER+1}::int8`));
+    await assert.rejects(apiRun(tx=>tx`SELECT destination FROM archive.cards`),{code:"42501"});
+    await assert.rejects(workerRun(tx=>tx`SELECT request_hash FROM archive.cards`),{code:"42501"});
+    await root`GRANT CREATE ON DATABASE neondb TO archive_api`;
+    await assert.rejects(apiRun(async()=>true),/isolation failed/);
+    await root`REVOKE CREATE ON DATABASE neondb FROM archive_api`;
+
     const api=guardedStore(apiRun),worker=guardedStore(workerRun);
     const wake={nonce:randomUUID(),at:Date.now()};
     const consumed=await Promise.all(Array.from({length:8},()=>workerRun(tx=>consumeWake(tx,wake))));
@@ -36,6 +92,31 @@ test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and qu
     const draft={number:"011",email:"test@example.invalid",name:"Test",message:"Synthetic"};
     const insert=(id=randomUUID())=>web.submit(draft,id,"synthetic");
     const empty=()=>root`TRUNCATE archive.cards,archive.limits,archive.attempts,archive.suppressed`;
+    await empty();
+    // Use the worker transaction path and HTTP contract, with no external request.
+    const cycleEnv={ARCHIVE_CARD_KEY:secret,ARCHIVE_FREE_LIMIT:"40",
+      ARCHIVE_SEND_KEY:"re_"+"x".repeat(20),ARCHIVE_FROM:"test@postcards.farisazhar.com",
+      ARCHIVE_FEEDBACK:"enabled",ARCHIVE_READ:"enabled",ARCHIVE_DISPATCH:"enabled",ARCHIVE_PUBLIC:"enabled"};
+    const pending=await insert();
+    const keys:string[]=[];
+    const stub:typeof fetch=async(_url,options)=>{
+      keys.push(new Headers(options?.headers).get("Idempotency-Key")!);
+      return keys.length===1 ? new Response(null,{status:503}) : Response.json({id:"simulated"});
+    };
+    const signed=()=>({nonce:randomUUID(),at:Date.now()});
+    const request=signed();
+    assert.equal(await processWake(request,{...cycleEnv,ARCHIVE_DISPATCH:undefined},workerRun,stub),true);
+    assert.equal(await processWake(request,cycleEnv,workerRun,stub),false);
+    assert.equal(keys.length,0);
+    assert.equal(await processWake(signed(),cycleEnv,workerRun,stub),true);
+    assert.equal(await api.status(pending.id),"queued");
+    await root`UPDATE archive.cards SET due_at=now()-interval '1 second'`;
+    await root`UPDATE archive.attempts SET at_time=now()-interval '10 seconds'`;
+    await processWake(signed(),cycleEnv,workerRun,stub);
+    assert.equal(await api.status(pending.id),"sent");
+    assert.deepEqual(keys,["archive/v1/"+pending.id,"archive/v1/"+pending.id]);
+    assert.equal((await root`SELECT count(*)::int AS n FROM archive.attempts`)[0].n,2);
+    assert.equal((await root`SELECT destination IS NULL AS purged FROM archive.cards`)[0].purged,true);
     await empty();
     const id=randomUUID();
     const copies=await Promise.all(Array.from({length:12},()=>insert(id)));
@@ -91,5 +172,5 @@ test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and qu
     for(let i=0;i<2;i++) await apiRun(tx=>tx`INSERT INTO archive.suppressed VALUES(${recipient}) ON CONFLICT DO NOTHING`);
     await assert.rejects(debit(),PermanentlyRejected);
     await empty();
-  } finally { await Promise.all([root.end(),a.end(),w.end()]); }
+  } finally { pools.forEach(p=>p.end()); await Promise.all([root.end(),a.end(),w.end()]); }
 });

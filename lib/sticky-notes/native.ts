@@ -1,19 +1,58 @@
-import "server-only";
+// Shared by server-only Next handlers and the isolated Node worker.
 import { checkLink, nativeRequire } from "./link";
 
-type Parameter = string | number | boolean;
+// Notes also runs on postgres.js locally. Its tagged template accepts the shared
+// scalar subset. Archive uses the full native parameter set on every transport.
+type Scalar = string | number | boolean;
+type Parameter = Scalar | bigint | Buffer | Date | null;
+type Field = { name: string; dataTypeID: number };
+
+function encode(value: Parameter) {
+  if (value === null) return null;
+  if (Buffer.isBuffer(value)) return "\\x" + value.toString("hex");
+  if (value instanceof Date && Number.isFinite(value.getTime())) return value.toISOString();
+  if ((typeof value === "string" && !value.includes("\0")) || typeof value === "boolean" ||
+      typeof value === "bigint" || (typeof value === "number" && Number.isFinite(value) &&
+      (!Number.isInteger(value) || Number.isSafeInteger(value)))) return String(value);
+  throw failed();
+}
+
+// Decode outside the native socket reader. Keep SQL NULL distinct from empty strings.
+// Do not round bigint to a JS number. Callers must stringify JSON parameters explicitly.
+function decode(rows: Record<string, unknown>[], fields: Field[]) {
+  for (const {name, dataTypeID} of fields) {
+    for (const row of rows) {
+      const raw = row[name];
+      if (typeof raw !== "string") continue;
+      if (dataTypeID === 17) {
+        if (!/^\\x(?:[a-f0-9]{2})*$/.test(raw)) throw failed();
+        row[name] = Buffer.from(raw.slice(2), "hex");
+      } else if (dataTypeID === 20) row[name] = BigInt(raw);
+      else if (dataTypeID === 114 || dataTypeID === 3802) row[name] = JSON.parse(raw);
+      else if (dataTypeID === 1184 || dataTypeID === 1114) {
+        const date = new Date(dataTypeID === 1114 ? raw.replace(" ", "T") + "Z" : raw);
+        if (!Number.isFinite(date.getTime())) throw failed();
+        row[name] = date;
+      }
+    }
+  }
+  return rows;
+}
 type Mode = "read only" | "isolation level read committed";
-export type Query = <Rows extends object[] = Record<string, unknown>[]>(
-  strings: TemplateStringsArray, ...args: Parameter[]
+export type Query<P extends Parameter = Scalar> = <Rows extends object[] = Record<string, unknown>[]>(
+  strings: TemplateStringsArray, ...args: P[]
 ) => PromiseLike<Rows>;
 
-export interface Transactions {
-  begin<T>(mode: Mode, body: (tx: Query) => Promise<T>): Promise<T>;
+export interface Transactions<P extends Parameter = Scalar> {
+  begin<T>(mode: Mode, body: (tx: Query<P>) => Promise<T>): Promise<T>;
 }
+
+export type NativeQuery = Query<Parameter>;
+export type NativeTransactions = Transactions<Parameter>;
 
 interface Client {
   connect(params: string, done: (error?: Error) => void): void;
-  query(sql: string, args: string[], done: (error: NodeJS.ErrnoException | null, rows: object[]) => void): void;
+  query(sql: string, args: (string | null)[], done: (error: NodeJS.ErrnoException | null, rows: Record<string, unknown>[], result?: {fields: Field[]}) => void): void;
   on(event: "error", handler: () => void): void;
   getTransactionStatus(): "I" | "T" | "E" | null;
   end(): void;
@@ -54,13 +93,16 @@ class Session {
     this.client.end();
   }
 
-  async run(text: string, values: string[] = []): Promise<object[]> {
+  async run(text: string, values: (string | null)[] = []): Promise<object[]> {
     if (this.lost || this.closed || this.pending) throw failed();
     try {
       return await new Promise<object[]>((resolve, reject) => {
         this.pending = () => reject(failed());
-        this.client.query(text, values, (error, rows) => {
-          if (!error) return resolve(rows);
+        this.client.query(text, values, (error, rows, result) => {
+          if (!error) {
+            try { return resolve(decode(rows, result?.fields ?? [])); }
+            catch { return reject(failed()); }
+          }
           if (!error.code || !/^[A-Z0-9]{5}$/.test(error.code)) this.lost = true;
           reject(Object.assign(failed(), {code: this.lost ? undefined : error.code}));
         });
@@ -124,20 +166,16 @@ export function nativePool(params: string) {
   }
 
   return {
-    async begin<T>(mode: Mode, body: (tx: Query) => Promise<T>): Promise<T> {
+    async begin<T>(mode: Mode, body: (tx: NativeQuery) => Promise<T>): Promise<T> {
       const start = mode === "read only" ? "BEGIN READ ONLY" :
         mode === "isolation level read committed" ? "BEGIN ISOLATION LEVEL READ COMMITTED" : null;
       if (!start) throw failed();
       const session = await acquire();
       const deadline = setTimeout(() => session.close(), 15_000);
       let active = true;
-      const tx: Query = <Rows extends object[]>(parts: TemplateStringsArray, ...args: Parameter[]) => {
+      const tx: NativeQuery = <Rows extends object[]>(parts: TemplateStringsArray, ...args: Parameter[]) => {
         if (!active || parts.length !== args.length + 1 || !parts.raw) throw failed();
-        const values = args.map(value => {
-          if ((typeof value === "string" && !value.includes("\0")) ||
-              typeof value === "boolean" || Number.isFinite(value)) return String(value);
-          throw failed();
-        });
+        const values = args.map(encode);
         const text = parts.reduce((sql, part, i) => sql + "$" + i + part);
         return session.run(text, values) as Promise<Rows>;
       };

@@ -4,6 +4,7 @@ import { redirects, routes } from "./content/routes";
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/notes": ["./vendor/studio-pq/**/*"],
+    "/api/archive/*": ["./vendor/studio-pq/**/*"],
   },
   sassOptions: { silenceDeprecations: ["legacy-js-api"] },
   // Match legacy URLs with or without "/" before normalizing canonical pages.

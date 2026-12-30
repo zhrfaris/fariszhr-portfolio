@@ -2,7 +2,7 @@ import { origin } from "../lib/archive/release/policy";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomUUID } from "node:crypto";
-import type { TransactionSql } from "postgres";
+import type { NativeQuery as Query } from "../lib/sticky-notes/native";
 import { projectionBytes, releaseMedia } from "../lib/archive/release/media";
 import { feedback, validWebhookKey } from "../lib/archive/release/feedback";
 import { post } from "../lib/archive/release/handlers";
@@ -127,7 +127,7 @@ test("suppression, daily exhaustion and invalid monthly cap never debit",async()
       return [{blocked,available}];
     }
     return [];
-  }) as unknown as TransactionSql;
+  }) as unknown as Query;
   const reserveOne=(cap=1240)=>reserve(tx,Buffer.alloc(32),cap);
   await assert.rejects(reserveOne(1241),Limited);
   await assert.rejects(reserveOne(),PermanentlyRejected);
