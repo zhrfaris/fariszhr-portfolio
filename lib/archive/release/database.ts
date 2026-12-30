@@ -31,12 +31,12 @@ export function connect(role:Role) {
     end: pool.end,
     begin<T>(mode:Parameters<Transactions["begin"]>[0], body:(tx:Query)=>Promise<T>) {
       return pool.begin(mode,async tx=>{
+        // Neon terminates client TLS at the proxy. The pinned libpq settings above
+        // verify that connection. pg_stat_ssl describes only the backend hop.
         const [target]=await tx`SELECT current_setting('neon.project_id',true) AS project,
           current_setting('neon.branch_id',true) AS branch,
-          current_setting('neon.endpoint_id',true) AS endpoint,
-          ssl AND version IN ('TLSv1.2','TLSv1.3') AS encrypted
-          FROM pg_catalog.pg_stat_ssl WHERE pid=pg_catalog.pg_backend_pid()`;
-        if (target?.encrypted!==true || createHash("sha256")
+          current_setting('neon.endpoint_id',true) AS endpoint`;
+        if (!target || createHash("sha256")
           .update(JSON.stringify([target.project,target.branch,target.endpoint])).digest("hex")!==
           "5bf93ef1b2a3ae1605ab180522222b399058b39e4e6bfb749c4bce29f0e59ffa") throw Error("Archive target unavailable");
         return body(tx);
