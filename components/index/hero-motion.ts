@@ -94,23 +94,18 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
     art.style.cursor = "pointer";
     art.setAttribute("aria-pressed", String(pin));
     const frame = slot.querySelector<HTMLElement>("[data-frame]")!;
-    if (pointer) {
-      // The entire strip freezes in place. A new hit can reverse an
-      // unfinished close without resetting the previous part positions.
-      const image = frame.querySelector("img")!;
-      if (image.naturalWidth > image.naturalHeight) {
-        const animation = hovers.get(slot) || hoverParts(frame, () => {
-          hovers.delete(slot);
-          if (!selected) playback();
-        });
-        hovers.set(slot, animation);
-        animation.open();
-        player = animation;
-      } else {
-        player = sequence(frame, true, reduce.matches);
-      }
-      return;
+    if (!reduce.matches && frame.querySelector("source")) {
+      const animation = hovers.get(slot) || hoverParts(frame, () => {
+        hovers.delete(slot);
+        if (!selected) playback();
+      });
+      hovers.set(slot, animation);
+      animation.open();
+      player = animation;
+    } else {
+      player = sequence(frame, true, reduce.matches);
     }
+    if (pointer) return;
 
     // Touch and keyboard keep the full-height inspection view so controls
     // can still reveal devices that are mostly offscreen at the loop edges.
@@ -131,7 +126,6 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
       const scale = i === index ? diameter / natural : 1;
       item.style.transform = `translate3d(${dx + gap}px,${dy - gap * .75}px,0) scale(${scale})`;
     });
-    player = sequence(frame, true, reduce.matches);
   }
 
   function hit(p: Point) {

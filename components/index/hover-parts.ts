@@ -11,15 +11,30 @@ const cuts: Record<string, Part[]> = {
   pcb:      [[0, 8, 49, 101],  [51, 189, 230, -82], [283, 39, 165, 100],   [450, 401, 46, -113]],
 };
 
+// The parts travel 5% past their open positions, then return once.
+// Both curves have zero velocity at the turnaround, as well as at rest.
+function explode(t: number) {
+  if (t <= .75) return 1.05 * (1 - (1 - t / .75) ** 2);
+  const u = (t - .75) / .25;
+  return 1 + .05 * (1 - u * u * (3 - 2 * u));
+}
+
 export function hoverParts(host: HTMLElement, onClosed: () => void) {
   const id = host.dataset.frame!;
   const parts = cuts[id];
-  const poster = host.querySelector("img")!;
-  const size = poster.naturalHeight;
+  const image = host.querySelector("img")!;
+  // Touch devices keep the smaller poster until their first tap.
+  const poster = image.naturalWidth > image.naturalHeight ? image : new Image();
+  const pad = 8; // The PCB base travels past the last row at the peak.
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 448;
+  canvas.width = 448;
+  canvas.height = 448 + 2 * pad;
+  // Extend the paint area without changing the scale or the origin.
+  canvas.style.top = `-${100 * pad / 448}%`;
+  canvas.style.height = `${100 * canvas.height / 448}%`;
   canvas.setAttribute("aria-hidden", "true");
   const ctx = canvas.getContext("2d")!;
+  ctx.translate(0, pad);
   let raf = 0;
   let progress = 0;
 
@@ -33,6 +48,7 @@ export function hoverParts(host: HTMLElement, onClosed: () => void) {
   // The isolated PCB case is empty. Keep the frosted view of its board
   // registered to the rising board until it clears the window.
   function windowDetail(value: number) {
+    const size = poster.naturalHeight;
     const dy = -parts[1][3] * value;
     const lift = parts[2][3] * value;
     if (dy + lift >= 162) return;
@@ -51,7 +67,8 @@ export function hoverParts(host: HTMLElement, onClosed: () => void) {
 
   function draw(value: number) {
     progress = value;
-    ctx.clearRect(0, 0, 448, 448);
+    const size = poster.naturalHeight;
+    ctx.clearRect(0, -pad, 448, canvas.height);
     // Keep the electronics behind the housing while the cover lifts.
     const top = parts[0][1] + parts[0][3] * (1 - value);
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -75,26 +92,36 @@ export function hoverParts(host: HTMLElement, onClosed: () => void) {
 
   function dispose() {
     cancelAnimationFrame(raf);
+    if (poster !== image) poster.onload = poster.onerror = null;
     canvas.remove();
     onClosed();
   }
 
   function move(open: boolean) {
     cancelAnimationFrame(raf);
-    if (open && !progress) draw(.025);
+    if (!open && !progress) return dispose();
     const from = progress;
+    if (open && !from) draw(.025);
     const to = Number(open);
-    const duration = Math.max(65, (open ? 340 : 195) * Math.abs(to - from));
+    const duration = Math.max(90, (open ? 440 : 195) * Math.abs(to - from));
     const start = performance.now();
     function tick(now: number) {
       const time = Math.max(0, Math.min(1, (now - start) / duration));
-      const ease = 1 - (1 - time) ** 2;
-      draw(from + (to - from) * ease);
+      // Reversing at the peak must settle directly, without a second bounce.
+      const ease = open && from < 1 ? explode(time) : 1 - (1 - time) ** 2;
+      draw(Math.max(open ? .025 : 0, from + (to - from) * ease));
       if (time < 1) raf = requestAnimationFrame(tick);
       else if (!open) dispose();
     }
     raf = requestAnimationFrame(tick);
   }
 
-  return { open: () => move(true), close: () => move(false), contains, dispose };
+  function open() {
+    if (poster === image || poster.naturalWidth) return move(true);
+    poster.onload = () => move(true);
+    poster.onerror = dispose;
+    poster.src = `/index-assets/hover/${id}.webp`;
+  }
+
+  return { open, close: () => move(false), contains, dispose };
 }
