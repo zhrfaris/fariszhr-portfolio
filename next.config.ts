@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     "/api/studio-expire": ["./vendor/studio-pq/**/*"],
     "/api/notes": ["./vendor/studio-pq/**/*"],
     "/api/archive/*": ["./vendor/studio-pq/**/*"],
+    "/api/archive-recovery": ["./vendor/studio-pq/**/*"],
   },
   sassOptions: { silenceDeprecations: ["legacy-js-api"] },
   // Match legacy URLs with or without "/" before normalizing canonical pages.

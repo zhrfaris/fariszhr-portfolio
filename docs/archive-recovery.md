@@ -1,0 +1,18 @@
+# Archive recovery on Vercel Hobby
+
+The web project owns a private static schedule named `archive-recovery`. Its sole trigger must be `schedule/v1beta`. Keep the schedule and the source path together when combining vercel.json with Studio. Preserve all three existing tracing entries and add Studio's own function trace separately if needed. Never import a probe route, add a public cron path, alias the function, or treat CloudEvent headers as authentication. Local Next.js exposes the handler for tests without the Vercel boundary. Leave recovery disabled outside an attested private deployment.
+
+The UTC cron fires every 20 minutes. Omit jitter on Hobby for its fixed 15-minute window. The nominal count over 31 days is 2,232, plus 1,488 for Studio at 30 minutes. That leaves 1,280 of 5,000 firings before probes, manual runs, retries and other usage. A registered schedule can consume quota even when its handler does nothing. This patch does not register or enable a hosted schedule. Check actual usage before rollout.
+
+## Activation order
+
+1. Keep ARCHIVE_RECOVERY unset or disabled, intake off and dispatch off. Verify the protected build has the exact private trigger, no public HTTP invocation including aliases and generated URLs, and only the expected function. A valid event returns an empty 200 while off, without database access or signing. An ordinary POST without event headers returns 404 locally. A 200 in a direct public request with forged headers would fail the isolation check.
+2. Verify the stable worker host fariszhr-archive-worker.vercel.app and a signed wake without dispatch before marking ARCHIVE_WORKER_VERIFIED. Staging and preview URLs are excluded. Confirm production identity, database rights, mandatory TLS, read gates, pin and signing key. Do not use a deployment protection bypass. The web project signs with Ed25519 and the worker has only the verification key. The scheduler adds no credential, table or database privilege.
+3. Bind ARCHIVE_RECOVERY_SCHEDULE_ID to the actual production schedule ID. Set ARCHIVE_RECOVERY to enabled only after approval. VERCEL_ENV and VERCEL_TARGET_ENV must both be production. Authorize a controlled test with dispatch and intake still off. Verify one signed empty POST with no recipient, job ID or event metadata passed to the worker. Only the existing worker can lease a job or send mail.
+4. Check recovery in a quiet period, replay, outages and queue age before marking ARCHIVE_RECOVERY_VERIFIED or enabling intake. For shutdown disable intake first. Keep recovery available until outstanding work is resolved, then disable the schedule and handler deliberately. No change to the immediate wake budget or email caps.
+
+## Failure behavior
+
+Event source, name, ID, expression and time are validated inside the private trigger boundary. A run older than 20 minutes or over 30 seconds early is rejected. The web role reserves one keyed execution digest and a separate maximum of 76 recovery calls per 24-hour bucket atomically in archive.limits. Repeats and exhausted quota do nothing. No event data goes into the worker request. A failed reservation or unconfirmed wake returns 503. The claim commits before network I/O. Redelivery of a claimed execution cannot cause another wake, so the next scheduled run handles ambiguous outcomes. The existing worker verifies host, HTTPS, body length, timestamp, Ed25519 and nonce. Monitor missed runs and backlog. Jitter can leave 35 minutes between normal ticks even without outages. One job per wake cannot guarantee recovery of all retries during an extended outage.
+
+[Trigger configuration](https://vercel.com/docs/schedules/configuration) and [limits](https://vercel.com/docs/schedules/limits).

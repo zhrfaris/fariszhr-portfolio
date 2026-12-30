@@ -11,7 +11,7 @@ function create() {
   const run=scoped(connect("archive_api"),"archive_api");
   const store=guardedStore(run);
   const {read,submit,ingress}=postcards(store,key,{async send(){throw Error("Worker only");}},recipient);
-  return { read,submit,ingress,status:store.status,
+  return { read,submit,ingress,status:store.status,reserveRecovery:store.allow,
     async wake(id:string) {
       await store.allow({key:vault.tag("wake",id),limit:1,seconds:10},
         {key:vault.tag("wake","total"),limit:120,seconds:86400});
