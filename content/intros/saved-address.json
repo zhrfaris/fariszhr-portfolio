@@ -1,0 +1,63 @@
+{
+  "slug": "one-address-every-service",
+  "directory": "saved-address",
+  "banner": {
+    "file": "banner.png",
+    "alt": "Gojek’s Saved Address components, including the location card, delivery instructions, address labels and contact fields.",
+    "width": 7360,
+    "height": 1800
+  },
+  "logo": {
+    "file": "gojek.svg",
+    "alt": "Gojek"
+  },
+  "category": "Saved Address · Mobile App · Platform Design",
+  "title": [
+    "One Address, Every Service"
+  ],
+  "subtitle": "Designing a shared address experience across Gojek, from the details customers save to the instructions each service needs.",
+  "metadata": [
+    {
+      "label": "Company",
+      "value": "Gojek"
+    },
+    {
+      "label": "Team",
+      "value": "Cartography"
+    },
+    {
+      "label": "Role",
+      "value": "Product Designer"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "before",
+      "heading": "Four products, four address experiences",
+      "label": "Four experiences",
+      "variant": "",
+      "blocks": [
+        {
+          "slot": "before-1",
+          "html": "<p>You save your office as Work for the ride in. At lunch, you ask a driver to leave your order with security. Where would you go to change that instruction tomorrow?</p>",
+          "kind": "story"
+        },
+        {
+          "kind": "figure",
+          "image": {
+            "file": "01.png",
+            "alt": "Transport used a separate form, GoFood offered saving below delivery instructions, GoSend opened a prompt over pickup details, and GoMart used a checkbox for future orders.",
+            "width": 4800,
+            "height": 2498
+          },
+          "variant": "split-comparison"
+        },
+        {
+          "slot": "before-3",
+          "html": "<p>Transport, GoFood, GoSend and GoMart had developed their address flows independently. Each worked for its own team. Customers moving between them had to learn where to save a place, which details they could add and where to edit them later.</p>\n<p>Even the Saved Address page in Profile used the Transport form. It had no matching field for the delivery instructions customers could set in GoFood.</p>",
+          "kind": "story"
+        }
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ export const portfolio: readonly StudyEntry[] = [
     slug: "one-booking-flow-every-delivery",
     directory: "mpmd",
     status: "published",
-    access: { kind: "public", mediaDigest: "26f8e74a5102ee28487833a1601ab248c1566a4eabf79a12303b0668ca998be9" },
+    access: { kind: "restricted", passwordEnv: "STUDIO_CASE_PASSWORD" },
     title: "One Booking Flow, Every Delivery",
     brand: "Gojek",
     teaser: "Building a unified booking foundation across Gojek’s delivery services.",
@@ -31,7 +31,7 @@ export const portfolio: readonly StudyEntry[] = [
     slug: "one-address-every-service",
     directory: "saved-address",
     status: "published",
-    access: { kind: "public", mediaDigest: "cc5c199d125f95d12d6020771c9892e1352d907409f18f3ad4e0fd943f5684c8" },
+    access: { kind: "restricted", passwordEnv: "STUDIO_CASE_PASSWORD" },
     title: "One Address, Every Service",
     brand: "Gojek",
     cover: {

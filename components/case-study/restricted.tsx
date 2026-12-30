@@ -1,15 +1,17 @@
+import "server-only";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import type { StudyEntry } from "@/content/portfolio";
-import { getPackage } from "@/content/case-studies";
-import { canRead } from "@/lib/cases/access";
-import LockedStudy from "@/components/portfolio-detail/locked-gateway";
+import { articleSchema } from "@/lib/cases/manifest";
 import CaseStudyTemplate from "./template";
 
 export default async function RestrictedStudy({ entry }: { entry: StudyEntry }) {
   await connection();
-  if (!(await canRead(entry))) return <LockedStudy entry={entry} />;
-  const data = await getPackage(entry);
-  if (!data) notFound();
-  return <CaseStudyTemplate study={data.study} mediaRoot={"/case-art/" + entry.slug} />;
+  const excerpt = entry.directory === "mpmd" ? (await import("@/content/intros/mpmd.json")).default
+    : entry.directory === "saved-address" ? (await import("@/content/intros/saved-address.json")).default
+    : notFound();
+  const intro = articleSchema.parse(excerpt);
+  if (entry.access.kind !== "restricted" || intro.directory !== entry.directory ||
+      intro.slug !== entry.slug || intro.chapters.length !== 1 || intro.player) notFound();
+  return <CaseStudyTemplate study={intro} mediaRoot={"/case-intro/" + entry.directory} />;
 }

@@ -1,0 +1,69 @@
+{
+  "slug": "one-booking-flow-every-delivery",
+  "directory": "mpmd",
+  "banner": {
+    "file": "banner.webp",
+    "alt": "MPMD component showcase: typography, buttons, map, booking cards and service icons",
+    "width": 3072,
+    "height": 751
+  },
+  "logo": {
+    "file": "gojek.svg",
+    "alt": "Gojek"
+  },
+  "category": "On Demand Service · Mobile App · Complex System",
+  "title": [
+    "One Booking Flow,",
+    "Every Delivery"
+  ],
+  "subtitle": "Building the foundation that lets every Gojek delivery service share one booking flow",
+  "metadata": [
+    {
+      "label": "Company",
+      "value": "Gojek"
+    },
+    {
+      "label": "Year & duration",
+      "value": "2026 · 3 months"
+    },
+    {
+      "label": "Role",
+      "value": "Product Designer, Component Foundations"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "business",
+      "heading": "Business context",
+      "label": "Business context",
+      "variant": "",
+      "blocks": [
+        {
+          "kind": "split",
+          "blocks": [
+            {
+              "slot": "business-1",
+              "html": "<p>Delivery is one of Gojek’s biggest businesses, but cost limits how far it can reach. To win mass-market customers who care more about price than speed, every delivery had to get cheaper.</p>",
+              "kind": "story"
+            },
+            {
+              "kind": "figure",
+              "image": {
+                "file": "figure-01.webp",
+                "alt": "Single-service trips versus a cross-service route",
+                "width": 2304,
+                "height": 1499
+              },
+              "variant": ""
+            },
+            {
+              "slot": "business-2",
+              "html": "<p>The lever was combining orders. Gojek already lets a driver carry several orders in one trip, but only from the same service: food with food, packages with packages. Allowing <strong>cross-service trips</strong>, where food, groceries, and packages share one route, gives the system more orders to combine. Drivers ride empty less and earn more per trip, customers pay lower fees, and the cost of each delivery drops.</p>",
+              "kind": "story"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
