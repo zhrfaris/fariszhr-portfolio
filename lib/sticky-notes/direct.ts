@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { studioHost, target, unsafeTransport } from "./config";
+import { diagnosticsEnabled, studioHost, target, unsafeTransport } from "./config";
 import { nativePool } from "./native";
 
 // No caller-selected DSN, host, role name, TLS settings or auth fallback.
@@ -17,7 +17,9 @@ export function openDirect(role: "studio_notes_runtime" | "studio_notes_moderato
 export function openExpiry() {
   const selected = target();
   const password = process.env.STUDIO_EXPIRY_PASSWORD;
-  if (selected?.kind !== "production" || process.env.STUDIO_EXPIRY_ENABLED !== "1" ||
+  const allowed = diagnosticsEnabled() ? process.env.STUDIO_NOTES_READ_PROOF === "expiry"
+    : process.env.STUDIO_EXPIRY_ENABLED === "1";
+  if (selected?.kind !== "production" || !allowed ||
       !password || !/^[a-zA-Z0-9_-]{16,128}$/.test(password) ||
       password === selected.password || password === process.env.STUDIO_NOTES_SENDER_SECRET)
     throw Error("Invalid expiry configuration");

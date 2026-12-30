@@ -23,6 +23,15 @@ function placed(r: Row): PlacedNote {
 
 export function postgresRepository(sql: Transactions, target: Target) {
   return {
+    // Fixed diagnostic window. No note fields or counts cross the database boundary.
+    async proveWindow() {
+      await sql.begin("read only", async tx => {
+        await verify(tx, target);
+        const [row] = await tx`SELECT current_setting('transaction_read_only') = 'on'
+          AND count(*) >= 0 AS ok FROM sticky_notes.in_window(false, box(point(0,0),point(1440,900)))`;
+        if (row?.ok !== true) throw Error("Unverified read");
+      });
+    },
     async visible(area: Area) {
       return sql.begin("read only", async tx => {
         await verify(tx, target);
@@ -60,5 +69,5 @@ export function postgresRepository(sql: Transactions, target: Target) {
         return { note: { id: result.note_id as string, ...data, desktop: d, mobile: m }, created: true };
       });
     },
-  } satisfies Pick<NoteRepository, "attach"> & {visible(area: Area): Promise<PlacedNote[]>};
+  } satisfies Pick<NoteRepository, "attach"> & {proveWindow(): Promise<void>; visible(area: Area): Promise<PlacedNote[]>};
 }

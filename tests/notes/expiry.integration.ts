@@ -50,6 +50,7 @@ test("closed by default, no error details, verified transaction before every ide
         assert.ok(args.includes("studio_notes_expiry"));
         return [{ok:mode!=="drift"}];
       }
+      if (sql.includes("transaction_read_only")) return [{locked:mode!=="unlocked"}];
       if (sql.includes("pg_try_advisory_xact_lock(176669, 1)")) return [{acquired:mode!=="busy"}];
       if (sql === "SELECT sticky_notes.expire_submissions()") {
         if (mode==="down") throw Error(env.STUDIO_EXPIRY_PASSWORD);
@@ -58,7 +59,7 @@ test("closed by default, no error details, verified transaction before every ide
       return [];
     }) as Query;
     const begin:Transactions["begin"] = async (level,body) => {
-      assert.equal(level,"isolation level read committed");
+      assert.equal(level,process.env.STUDIO_NOTES_READ_PROOF ? "read only" : "isolation level read committed");
       return body(tx);
     };
     return {begin,end(){closes++;}};
@@ -92,6 +93,18 @@ test("closed by default, no error details, verified transaction before every ide
     process.env={...env,STUDIO_EXPIRY_PASSWORD:key};
     assert.equal((await POST(request())).status,503);
   }
+  const proof={...env,STUDIO_NOTES_DIAGNOSTICS:"1",STUDIO_EXPIRY_ENABLED:"0",STUDIO_NOTES_READ_PROOF:"expiry"};
+  process.env={...proof,STUDIO_NOTES_READ_PROOF:"runtime"};
+  await check(request(),204);
+  process.env={...proof,STUDIO_EXPIRY_ENABLED:"1"};
+  await check(request(),503);
+  process.env=proof;
+  await check(request({}),404);
+  assert.equal(opens,0);
+  await check(request(),202);
+  for (mode of ["drift","unlocked"]) await check(request(),503);
+  assert.equal(opens,3);
+  assert.equal(sweeps,0);
   process.env={...env};
   for (mode of ["busy","down","drift"]) await check(request(),503);
   assert.equal(sweeps,0);

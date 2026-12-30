@@ -43,6 +43,11 @@ export function target(env: Env = process.env, report?: (reason: TargetFailure) 
     return null;
   }
   if (env.STUDIO_NOTES_ENABLED !== "1") return reject("disabled");
+  // A stale or malformed proof setting must never enable public writes or cleanup.
+  const proof = env.STUDIO_NOTES_READ_PROOF;
+  if (proof !== undefined && (env.VERCEL_ENV !== "production" || env.STUDIO_NOTES_DIAGNOSTICS !== "1" ||
+      (proof !== "runtime" && proof !== "expiry") || (env.STUDIO_EXPIRY_ENABLED ?? "0") !== "0"))
+    return reject("disabled");
   if (!/^[a-f0-9]{64}$/.test(env.STUDIO_NOTES_SENDER_SECRET ?? "")) return reject("sender");
   const socket = env.STUDIO_NOTES_SOCKET;
   if (!env.VERCEL && !env.VERCEL_ENV && !env.VERCEL_TARGET_ENV && !env.VERCEL_URL &&

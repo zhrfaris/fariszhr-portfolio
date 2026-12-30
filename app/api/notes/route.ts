@@ -36,7 +36,18 @@ export function HEAD(request: Request) {
 export async function GET(request: Request) {
   const ctx = ingress(request);
   if (!ctx) return reply(null, 404);
-  if (diagnosticsEnabled()) return reply(null, new URL(request.url).search ? 404 : 400);
+  if (diagnosticsEnabled()) {
+    const query = new URL(request.url).search;
+    if (!query) return reply(null, 400);
+    if (process.env.STUDIO_NOTES_READ_PROOF !== "runtime" || !ctx.peer ||
+        query !== "?layout=desktop&left=0&top=0&right=1440&bottom=900") return reply(null, 404);
+    try {
+      await notesRepository(ctx.target).proveWindow();
+      return reply({ read: true });
+    } catch {
+      return reply(null, 503);
+    }
+  }
   const area = parseArea(new URL(request.url).searchParams);
   if (!area) return reply(null, 400);
   try {

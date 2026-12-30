@@ -49,7 +49,7 @@ test("Studio database contract, permissions, admission, replay and moderation", 
   try {
     run("initdb", "-D", dir, "-U", "local_admin", "--no-locale", "-E", "UTF8", "--auth-local=trust", "--auth-host=reject");
     cert("server"); cert("wrong");
-    writeFileSync(dir + "/pg_hba.conf", "local all all trust\nhostssl studio_notes studio_notes_runtime,studio_notes_moderator 127.0.0.1/32 scram-sha-256\nhost all all all reject\n");
+    writeFileSync(dir + "/pg_hba.conf", "local all all trust\nhostssl studio_notes studio_notes_runtime,studio_notes_moderator,studio_notes_expiry 127.0.0.1/32 scram-sha-256\nhost all all all reject\n");
     run("pg_ctl", "-D", dir, "-l", socket + "/log", "-o",
       `-k ${socket} -p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_permissions=0700 -c ssl=on -c ssl_cert_file=${socket}/server.crt -c ssl_key_file=${socket}/server.key -c neon.branch_id=${target.branch} -c neon.endpoint_id=${target.endpoint}`, "start");
     started = true;
@@ -125,6 +125,31 @@ test("Studio database contract, permissions, admission, replay and moderation", 
     await db`REVOKE GRANT OPTION FOR EXECUTE ON FUNCTION sticky_notes.lock_hall() FROM studio_notes_runtime`;
     console.log("PASS missing execution, grant option, MAINTAIN and owner LOGIN drift rejected");
 
+    const runtimeProof = () => postgresRepository(first,target).proveWindow();
+    await runtimeProof();
+    const expiryPassword = randomBytes(24).toString("hex");
+    await db.unsafe("CREATE ROLE studio_notes_expiry NOINHERIT LOGIN PASSWORD '" + expiryPassword + "'");
+    await db`GRANT CONNECT ON DATABASE studio_notes TO studio_notes_expiry`;
+    await db`GRANT USAGE ON SCHEMA sticky_notes TO studio_notes_expiry`;
+    const expiry = nativePool(params.replace("user=studio_notes_runtime","user=studio_notes_expiry")
+      .replace(password,expiryPassword));
+    try {
+      const validate = () => expiry.begin(read, async tx => {
+        await verify(tx,target,"studio_notes_expiry");
+        const [row] = await tx`SELECT current_setting('transaction_read_only') = 'on' AS locked`;
+        assert.equal(row.locked,true);
+      });
+      await assert.rejects(validate(),/Unverified/);
+      await db`GRANT EXECUTE ON FUNCTION sticky_notes.expire_submissions() TO studio_notes_expiry`;
+      await validate();
+      await assert.rejects(expiry.begin(read,tx => verify(tx,target)), /Unverified/);
+      await assert.rejects(expiry.begin(read,async tx => await tx`SELECT * FROM sticky_notes.notes`), denied);
+      await db`GRANT EXECUTE ON FUNCTION sticky_notes.lock_hall() TO studio_notes_expiry`;
+      await assert.rejects(validate(),/Unverified/);
+      await db`REVOKE EXECUTE ON FUNCTION sticky_notes.lock_hall() FROM studio_notes_expiry`;
+      await validate();
+    } finally { expiry.end(); }
+
     const operator = nativePool(params.replace("user=studio_notes_runtime","user=studio_notes_moderator")
       .replace(password,operatorPassword));
     try {
@@ -179,6 +204,7 @@ test("Studio database contract, permissions, admission, replay and moderation", 
     assert.deepEqual(await db`SELECT * FROM sticky_notes.allocator`, before);
     assert.deepEqual(await db`SELECT count(*) FROM sticky_notes.recent_submissions`, markers);
     assert.equal((await b.attach(key, {message:"Atomic write"}, testSender())).created, true);
+    await runtimeProof(); // Nonempty Hall still returns no content.
     await moderator`SELECT sticky_notes.expire_submissions()`;
     console.log("PASS limits, concurrent replay, moderation, SQLSTATE 23514 rollback, retry");
 

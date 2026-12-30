@@ -11,7 +11,8 @@ test("ingress diagnostics are opt-in, bounded and contain only fixed failure cod
   const connection = require.cache[require.resolve("@/lib/sticky-notes/connection")]!;
   const original = connection.exports;
   t.after(() => { connection.exports = original; });
-  const repo = { visible: t.mock.fn(() => []), attach: t.mock.fn(() => ({ created: true, note: {} })) };
+  const proveWindow = t.mock.fn(() => ({message:"canary"}));
+  const repo = { proveWindow, visible: t.mock.fn(() => []), attach: t.mock.fn(() => ({ created: true, note: {} })) };
   const notesRepository = t.mock.fn(() => repo);
   connection.exports = { notesRepository };
   const { GET, HEAD, POST } = await import("../../app/api/notes/route");
@@ -93,6 +94,31 @@ test("ingress diagnostics are opt-in, bounded and contain only fixed failure cod
     }
     assert.equal(post.bodyUsed, false);
     assert.equal(notesRepository.mock.callCount(), 0);
+    const proof = { ...env, STUDIO_NOTES_READ_PROOF:"runtime", STUDIO_EXPIRY_ENABLED:"0" };
+    for (const change of [{STUDIO_NOTES_DIAGNOSTICS:"0"}, {STUDIO_EXPIRY_ENABLED:"1"},
+      {STUDIO_NOTES_READ_PROOF:"expiry"}, {STUDIO_NOTES_READ_PROOF:"other"}, {VERCEL_ENV:"preview"}]) {
+      process.env = { ...proof, ...change };
+      assert.equal((await GET(request("GET", area))).status, 404);
+      assert.equal((await POST(submission())).status, 404);
+    }
+    process.env = proof;
+    assert.equal((await GET(request())).status, 400);
+    assert.equal((await GET(request("GET", area + "0"))).status, 404);
+    assert.equal((await POST(post)).status, 404);
+    assert.equal(post.bodyUsed, false);
+    assert.equal(notesRepository.mock.callCount(), 0);
+    const success = await GET(request("GET", area));
+    assert.equal(success.status, 200);
+    assert.equal(success.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await success.json(), {read:true});
+    proveWindow.mock.mockImplementationOnce(() => { throw Error("canary"); });
+    const failed = await GET(request("GET", area));
+    assert.equal(failed.status, 503);
+    assert.equal(await failed.text(), "null");
+    assert.equal(proveWindow.mock.callCount(), 2);
+    assert.equal(repo.visible.mock.callCount(), 0);
+    assert.equal(repo.attach.mock.callCount(), 0);
+    logs.splice(0).forEach(line => assert.deepEqual(line, ["[studio-ingress]", "disabled"]));
     for (const flag of [undefined, "0", "true", "01"]) {
       process.env = { ...env, STUDIO_NOTES_DIAGNOSTICS: flag };
       assert.equal((await GET(request("GET", area))).status, 200);
