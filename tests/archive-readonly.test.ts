@@ -60,6 +60,7 @@ test("raw and image readers verify bytes, redirects, length and hash before retu
   const headers={"content-length":"2"};
   assert.deepEqual(await fetchObject(file,"demo",secret,async(url,options)=>{
     assert.ok(String(url).endsWith("/v1/"+file.source));
+    assert.ok(/\/authenticated\/s--[A-Za-z0-9_-]{8}--\/v1\//.test(String(url)));
     assert.equal(options?.redirect,"error");
     assert.equal(options?.credentials,"omit");
     assert.equal(options?.cache,"no-store");
@@ -75,7 +76,7 @@ test("staging reports only controlled categories and refuses a wrong target befo
   let requests=0;
   const deny=async()=>{requests++;throw Error("not reached");};
   const credential=randomBytes(32).toString("hex");
-  const ready={...env,CLOUDINARY_API_SECRET:credential,NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:"demo"};
+  const ready={...env,CLOUDINARY_API_SECRET:credential,NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:"dvafoy3bz"};
   const cases:[Record<string,string|undefined>,string][]=[
     [{VERCEL_PROJECT_ID:undefined},"target.VERCEL_PROJECT_ID"],
     [{VERCEL_TARGET_ENV:undefined},"target.VERCEL_TARGET_ENV"],
@@ -87,6 +88,7 @@ test("staging reports only controlled categories and refuses a wrong target befo
     [{NOTES_STORAGE_MODE:"neon"},"target.services.enabled"],
     [{ARCHIVE_REVIEW_END_MS:String(now-1)},"target.window.expired"],
     [{CLOUDINARY_API_SECRET:""},"CLOUDINARY_API_SECRET"],
+    [{NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:"demo"},"provider.cloud-mismatch"],
     [{NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:undefined},"NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME"],
     [{},"ARCHIVE_PHOTOS_GZIP_B64.missing"],
     [{ARCHIVE_PHOTOS_GZIP_B64:"bad!"},"ARCHIVE_PHOTOS_GZIP_B64.base64"],
@@ -120,6 +122,10 @@ test("chunked data must match exact pinned bytes and hash, failures never echo r
   }
   for(const status of [301,401,403,404,429,500])
     await denied("http."+status,async()=>new Response(secret,{status,headers:{"x-cld-error":secret}}));
+  for(const [hint,tag] of [["Invalid Signature","signature"],["Asset ACL denied","acl"],
+    ["Restricted media","restricted"],["Authentication failed","auth"]]){
+    await denied("http.401."+tag,async()=>new Response(secret,{status:401,headers:{"x-cld-error":hint+" "+secret}}));
+  }
   for(const length of ["1","3","2, 2","02",""])
     await denied("content-length",async()=>new Response("{}",{headers:{"content-length":length}}));
   await denied("body",async()=>new Response(null));

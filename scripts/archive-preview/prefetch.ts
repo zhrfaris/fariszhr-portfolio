@@ -74,8 +74,42 @@ function parseInventory(photos:Buffer,other:Buffer) {
   return {photos,index,files};
 }
 
+// Never copy provider text, credentials, asset identifiers or URLs into errors.
+function providerStatus(response:Response) {
+  const status=response.status;
+  return Number.isInteger(status) && status>=100 && status<=599 ? String(status) : "invalid";
+}
+
+function denialHint(response:Response) {
+  if(response.status!==401 && response.status!==403) return "";
+  const hint=response.headers.get("x-cld-error")?.slice(0,256) ?? "";
+  if(/invalid signature|signature (?:is )?(?:invalid|mismatch)|missing signature/i.test(hint)) return ".signature";
+  if(/\bacl\b|access control|access denied|not allowed/i.test(hint)) return ".acl";
+  if(/restricted|disabled|blocked/i.test(hint)) return ".restricted";
+  if(/authentication|authorization|not authorized|invalid api key/i.test(hint)) return ".auth";
+  return "";
+}
+
+// Diagnostic only after the pinned photo is rejected. One metadata GET, no
+// enumeration, response parsing, redirects, retries or alternate credentials.
+async function metadataStatus(photo:ObjectSpec,cloud:string,key:string|undefined,secret:string,request:typeof fetch) {
+  if(!key || !/^[0-9]{1,32}$/.test(key)) return "key-unavailable";
+  const id=encodeURIComponent(photo.source.slice(0,-4));
+  const url="https://api.cloudinary.com/v1_1/"+cloud+"/resources/image/authenticated/"+id;
+  const signal=AbortSignal.timeout(6000);
+  try {
+    const response=await request(url,{method:"GET",redirect:"error",cache:"no-store",credentials:"omit",signal,
+      headers:{Authorization:"Basic "+Buffer.from(key+":"+secret).toString("base64")}});
+    await response.body?.cancel().catch(()=>{});
+    return providerStatus(response);
+  } catch {
+    return signal.aborted ? "timeout" : "request";
+  }
+}
+
 export async function fetchObject(file:ObjectSpec,cloud:string,secret:string,request:typeof fetch) {
-  const signature=createHash("sha256").update(file.source+secret).digest("base64url").slice(0,32);
+  // Standard authenticated delivery URL, matching Cloudinary SDK SHA-256 short mode.
+  const signature=createHash("sha256").update(file.source+secret).digest("base64url").slice(0,8);
   const src="https://res.cloudinary.com/"+cloud+"/"+file.resource+"/authenticated/s--"+signature+
     "--/v"+file.version+"/"+file.source;
   const signal=AbortSignal.timeout(12000);
@@ -90,8 +124,7 @@ export async function fetchObject(file:ObjectSpec,cloud:string,secret:string,req
   const length=response.headers.get("content-length");
   // A streamed response may omit the header. The manifest still sets both
   // the hard allocation cap and the exact final length and SHA-256.
-  const issue=response.status!==200 ? "provider.http."+
-    (Number.isInteger(response.status) && response.status>=100 && response.status<=599 ? response.status : "invalid")
+  const issue=response.status!==200 ? "provider.http."+providerStatus(response)+denialHint(response)
     : !response.body ? "provider.body"
     : length!==null && length!==String(file.bytes) ? "provider.content-length"
     : file.resource==="image" && mime!==(file.format==="png"?"image/png":"image/jpeg") ? "provider.mime"
@@ -125,7 +158,8 @@ export async function fetchObject(file:ObjectSpec,cloud:string,secret:string,req
 export async function stage(env:NodeJS.ProcessEnv,request:typeof fetch) {
   checkTarget(env);
   const cloud=env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,secret=env.CLOUDINARY_API_SECRET;
-  if(!cloud || !/^[\w-]{1,63}$/.test(cloud)) throw failure("NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME");
+  if(!cloud) throw failure("NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME");
+  if(cloud!=="dvafoy3bz") throw failure("provider.cloud-mismatch");
   if(!secret || secret.length<16) throw failure("CLOUDINARY_API_SECRET");
   const {photos,index,files}=inventory(env);
   const license=await readFile("public/studio-assets/notes/Inter-LICENSE.txt")
@@ -136,11 +170,30 @@ export async function stage(env:NodeJS.ProcessEnv,request:typeof fetch) {
   await mkdir(root,{mode:0o700}).catch(()=>{throw failure("storage.mkdir");});
   const save=(name:string,data:Uint8Array|string)=>writeFile(join(root,name),data,{flag:"wx",mode:0o600})
     .catch(()=>{throw failure("storage.write");});
-  let next=0, reserved=0;
+  // Reuse the previously denied fourth manifest entry. Never download it twice.
+  const probe=files[3];
+  if(probe.resource!=="image" || probe.format!=="jpg" || !probe.source.endsWith(".jpg"))
+    throw failure("probe.inventory");
+  checkTarget(env);
+  try {
+    const bytes=await fetchObject(probe,cloud,secret,request);
+    checkTarget(env);
+    await save(probe.name,bytes);
+  } catch (err) {
+    const reason=diagnostic(err);
+    if(/^provider[.]http[.](401|403)([.]|$)/.test(reason)) {
+      checkTarget(env);
+      const status=await metadataStatus(probe,cloud,env.CLOUDINARY_API_KEY,secret,request);
+      throw failure("probe."+reason+".metadata."+status);
+    }
+    throw failure("probe."+reason);
+  }
+  let next=0, reserved=probe.bytes;
   let firstFailure:Error|undefined;
   async function worker(){
     while(!firstFailure && next<files.length){
       const item=files[next++];
+      if(item===probe) continue;
       const ordinal=next;
       reserved+=item.bytes;
       try {
