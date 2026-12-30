@@ -1,15 +1,7 @@
+import { hoverParts } from "./hover-parts";
 import { sequence } from "./sequence";
 
 type Point = { x: number; y: number };
-
-// Keep the pointer inside the path of a device as it slides under the cursor.
-function inCorridor(p: Point, from: Point, to: Point, width: number) {
-  const dx = to.x - from.x, dy = to.y - from.y;
-  const u = ((p.x - from.x) * dx + (p.y - from.y) * dy) / (dx * dx + dy * dy || 1);
-  const t = Math.max(0, Math.min(1, u));
-  return Math.abs(p.x - from.x - t * dx) < width * .31 &&
-    Math.abs(p.y - from.y - t * dy) < width * (.29 + .2 * t);
-}
 
 export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: AbortSignal, count: number, period: number) {
   const art = page.querySelector<HTMLButtonElement>("[data-hero]")!;
@@ -18,14 +10,23 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
   const options = { signal };
   const masks = new Map<string, Uint8ClampedArray>();
   const animations: Animation[] = [];
+  const hovers = new Map<HTMLElement, ReturnType<typeof hoverParts>>();
   let visible = true;
   let selected: HTMLElement | undefined;
-  let player: ReturnType<typeof sequence> | undefined;
+  let player: Pick<ReturnType<typeof sequence>, "close" | "dispose"> | undefined;
   let pinned = false;
-  let start: Point, target: Point, diameter = 0;
+  let mouseDown = false;
+  let contactCheck = 0;
+
+  // A failed hover sheet should still show the regular assembled image.
+  for (const image of track.querySelectorAll<HTMLImageElement>("picture img")) {
+    const fallback = () => image.parentElement?.querySelector("source")?.remove();
+    image.addEventListener("error", fallback, options);
+    if (image.complete && !image.naturalWidth) fallback();
+  }
 
   function playback() {
-    const play = !selected && !document.hidden && visible;
+    const play = !selected && !hovers.size && !document.hidden && visible;
     for (const a of animations) {
       if (play) a.play();
       else a.pause();
@@ -57,9 +58,14 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
   }
 
   function release(immediate = false) {
-    if (immediate) player?.dispose();
+    cancelAnimationFrame(contactCheck);
+    if (immediate) {
+      player?.dispose();
+      hovers.forEach((animation) => animation.dispose());
+    }
     if (!selected) return;
     if (!immediate) player?.close();
+    player = undefined;
     track.removeAttribute("data-focused");
     selected.removeAttribute("data-selected");
     for (const slot of slots) slot.style.removeProperty("transform");
@@ -70,29 +76,50 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
     playback();
   }
 
-  function choose(slot: HTMLElement, pin: boolean) {
+  function choose(slot: HTMLElement, pin: boolean, pointer = false) {
+    cancelAnimationFrame(contactCheck);
     if (slot === selected) {
       pinned = pin;
       art.setAttribute("aria-pressed", String(pin));
       return;
     }
-    player?.dispose();
-    const rect = art.getBoundingClientRect();
-    const band = art.parentElement!.getBoundingClientRect();
-    const view = slot.getBoundingClientRect();
-    const frame = slot.querySelector<HTMLElement>("[data-frame]")!;
-    const natural = rect.width * (slot.dataset.device === "camera" ? .444 : .464);
-    diameter = Math.min(band.height * .95, natural * 1.07);
-    start = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
-    target = { x: rect.x + rect.width / 2, y: band.y + band.height / 2 };
+    if (pointer && selected && hovers.has(selected)) player?.close();
+    else player?.dispose();
+    if (!pointer) hovers.forEach((animation) => animation.dispose());
     selected?.removeAttribute("data-selected");
     selected = slot;
     pinned = pin;
     playback();
-    track.dataset.focused = "";
     slot.dataset.selected = "";
     art.style.cursor = "pointer";
     art.setAttribute("aria-pressed", String(pin));
+    const frame = slot.querySelector<HTMLElement>("[data-frame]")!;
+    if (pointer) {
+      // The entire strip freezes in place. A new hit can reverse an
+      // unfinished close without resetting the previous part positions.
+      const image = frame.querySelector("img")!;
+      if (image.naturalWidth > image.naturalHeight) {
+        const animation = hovers.get(slot) || hoverParts(frame, () => {
+          hovers.delete(slot);
+          if (!selected) playback();
+        });
+        hovers.set(slot, animation);
+        animation.open();
+        player = animation;
+      } else {
+        player = sequence(frame, true, reduce.matches);
+      }
+      return;
+    }
+
+    // Touch and keyboard keep the full-height inspection view so controls
+    // can still reveal devices that are mostly offscreen at the loop edges.
+    track.dataset.focused = "";
+    const rect = art.getBoundingClientRect();
+    const band = art.parentElement!.getBoundingClientRect();
+    const natural = rect.width * (slot.dataset.device === "camera" ? .444 : .464);
+    const diameter = Math.min(band.height * .95, natural * 1.07);
+    const target = { x: rect.x + rect.width / 2, y: band.y + band.height / 2 };
     // Read untransformed slot positions in the track's coordinate system.
     // This keeps keyboard changes and reversals registered during a transition.
     const belt = track.getBoundingClientRect();
@@ -113,20 +140,22 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
       const r = image.getBoundingClientRect();
       const x = Math.floor(96 * (p.x - r.x) / r.width);
       const y = Math.floor(96 * (p.y - r.y) / r.height);
-      if (x < 0 || y < 0 || x >= 96 || y >= 96 || !image.naturalWidth || Number(getComputedStyle(slot).opacity) <= .2) return false;
+      if (x < 0 || y < 0 || x >= 96 || y >= 96 || !image.complete || !image.naturalWidth || Number(getComputedStyle(slot).opacity) <= .2) return false;
       // Only the visible silhouette can take a hit. Ignore transparent
       // margins in front of a neighbouring device.
-      let pixels = masks.get(image.src);
+      let pixels = masks.get(image.currentSrc);
       if (!pixels) {
         const mask = document.createElement("canvas");
         mask.width = mask.height = 96;
         const context = mask.getContext("2d");
         if (!context) return false;
-        context.drawImage(image, 0, 0, 96, 96);
+        context.drawImage(image, 0, 0, image.naturalHeight, image.naturalHeight, 0, 0, 96, 96);
         pixels = context.getImageData(0, 0, 96, 96).data;
-        masks.set(image.src, pixels);
+        masks.set(image.currentSrc, pixels);
       }
-      return pixels[4 * (96 * y + x) + 3] > 85;
+      if (pixels[4 * (96 * y + x) + 3] > 85) return true;
+      // Keep the active stack open across the small gaps between its parts.
+      return slot === selected && hovers.get(slot)?.contains(x / 96, y / 96);
     });
   }
 
@@ -140,20 +169,31 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
     return candidates.reduce((a, b) => distance(a) < distance(b) ? a : b);
   }
 
+  function follow(point: Point) {
+    const slot = hit(point);
+    if (slot) {
+      if (slot !== selected) choose(slot, false, true);
+      return;
+    }
+    if (selected) release();
+    // The loop can also bring an object under a stationary mouse.
+    if (visible && animations.length) contactCheck = requestAnimationFrame(() => follow(point));
+  }
+
   art.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse" || pinned || reduce.matches) return;
-    if (selected) {
-      if (!inCorridor(event, start, target, diameter)) release();
-    } else {
-      const slot = hit(event);
-      if (slot) choose(slot, false);
-    }
+    cancelAnimationFrame(contactCheck);
+    follow({ x: event.clientX, y: event.clientY });
   }, options);
   art.addEventListener("pointerleave", () => { if (!pinned) release(); }, options);
+  // WebKit can report a touch-generated click as a mouse click.
+  art.addEventListener("pointerdown", (event) => {
+    mouseDown = event.pointerType === "mouse";
+  }, options);
   art.addEventListener("click", (event) => {
     if (pinned) return release();
     const slot = selected || (event.detail ? hit(event) : closest(slots));
-    if (slot) choose(slot, true);
+    if (slot) choose(slot, true, !!event.detail && mouseDown && !reduce.matches);
   }, options);
   art.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
