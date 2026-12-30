@@ -1,4 +1,5 @@
 import "server-only";
+import { transportEvidence } from "./transport-probe";
 import { preloadEvidence } from "./preload-probe";
 import { isIP } from "node:net";
 import { diagnosticsEnabled, target, type TargetFailure } from "./config";
@@ -11,7 +12,13 @@ type Failure = TargetFailure | "host_missing" | "path" | "query" | "fetch_site" 
 // Temporary server diagnostics. One fixed code per reason per warm instance.
 // No request, environment values, errors or caller-supplied strings in logs.
 const reported = new Set<Failure>();
+let snapshots = 0;
 function diagnose(reason: Failure) {
+  if (diagnosticsEnabled() && snapshots < 2 &&
+      ["vercel", "target_env", "git_ref", "git_owner", "git_repo", "tls", "pg", "openssl", "cert", "preload"].includes(reason)) {
+    snapshots++;
+    try { console.warn("[studio-transport]", transportEvidence()); } catch { /* Never affect the response. */ }
+  }
   if (diagnosticsEnabled() && !reported.has(reason)) {
     reported.add(reason);
     try {
