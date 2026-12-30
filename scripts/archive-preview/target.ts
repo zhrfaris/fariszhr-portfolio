@@ -3,21 +3,36 @@
 type Env = Readonly<Record<string,string|undefined>>;
 type HeadersIn = Pick<Headers,"get"|"has">;
 
-export function approved(e:Env, now = Date.now()) {
+// Fixed labels only. The HTTP guard continues to return just a boolean.
+export function targetFailure(e:Env, now = Date.now()) {
   const start = Number(e.ARCHIVE_REVIEW_START_MS);
   const end = Number(e.ARCHIVE_REVIEW_END_MS);
-  return Number.isSafeInteger(start) && Number.isSafeInteger(end) &&
-    start <= now && now < end && end - start <= 30*60*1000 &&
-    e.ARCHIVE_PRIVATE_QA === "hosted" && /^[\w-]{43,128}$/.test(e.ARCHIVE_REVIEW_PASSWORD ?? "") &&
-    e.VERCEL === "1" && e.VERCEL_ENV === "preview" && e.VERCEL_TARGET_ENV === "preview" &&
-    e.VERCEL_PROJECT_ID === "prj_dpi8T6ENBVqtXMtEDGHqr1glMyn4" &&
-    e.VERCEL_GIT_COMMIT_REF === "preview/sticky-notes-qa" &&
-    e.VERCEL_GIT_REPO_OWNER === "zhrfaris" && e.VERCEL_GIT_REPO_SLUG === "fariszhr-portfolio" &&
-    /^[0-9a-f]{40}$/.test(e.ARCHIVE_PREVIEW_SHA ?? "") && e.ARCHIVE_PREVIEW_SHA === e.VERCEL_GIT_COMMIT_SHA &&
-    /^[a-z0-9-]+\.vercel\.app$/.test(e.VERCEL_URL ?? "") &&
-    !e.ARCHIVE_PROTECTION_READ_TOKEN && !e.ARCHIVE_PREVIEW_DATABASE_URL && !e.ARCHIVE_PREVIEW_KEY &&
-    !e.NOTES_INGRESS && !e.NOTES_STORAGE_MODE && !e.ARCHIVE_DELIVERY && !e.ARCHIVE_DERIVATIVES &&
-    e.NODE_TLS_REJECT_UNAUTHORIZED !== "0";
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+      end <= start || end - start > 30*60*1000) return "window.invalid";
+  if (!(start <= now)) return "window.early";
+  if (!(now < end)) return "window.expired";
+  if (e.ARCHIVE_PRIVATE_QA !== "hosted") return "ARCHIVE_PRIVATE_QA";
+  if (!e.ARCHIVE_REVIEW_PASSWORD) return "ARCHIVE_REVIEW_PASSWORD.missing";
+  if (!/^[\w-]{43,128}$/.test(e.ARCHIVE_REVIEW_PASSWORD)) return "ARCHIVE_REVIEW_PASSWORD.format";
+  if (e.VERCEL !== "1") return "VERCEL";
+  if (e.VERCEL_ENV !== "preview") return "VERCEL_ENV";
+  if (e.VERCEL_TARGET_ENV !== "preview") return "VERCEL_TARGET_ENV";
+  if (e.VERCEL_PROJECT_ID !== "prj_dpi8T6ENBVqtXMtEDGHqr1glMyn4") return "VERCEL_PROJECT_ID";
+  if (e.VERCEL_GIT_COMMIT_REF !== "preview/sticky-notes-qa") return "VERCEL_GIT_COMMIT_REF";
+  if (e.VERCEL_GIT_REPO_OWNER !== "zhrfaris") return "VERCEL_GIT_REPO_OWNER";
+  if (e.VERCEL_GIT_REPO_SLUG !== "fariszhr-portfolio") return "VERCEL_GIT_REPO_SLUG";
+  if (!/^[0-9a-f]{40}$/.test(e.ARCHIVE_PREVIEW_SHA ?? "")) return "ARCHIVE_PREVIEW_SHA";
+  if (e.ARCHIVE_PREVIEW_SHA !== e.VERCEL_GIT_COMMIT_SHA) return "VERCEL_GIT_COMMIT_SHA";
+  if (!/^[a-z0-9-]+\.vercel\.app$/.test(e.VERCEL_URL ?? "")) return "VERCEL_URL";
+  if (e.ARCHIVE_PROTECTION_READ_TOKEN || e.ARCHIVE_PREVIEW_DATABASE_URL || e.ARCHIVE_PREVIEW_KEY ||
+      e.NOTES_INGRESS || e.NOTES_STORAGE_MODE || e.ARCHIVE_DELIVERY || e.ARCHIVE_DERIVATIVES)
+    return "services.enabled";
+  if (e.NODE_TLS_REJECT_UNAUTHORIZED === "0") return "tls.disabled";
+  return null;
+}
+
+export function approved(e:Env, now = Date.now()) {
+  return targetFailure(e,now) === null;
 }
 
 export function exactTarget(h:HeadersIn) {
