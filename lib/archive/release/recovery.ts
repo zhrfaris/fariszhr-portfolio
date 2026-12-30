@@ -33,12 +33,18 @@ export async function recover(headers: Headers, env: Settings, reserve: CardStor
       env.ARCHIVE_WORKER_HOST !== "fariszhr-archive-worker.vercel.app" || !availability(env).read) return 404;
 
   const id = headers.get("ce-vssscheduleid")!;
+  let sendTick = false;
   if (simulate) {
     if (!off || probe || env.ARCHIVE_RECOVERY_PROBE_UNTIL || env.ARCHIVE_ACCEPT || env.ARCHIVE_WORKER_VERIFIED !== "yes" ||
         env.ARCHIVE_RECOVERY_VERIFIED !== "yes" || !availability(env).webhook ||
         env.VERCEL_GIT_COMMIT_REF !== "main" || env.VERCEL_GIT_REPO_OWNER !== "zhrfaris" ||
         env.VERCEL_GIT_REPO_SLUG !== "fariszhr-portfolio" || id !== env.ARCHIVE_RECOVERY_SCHEDULE_ID) return 404;
-    if (!simulatorWindow(env,now) || !simulatorWindow(env,scheduled)) return 200;
+    // T is an exact UTC cron tick. Expiry T+50 selects nominal arrivals, T+55
+    // selects Hobby arrivals. T+20 and T+40 can only inspect suppression.
+    const minutes = (Date.parse(env.ARCHIVE_RESEND_SIMULATORS_UNTIL || "") - scheduled) / 60_000;
+    if (scheduled % interval !== 0 || now < scheduled || now - scheduled >= 15 * 60_000 ||
+        ![50,55,30,35,10,15].includes(minutes) || !simulatorWindow(env,now)) return 200;
+    sendTick = minutes === 50 || minutes === 55;
   } else if (probe) {
     if (!off || env.ARCHIVE_ACCEPT || env.ARCHIVE_WORKER_VERIFIED || env.ARCHIVE_RECOVERY_VERIFIED ||
         env.VERCEL_GIT_COMMIT_REF !== "main" || env.VERCEL_GIT_REPO_OWNER !== "zhrfaris" ||
@@ -70,9 +76,7 @@ export async function recover(headers: Headers, env: Settings, reserve: CardStor
       ...(probe ? [{ key: vault.tag("recovery-probe", "day"), limit: 1, seconds: 86400 }] : [])
     );
     if (simulate) {
-      // Only the first 20 minutes of the one-hour window can initiate a send.
-      // A delayed promotion or a later tick must not turn an inspection into mail.
-      if (!simulatorWindow(env,now,true) || !simulatorWindow(env,scheduled,true)) {
+      if (!sendTick) {
         await signer(env, "check")(request);
         return 200;
       }

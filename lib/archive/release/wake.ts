@@ -16,8 +16,13 @@ export type Probe = boolean | "simulate" | "check";
 export function simulatorWindow(e: Settings, now: number, send = false) {
   const end = e.ARCHIVE_RESEND_SIMULATORS_UNTIL || "";
   const remaining = Date.parse(end) - now;
-  return !e.ARCHIVE_INSPECT_UNTIL && remaining > (send ? 2400000 : 0) &&
-    remaining <= 3600000 && new Date(end).toISOString() === end;
+  // Three ten-minute arrival windows ending 40, 20 and 0 minutes before expiry.
+  // Only the first permits delivery. A duplicate can only check suppression.
+  const minutes = remaining / 60_000;
+  return !e.ARCHIVE_INSPECT_UNTIL && (
+    (minutes > 40 && minutes <= 50) ||
+    (!send && ((minutes > 20 && minutes <= 30) || (minutes > 0 && minutes <= 10)))
+  ) && new Date(end).toISOString() === end;
 }
 
 function context(probe: Probe, e: Settings) {
@@ -35,9 +40,9 @@ export function signer(e: Settings, probe: Probe = false) {
   const key = createPrivateKey({key:Buffer.from(e.ARCHIVE_WAKE_SIGN || "", "base64"), format:"der", type:"pkcs8"});
   if (key.asymmetricKeyType !== "ed25519") throw Error("Invalid signer");
   return async (request: typeof fetch = fetch) => {
-    if (typeof probe === "string" && !simulatorWindow(e,Date.now(),probe === "simulate")) throw Error();
-    const nonce = randomUUID();
     const at = String(Date.now());
+    if (typeof probe === "string" && !simulatorWindow(e,Number(at),probe === "simulate")) throw Error();
+    const nonce = randomUUID();
     const signature = sign(null, Buffer.from([context(probe,e),"POST",url,at,nonce].join("\n")),key);
     const res = await request(url,{method:"POST",redirect:"error",credentials:"omit",cache:"no-store",
       headers:{...(probe ? {"x-archive-probe":probe === true ? "1" : probe} : {}),"x-archive-at":at,"x-archive-nonce":nonce,"x-archive-signature":signature.toString("base64url")},
@@ -63,6 +68,7 @@ export function authenticate(h: Headers, e: Settings, now = Date.now()) {
       !at || !/^\d{13}$/.test(at) || Math.abs(now-Number(at)) > 30000 ||
       !nonce || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(nonce) ||
       !signature || !/^[\w-]{86}$/.test(signature)) return;
+  if (typeof probe === "string" && !simulatorWindow(e,Number(at),probe === "simulate")) return;
   const key = createPublicKey({key:Buffer.from(e.ARCHIVE_WAKE_VERIFY || "","base64"),format:"der",type:"spki"});
   const sig = Buffer.from(signature,"base64url");
   if (key.asymmetricKeyType === "ed25519" && sig.toString("base64url") === signature &&

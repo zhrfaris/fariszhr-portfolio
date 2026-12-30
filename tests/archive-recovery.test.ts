@@ -157,6 +157,8 @@ test("one committed, separately signed probe even on concurrent events or uncert
 
 test("simulator opt-in is time-bound on both deployments and ambiguous attempts only allow checks",async t=>{
   const log=t.mock.method(console,"warn",()=>{});
+  const time=Date.parse("2026-12-30T14:00:00.000Z");
+  t.mock.method(Date,"now",()=>time);
   const until=new Date(time+3000000).toISOString();
   const event={...probeEvent,"ce-vssscheduledat":new Date(time).toISOString()};
   const web={...probe,ARCHIVE_RECOVERY_PROBE:undefined,ARCHIVE_RECOVERY_PROBE_UNTIL:undefined,
@@ -173,11 +175,11 @@ test("simulator opt-in is time-bound on both deployments and ambiguous attempts 
     assert.equal(await recover(new Headers(event),{...web,...change},deny,deny,time),404);
   for(const expiry of ["bad",new Date(time).toISOString(),new Date(time+3600001).toISOString()])
     assert.equal(await recover(new Headers(event),{...web,ARCHIVE_RESEND_SIMULATORS_UNTIL:expiry},deny,deny,time),200);
-  assert.equal(await recover(new Headers(probeEvent),web,deny,deny,time),200);
+  assert.equal(await recover(new Headers({...event,"ce-vssscheduledat":new Date(time-60000).toISOString()}),web,deny,deny,time),200);
   assert.equal(deny.mock.callCount(),0);
   assert.equal(simulatorWindow(web,time+600000,true),false);
-  assert.equal(simulatorWindow(web,time+600000),true);
-  const late={...web,ARCHIVE_RESEND_SIMULATORS_UNTIL:new Date(time+1200000).toISOString()};
+  assert.equal(simulatorWindow(web,time+600000),false);
+  const late={...web,ARCHIVE_RESEND_SIMULATORS_UNTIL:new Date(time+600000).toISOString()};
   const checks:string[]=[];
   assert.equal(await recover(new Headers(event),late,async(_,budget)=>{assert.ok(budget);},async(_,init)=>{
     checks.push(new Headers(init?.headers).get("x-archive-probe")!);
@@ -211,4 +213,81 @@ test("simulator opt-in is time-bound on both deployments and ambiguous attempts 
   assert.deepEqual(await Promise.all([tick(1),tick(2)]),[503,200]);
   assert.deepEqual(modes,["simulate","check"]);
   assert.deepEqual(log.mock.calls.map(c=>c.arguments),[["[archive-sim] unconfirmed"]]);
+});
+
+test("only the intended simulator tick can send, with separate nominal and Hobby arrival windows",async t=>{
+  const minute=60_000, start=Date.parse("2026-12-30T14:00:00.000Z");
+  let now=start;
+  t.mock.method(Date,"now",()=>now);
+  const iso=(at:number)=>new Date(at).toISOString();
+  for(const end of [50,55]){
+    const until=iso(start+end*minute);
+    const web={...probe,ARCHIVE_RECOVERY_PROBE:undefined,ARCHIVE_RECOVERY_PROBE_UNTIL:undefined,
+      ARCHIVE_WORKER_VERIFIED:"yes",ARCHIVE_RECOVERY_VERIFIED:"yes",ARCHIVE_FEEDBACK:"enabled",
+      ARCHIVE_WEBHOOK_KEY:"whsec_"+randomBytes(32).toString("base64"),ARCHIVE_RESEND_SIMULATORS_UNTIL:until};
+    const verifier={ARCHIVE_WORKER_HOST:worker,ARCHIVE_CARD_KEY:web.ARCHIVE_CARD_KEY,
+      ARCHIVE_WAKE_VERIFY:keys.publicKey.export({format:"der",type:"spki"}).toString("base64"),
+      ARCHIVE_RESEND_SIMULATORS_UNTIL:until};
+    const offset=(end-50)*minute;
+    // Each case uses an independent claim store. A rejected event must not debit any budget.
+    const run=async(tick:number,delay:number,expected?:string)=>{
+      now=tick+delay;
+      const h=new Headers({...probeEvent,"ce-vssscheduledat":iso(tick)});
+      const calls:string[]=[];
+      let claims=0;
+      const status=await recover(h,web,async()=>{claims++;},async(_,init)=>{
+        const headers=new Headers(init?.headers);
+        headers.set("host",worker);headers.set("x-forwarded-proto","https");
+        calls.push(String(authenticate(headers,verifier)?.probe));
+        assert.equal(authenticate(headers,verifier,tick+offset+10*minute),undefined);
+        return new Response(null,{status:204});
+      });
+      assert.equal(status,200);
+      assert.deepEqual(calls,expected?[expected]:[]);
+      assert.equal(claims,expected==="simulate"?2:expected?1:0);
+    };
+    for(const slot of [0,20,40]){
+      const tick=start+slot*minute, mode=slot===0?"simulate":"check";
+      await run(tick,offset-1);
+      await run(tick,offset,mode);
+      await run(tick,853000,end===55?mode:undefined);
+      await run(tick,offset+10*minute-1,mode);
+      await run(tick,offset+10*minute);
+      await run(tick,15*minute+1);
+      await run(tick+1,offset);
+    }
+    await run(start-20*minute,853000);
+    await run(start+60*minute,offset);
+    if(end===55) await run(start,0);
+  }
+});
+
+test("Hobby delay: a lost response and duplicate events cannot claim a second send",async t=>{
+  const start=Date.parse("2026-12-30T14:40:00.000Z");
+  let now=start+853000;
+  t.mock.method(Date,"now",()=>now);
+  t.mock.method(console,"warn",()=>{});
+  const web={...probe,ARCHIVE_RECOVERY_PROBE:undefined,ARCHIVE_RECOVERY_PROBE_UNTIL:undefined,
+    ARCHIVE_WORKER_VERIFIED:"yes",ARCHIVE_RECOVERY_VERIFIED:"yes",ARCHIVE_FEEDBACK:"enabled",
+    ARCHIVE_WEBHOOK_KEY:"whsec_"+randomBytes(32).toString("base64"),
+    ARCHIVE_RESEND_SIMULATORS_UNTIL:new Date(start+55*60_000).toISOString()};
+  const seen=new Set<string>(), modes:string[]=[];
+  const tick=(id:string,at:number)=>recover(new Headers({...probeEvent,
+    "ce-id":id,"ce-vssscheduledat":new Date(at).toISOString()}),web,async(run,budget)=>{
+    const k=run.key.toString("hex");
+    assert.equal(run.seconds,86400);
+    if(!budget) assert.equal(run.limit,1);
+    if(seen.has(k)) throw new Limited();
+    seen.add(k);
+  },async(_,init)=>{
+    const mode=new Headers(init?.headers).get("x-archive-probe")!;
+    modes.push(mode);
+    if(mode==="simulate") throw Error("synthetic timeout");
+    return new Response(null,{status:204});
+  });
+  assert.deepEqual(await Promise.all([tick("a",start),tick("a",start)]),[503,200]);
+  assert.equal(await tick("b",start),200);
+  now+=20*60_000;
+  assert.equal(await tick("c",start+20*60_000),200);
+  assert.deepEqual(modes,["simulate","check","check"]);
 });
