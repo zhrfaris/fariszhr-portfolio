@@ -1,0 +1,571 @@
+/* Paper is always white, even when the surrounding archive is dark. */
+.stock {
+  position: absolute;
+  pointer-events: none;
+  max-width: none;
+  z-index: -1;
+  width: 103.824%;
+  height: 105.495%;
+  left: -1.912%;
+  top: -1.648%;
+}
+
+.front, .back, .sheet, .contact, .confirm, .enlarged, .sheetEdge {
+  isolation: isolate;
+  color: #181818;
+}
+
+.sheet :focus-visible, .confirm :focus-visible {
+  outline-color: #181818;
+  outline-offset: 2px;
+}
+
+.picture {
+  position: absolute;
+  left: 4.015%;
+  top: 5.77%;
+  width: 91.78%;
+  height: 88.19%;
+  object-fit: cover;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: .04em;
+}
+
+.caption > span:first-child {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  color: var(--archive-secondary);
+}
+
+.caption button, .success button, .confirm button {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  height: 44px;
+  font-weight: 500;
+  padding-inline: 10px;
+}
+
+.frontLabel .caption button { padding-right: 0; }
+.caption button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+
+[data-archive-theme="dark"] .caption img { filter: invert(1); }
+.caption .mobile { display: none; }
+
+.picker, .selection {
+  --insets: clamp(144px, 50dvh - 144px, 240px);
+  --width: min(1128px, 82vw, (var(--safe-height) - var(--insets)) * 1128 / 784);
+  width: var(--width);
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  top: calc(50% + 8px);
+}
+
+.sheet, .enlarged {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1128 / 784;
+}
+
+.sheet > .stock, .sheetEdge > .stock {
+  width: 103.46%;
+  height: 105%;
+  left: -1.73%;
+  top: -1.53%;
+}
+
+.sheetEdge {
+  /* Keep the second sheet visible all the way to the right of wide windows. */
+  --reveal: calc(50vw - var(--width) * .5762);
+  position: absolute;
+  inset: 0 auto auto 107.62%;
+  width: max(100%, var(--reveal) + 24px);
+  height: 100%;
+  opacity: .68;
+  mask-image: linear-gradient(to right, black, transparent max(22%, var(--reveal) * 2));
+}
+
+.picker > .caption, .selection > .caption {
+  position: absolute;
+  top: calc(100% + 16px);
+  width: 100%;
+  font-size: 13px;
+}
+
+.picker > .caption > span:first-child { font-size: 12px; }
+.sheet {
+  --archive-print-seal: #b02e20;
+  container-type: inline-size;
+}
+.contact { position: absolute; left: 4.61%; width: 90.78%; top: 8.6735%; }
+.contact + .contact { top: 39.03%; }
+.contact + .contact + .contact { top: 69.388%; }
+.contact > .stock { display: none; }
+.contact h3 {
+  font-size: clamp(12px, 1.507cqw, 17px);
+  font-weight: 500;
+  letter-spacing: .02em;
+  line-height: 2.04cqw;
+  margin-bottom: 1.33cqw;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 1.367%;
+}
+
+.contact .grid button {
+  font: inherit;
+  text-align: left;
+  letter-spacing: .06em;
+  font-size: clamp(10px, 1.1525cqw, 13px);
+  line-height: 1.596cqw;
+  color: #686868;
+}
+
+.thumbnail { display: block; position: relative; margin-bottom: .709cqw; }
+.thumbnail img { width: 100%; height: auto; aspect-ratio: 1.5; }
+
+/* A zero-blur spread preserves the half pixel that CSS outline rounds down. */
+[aria-current="true"] .thumbnail::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  box-shadow: 0 0 0 1.5px var(--archive-print-seal);
+  pointer-events: none;
+}
+
+[aria-current="true"] .number {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+[aria-current="true"] .number::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--archive-print-seal);
+}
+
+@media (forced-colors: active) {
+  [aria-current="true"] .thumbnail::after { outline: 1.5px solid Highlight; }
+  [aria-current="true"] .number::after { background: Highlight; forced-color-adjust: none; }
+}
+
+/* Keep the keyboard focus ring separate from the print outline. */
+.grid [aria-current="true"]:focus-visible { outline-offset: 0; }
+
+.scroll {
+  --header: clamp(48px, var(--safe-height) - 625px, 88px);
+  position: absolute;
+  inset: var(--header) 0 0;
+  overflow: clip;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.stage {
+  /* At full size, the print is 364px tall and the visible mailbox is
+     345px (57.5% of its width), including the space below Send. */
+  --caption: clamp(44px, 10dvh - 8px, 66px);
+  --available: calc(var(--safe-height) - var(--header) - 20px - var(--caption));
+  --box: min(clamp(425px, 57vw, 600px), var(--available) * 600 / 709);
+  --card: min(523px, 46vw - 13px, var(--available) * 523 / 709);
+  --gap: min(28px, 2vw);
+  --height: min(max(290px, var(--card) * 364 / 523), var(--available) - var(--box) * .575);
+  --mail: calc(var(--height) + var(--caption));
+  --end: calc(var(--mail) + var(--box) * .575);
+  --start: clamp(20px, var(--safe-height) - var(--end) - var(--header), (var(--safe-height) - 526px) / 2 - var(--header));
+  height: 100%;
+  padding-top: var(--start);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.cards {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--mail) + var(--box) * .255);
+  pointer-events: none;
+}
+
+.cards > * { position: absolute; width: var(--card); pointer-events: auto; }
+.front, .back { transform-origin: 0 0; height: var(--height); }
+.front, .frontLabel { right: calc(50% + var(--gap)); }
+.back, .backLabel { left: calc(50% + var(--gap)); }
+.frontLabel, .backLabel { top: calc(var(--height) + (var(--caption) - 44px) / 2); }
+.back .stock:nth-child(2) { display: none; }
+
+.letterhead, .seal { position: absolute; height: auto; }
+.letterhead { top: 13.15%; left: 8.6%; width: 21.03%; }
+.seal { width: 16.155%; left: 74.55%; top: 11.53%; }
+
+.back :is(label, .field) {
+  display: block;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: .04em;
+}
+
+.address, .message { position: absolute; }
+.address { top: 54.395%; left: 8.6%; width: 37.38%; }
+.address :is(label, .field) + :is(label, .field) { margin-top: 25px; }
+.message { top: 35.44%; left: 50.67%; width: 39%; }
+
+.back :is(input, textarea, .value, .note) {
+  display: block;
+  width: 100%;
+  background-color: transparent;
+  border-radius: 0;
+  color: #181818;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: .03em;
+  padding: 0;
+  resize: none;
+}
+
+.back :is(input, .value) { height: 18px; border-bottom: 1px solid #dfdfdf; }
+.back input::placeholder, .back textarea::placeholder { color: #686868; opacity: 1; }
+.back input::placeholder { font-size: 11px; }
+
+.back :is(textarea, .note) {
+  --rule: 18px;
+  margin-top: 2px;
+  line-height: var(--rule);
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--line, #dfdfdf) calc(var(--rule) - 1px) var(--rule));
+  background-attachment: local;
+  scrollbar-width: thin;
+}
+
+.back textarea::placeholder { color: transparent; }
+
+/* Indicate focus on the printed rules instead of drawing a box over the paper. */
+@media (forced-colors: none) {
+  .back :is(input, textarea):focus {
+    outline: none;
+    border-bottom-color: #555;
+    --line: #767676;
+  }
+}
+
+.mailbox {
+  position: absolute;
+  top: var(--mail);
+  margin-top: var(--start);
+  width: var(--box);
+  left: calc(50% - .5px);
+  transform: translateX(-50%);
+}
+
+.mailbox > img { width: 100%; height: auto; }
+.send {
+  position: absolute;
+  width: 35.3333%;
+  height: 7.487%;
+  top: 35.8289%;
+  left: 32.3333%;
+}
+
+.send img {
+  position: absolute;
+  width: 103.616%;
+  height: 113.69%;
+  left: -1.81%;
+  top: -2.38%;
+  max-width: none;
+}
+
+.send > img { opacity: 0; }
+.send:enabled:active > img { opacity: 1; }
+.send span { position: relative; top: -2px; color: #b02e20; font-size: 14.5px; font-weight: 500; }
+
+/* Keep the status legible on the red mailbox while the button image decodes. */
+.statusFace::before {
+  content: "";
+  position: absolute;
+  inset: 10% 4% 12%;
+  border-radius: 5px;
+  background: #faf7f0;
+}
+
+.stage[data-screen="sending"] .cards { overflow: hidden; }
+.stage[data-screen="sending"] .cards > * { pointer-events: none; }
+.stage[data-screen="sending"] :is(.backLabel, .frontLabel) { opacity: 0; }
+
+.success {
+  position: relative;
+  margin-inline: auto;
+  max-width: min(90vw, 580px);
+  top: clamp(0px, var(--mail) - 180px, 118px);
+  text-align: center;
+}
+
+.success h3 {
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -.01em;
+  line-height: 36px;
+}
+
+.success img {
+  width: 61px;
+  height: 49px;
+  display: inline-block;
+  margin: -10px 0 -14px;
+  vertical-align: baseline;
+}
+
+.success p {
+  font-size: 14px;
+  line-height: 22px;
+  margin: 16px 0 34px;
+  color: var(--archive-ink-journal);
+  overflow-wrap: anywhere;
+}
+
+.success button { height: 48px; font-size: 12px; letter-spacing: .04em; }
+
+.shade {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #10101078;
+}
+
+.confirm {
+  position: relative;
+  width: min(408px, 100vw - 48px);
+  aspect-ratio: 408 / 284;
+  padding: 74px 40px 0;
+  letter-spacing: .01em;
+}
+
+.confirm .stock { left: -8.333%; top: -7.75%; width: 116.666%; height: 123.94%; }
+.confirm .seal { left: auto; right: 9.3%; top: 12.68%; width: 12%; clip-path: inset(0 0 17%); }
+.confirm h2 { font-size: 20px; line-height: 30px; font-weight: 500; }
+.confirm p { color: #484848; font-size: 14px; line-height: 22px; margin-top: 13px; max-width: 270px; }
+.confirm div { position: absolute; inset: auto 30px 41px; display: flex; justify-content: space-between; }
+.confirm button:last-child { color: #b02e20; }
+
+@media (min-width: 651px) {
+  .front {
+    height: calc(var(--card) * 364 / 523);
+    top: calc((var(--height) - var(--card) * 364 / 523) / 2);
+  }
+  .back { container: card / size; }
+  .back :is(textarea, .note) {
+    height: min(163px, 45cqh);
+    height: calc(round(down, min(162px, 45cqh), var(--rule)) + 1px);
+  }
+}
+
+@media (min-width: 651px) and ((max-width: 960px) or (max-height: 735px)) {
+  .frontLabel .caption { gap: 5px; font-size: 11px; letter-spacing: 0; }
+  .frontLabel button { padding: 0; letter-spacing: 0; }
+  .caption button img { width: 14px; }
+}
+
+@container card (max-height: 306px) {
+  .back .address { top: 48%; left: 7%; width: 38%; }
+  .back .address :is(label, .field) + :is(label, .field) { margin-top: min(25px, 7cqh); }
+}
+
+@container card (max-height: 204px) {
+  .back .address { top: 33%; width: 40%; }
+  .back .message { width: 43%; top: 33%; }
+  .back :is(label, .field) { font-size: 10px; line-height: 13px; letter-spacing: 0; }
+  .back :is(input, textarea, .value, .note) { font-size: 11px; line-height: 16px; letter-spacing: 0; }
+  .back :is(input, .value) { height: 16px; }
+  .back :is(textarea, .note) { --rule: 16px; }
+}
+
+@media (min-width: 651px) and (max-height: 690px) {
+  .picker, .selection { top: calc(50% + 4px); }
+  .picker > .caption, .selection > .caption { top: calc(100% + 6px); }
+  .contact h3 { line-height: max(11px, 2.04cqw); }
+  .contact .grid button { line-height: max(11px, 1.596cqw); }
+}
+
+@media (min-width: 651px) and (max-height: 510px) {
+  /* In short landscape windows, the captions flank the top of the mailbox. */
+  .stage {
+    --caption: clamp(0px, var(--safe-height) - 394px, 44px);
+    --gap: min(50vw - var(--card) - 12px, var(--box) * .27);
+  }
+  .frontLabel, .backLabel {
+    top: var(--height);
+    width: min(285px, 50vw - var(--gap) - 12px);
+  }
+  .send { width: 46%; height: 9.75%; top: 35%; left: 27%; }
+  .send span { font-size: 11px; }
+  .success h3 { font-size: 21px; line-height: 30px; }
+  .success p { margin: 10px 0 12px; }
+}
+
+@media (max-width: 650px) {
+  .picker, .selection {
+    inset: 64px 0 0;
+    translate: none;
+    width: 100%;
+  }
+
+  .caption .mobile { display: block; }
+  .caption .desktop, .sheetEdge, .sheet > .stock { display: none; }
+  .picker > .caption, .selection > .caption { top: 0; font-size: 12px; }
+  .picker > .caption > span:first-child { font-size: 11px; }
+  .picker > .caption button { width: 62px; text-align: center; justify-content: center; }
+  .browse {
+    position: absolute;
+    inset: 44px 0 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .sheet { width: min(345px, 100vw - 48px); margin: 10px auto; aspect-ratio: auto; }
+  .sheet .contact { position: relative; top: auto; width: 100%; left: 0; padding: 6.377% 6.087% 0; aspect-ratio: 345 / 466; }
+  .contact + .contact { margin-top: 24px; }
+  .contact > .stock { display: block; width: 105.798%; height: 104.292%; left: -2.899%; top: -1.288%; }
+  .contact h3 { font-size: 15px; line-height: 6.667cqw; margin-bottom: 3.188cqw; }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 4.95%; row-gap: 3.33cqw; }
+  .contact .grid button { font-size: 11.77px; line-height: 5.275cqw; }
+  .thumbnail { margin-bottom: 2.1cqw; }
+
+  .selection { top: calc(50% - 148px); }
+  .enlarged { width: min(345px, 100vw - 48px); aspect-ratio: 523 / 364; margin-inline: auto; }
+  .selection > .caption { position: relative; margin-top: 12px; }
+
+  .scroll { inset-block: 64px var(--keyboard, 0px); overflow: hidden auto; }
+  .stage {
+    --card: min(345px, 100vw - 48px);
+    --box: 440px;
+    --mail: clamp(490px, var(--safe-height) - 340px, 512px);
+    --end: calc(var(--mail) + 258px);
+    padding-top: 0;
+    min-height: calc(var(--end) + 12px);
+  }
+
+  .front {
+    left: calc(50% - 142.19px);
+    top: 65.53px;
+    width: 274px;
+    height: 190.7px;
+    transform: rotate(-3.25deg);
+  }
+
+  .frontLabel, .backLabel { width: 100%; left: 0; top: 0; }
+  .backLabel { top: 471px; }
+  .back { height: 313px; top: 153px; left: calc(50% - var(--card) / 2); }
+  .back .stock:first-child { display: none; }
+  .back .stock:nth-child(2) { display: block; width: 105.8%; height: 106.39%; left: -2.9%; top: -1.917%; }
+  .letterhead { left: 7.826%; top: 11.1%; width: 24.93%; }
+  .seal { top: 25px; left: auto; right: 7.83%; width: 54.31px; }
+  .address, .message { left: 7.826%; width: 84.348%; }
+  .address { top: 78px; }
+  .address :is(label, .field) + :is(label, .field) { margin: 0; }
+  .back .address :is(label, .field) { height: 44px; display: grid; grid-template-columns: 51px 1fr; align-items: center; }
+  .back :is(label, .field) { font-size: 12px; line-height: 21px; }
+  .back :is(label span, dt)::after { content: ":"; }
+  .back :is(input, textarea, .value, .note) { font-size: 16px; letter-spacing: -.01em; line-height: 24px; }
+  .back :is(input, .value) { height: 24px; border-color: #8e8e8e; padding-bottom: 2px; }
+  .address :is(span, dt) { margin-top: -2px; }
+  .back input:placeholder-shown { padding-bottom: 4px; }
+  .back input::placeholder, .back textarea::placeholder { color: #686868; font-size: 12px; }
+  .message { top: 178px; }
+  .message span { display: none; }
+  .back :is(textarea, .note) { --rule: 24px; --line: #8e8e8e; height: 96px; margin: 0; }
+  .mailbox { margin-top: 0; left: 50%; }
+  .send { top: 35.76%; left: 29.76%; width: 40.47%; height: 8.577%; }
+  .send span { font-size: 12.18px; }
+  .success { top: min(213px, 25dvh); }
+  .success h3 { font-size: min(20.8px, 5.42vw); line-height: 29px; }
+  .success img { translate: 0 3px; height: 39px; width: 48.6px; margin: -8px 0 -11px; }
+  .success p { margin: 14px 0 24px; }
+  .confirm { width: min(345px, 100vw - 48px); padding: 60px 32px 0; min-height: 230px; }
+  .confirm .seal { width: 42px; }
+  .confirm h2 { font-size: 17px; line-height: 26px; }
+  .confirm p { font-size: 13px; line-height: 20px; margin-top: 12px; }
+  .confirm div { inset: auto 22px 32px; }
+  .confirm button { font-size: 12px; }
+}
+
+@media (max-width: 375px) {
+  .caption { gap: 6px; font-size: 11px; letter-spacing: .015em; }
+  .frontLabel .caption button { padding-inline: 3px; }
+  .confirm { padding: 50px 20px 0; }
+  .confirm div { inset: auto 10px 16px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picker { animation: reveal 340ms ease-in-out; }
+  .selection { animation: reveal 265ms cubic-bezier(.22,.77,.2,1); }
+  .success { animation: reveal 320ms ease-out; }
+  .shade { animation: reveal 200ms ease-out; }
+  .send > img { transition: opacity 85ms ease-out; }
+  .frontLabel, .backLabel { transition: opacity 200ms ease-out; }
+}
+
+@keyframes reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.back :is(.value, .note) {
+  margin-inline: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Align the read-only baseline with the original input's inner box. */
+.back .value { white-space: nowrap; scrollbar-width: none; line-height: 16px; }
+@container card (max-height: 204px) {
+  .back .value { line-height: 14px; }
+}
+@media (max-width: 650px) {
+  .back .value { line-height: 22px; }
+}
+.back :is(.value, .note):focus-visible { outline: 2px solid #181818; outline-offset: 2px; }
+
+.notice {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  translate: -50%;
+  top: calc(var(--safe-top) + 62px);
+  padding: 8px 12px;
+  color: var(--archive-text);
+  background: var(--archive-canvas);
+  width: min(92%, 500px);
+  text-align: center;
+}
+
+@media (min-width: 651px) and (max-height: 735px) {
+  .notice { width: min(500px, 100vw - 316px); top: calc(var(--safe-top) + 17px); }
+}
