@@ -1,5 +1,6 @@
 // Server configuration only. Both static rendering and the API use this gate.
 // No fallback to a shared project URL or to browser storage.
+import { runtimeConfigSafe } from "./transport-probe";
 import { runtimePreloadSafe } from "./preload-probe";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -25,9 +26,10 @@ function transportFailure(env: Env): TargetFailure | null {
   for (const key of Object.keys(env)) {
     if (key.startsWith("LD_PRELOAD") && key !== "LD_PRELOAD") return "preload";
     if (/^PG[A-Z_]/.test(key) && env[key]) return "pg";
-    if (key.startsWith("OPENSSL_") && env[key]) return "openssl";
+    if (key.startsWith("OPENSSL_") && key !== "OPENSSL_CONF" && env[key]) return "openssl";
     if (key.startsWith("SSL_CERT_") && env[key]) return "cert";
   }
+  if (!runtimeConfigSafe(env)) return "openssl";
   return runtimePreloadSafe(env) ? null : "preload";
 }
 

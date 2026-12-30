@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { runtimePreloadSafe } from "./preload-probe";
 
-// Observations only. No trust decisions, directory listing, config parsing or loading.
+// Both path and bytes observed on 43edbe0. No directory listing, config parsing or loading.
+const confPath = "5fd27abf1e45242078cc9e9fd21d452f3992fc691f272d9c4e09afc9d5dfe13d";
+const confFile = "f638f9d5cfd18be31539af6fdd121cdd10be95e7543c7f5b36a47e2e0015457b";
+const initialConf = process.env.OPENSSL_CONF;
 const files = ["OPENSSL_CONF", "SSL_CERT_FILE", "PGSSLROOTCERT"];
 const dirs = ["OPENSSL_CONF_INCLUDE", "OPENSSL_MODULES", "OPENSSL_ENGINES", "SSL_CERT_DIR"];
 const known = new Set([...files, ...dirs, "OPENSSL_ia32cap", "OPENSSL_armcap", "OPENSSL_TRACE",
@@ -11,7 +14,16 @@ const known = new Set([...files, ...dirs, "OPENSSL_ia32cap", "OPENSSL_armcap", "
   "PGPORT", "PGDATABASE", "PGUSER", "PGSERVICE", "PGSSLMODE", "PGOPTIONS", "PGCHANNELBINDING"]);
 const hash = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 
-function evidence(key: string, value: string) {
+// The preload check independently binds the original process, provider and Git identity.
+// Rehash the config even on warm requests. No metadata-only trust or cached acceptance.
+export function runtimeConfigSafe(env: Readonly<Record<string, string | undefined>>) {
+  const value = env.OPENSSL_CONF;
+  if (initialConf === undefined && value === undefined) return true;
+  return env === process.env && !!value && value === initialConf && !!env.LD_PRELOAD &&
+    runtimePreloadSafe(env) && evidence("OPENSSL_CONF", value, true) === "pinned";
+}
+
+function evidence(key: string, value: string, pin = false) {
   const directory = dirs.includes(key);
   if (!directory && !files.includes(key)) return "present";
   const sink = key === "OPENSSL_CONF" && value === "/dev/null";
@@ -21,6 +33,8 @@ function evidence(key: string, value: string) {
   if (!sink && !directory && !(key === "OPENSSL_CONF" ? /\.(?:cnf|conf)$/ : /\.(?:crt|pem|cer)$/).test(value))
     return "outside_scope";
   try {
+    const pathHash = hash(value);
+    if (pin && (sink || pathHash !== confPath)) return "wrong_path";
     let parent = "";
     for (const part of value.split("/").slice(1, -1)) {
       parent += "/" + part;
@@ -30,7 +44,8 @@ function evidence(key: string, value: string) {
     const entry = fs.lstatSync(value);
     if (entry.isSymbolicLink() || fs.realpathSync.native(value) !== value) return "noncanonical";
     if (entry.uid !== 0) return "owner";
-    const meta = "uid=0 mode=" + (entry.mode & 0o7777).toString(8) + " path_sha256=" + hash(value);
+    if (pin && (entry.mode & 0o7777) !== 0o755) return "wrong_mode";
+    const meta = "uid=0 mode=" + (entry.mode & 0o7777).toString(8) + " path_sha256=" + pathHash;
     if (sink) return entry.isCharacterDevice() && entry.rdev === 259 ? "null_device " + meta : "device_mismatch";
     if (entry.mode & 0o6022) return "unsafe_mode";
     if (directory) return entry.isDirectory() ? "directory " + meta : "not_directory";
@@ -42,7 +57,9 @@ function evidence(key: string, value: string) {
       if (!same(fs.fstatSync(fd))) return "changed";
       const data = Buffer.alloc(entry.size);
       if (fs.readSync(fd, data, 0, entry.size, 0) !== entry.size || !same(fs.fstatSync(fd))) return "changed";
-      return "file " + meta + " file_sha256=" + hash(data);
+      const digest = hash(data);
+      if (pin) return digest === confFile ? "pinned" : "wrong_digest";
+      return "file " + meta + " file_sha256=" + digest;
     } finally { fs.closeSync(fd); }
   } catch { return "unavailable"; }
 }
