@@ -1,5 +1,5 @@
-import { createPrivateKey, createPublicKey, randomUUID, sign, verify } from "node:crypto";
-import type { Settings } from "./policy";
+import { createHash, createPrivateKey, createPublicKey, randomUUID, sign, verify } from "node:crypto";
+import { production, type Settings } from "./policy";
 
 export const path = "/api/wake";
 function endpoint(e: Settings) {
@@ -19,6 +19,37 @@ export const inspectionHost = "fariszhr-archive-worker.vercel.app";
 export function inWindow(until: string, at: number) {
   const end = Date.parse(until);
   return Number.isFinite(end) && new Date(end).toISOString() === until && at < end && end-at <= 600_000;
+}
+
+// Temporary, independent of wake signing and the scheduled inspection.
+let reported = false;
+export function fingerprint(role: "web" | "worker", e: Settings, headers?: import("node:http").IncomingHttpHeaders) {
+  if (reported || !inWindow(e.ARCHIVE_FINGERPRINT_UNTIL || "",Date.now()) || !production(e) ||
+      e.ARCHIVE_INSPECT_UNTIL || e.ARCHIVE_RESEND_SIMULATORS_UNTIL || e.ARCHIVE_ACCEPT ||
+      e.ARCHIVE_DISPATCH || e.ARCHIVE_RECOVERY === "enabled" || e.ARCHIVE_RECOVERY_PROBE === "enabled" ||
+      (role === "worker" ? e.ARCHIVE_WORKER !== "enabled" : e.ARCHIVE_WORKER || e.VERCEL_TARGET_ENV !== "production")) return;
+  reported = true;
+  if (role === "worker" && headers) {
+    const protectedNames = ["host","x-forwarded-proto","content-length","content-encoding","transfer-encoding",
+      "x-archive-probe","x-archive-at","x-archive-nonce","x-archive-signature"];
+    let critical = false, other = false;
+    for (const [name,value] of Object.entries(headers)) {
+      if (!Array.isArray(value)) continue;
+      if (protectedNames.includes(name.toLowerCase())) critical = true;
+      else other = true;
+    }
+    console.warn("[archive-adapter]",critical ? (other ? "both-arrays" : "security-array") :
+      other ? "other-array" : "no-array", headers.host ? "host-present" : "host-missing",
+      headers["x-forwarded-proto"] ? "proto-present" : "proto-missing");
+  }
+  try {
+    const key = role === "worker"
+      ? createPublicKey({key:Buffer.from(e.ARCHIVE_WAKE_VERIFY || "","base64"),format:"der",type:"spki"})
+      : createPublicKey(createPrivateKey({key:Buffer.from(e.ARCHIVE_WAKE_SIGN || "","base64"),format:"der",type:"pkcs8"}));
+    if (key.type !== "public" || key.asymmetricKeyType !== "ed25519") return;
+    const digest = createHash("sha256").update(key.export({format:"der",type:"spki"})).digest("hex");
+    console.warn("[archive-spki]",digest);
+  } catch { /* No error or key material in the log or response. */ }
 }
 
 export function signer(e: Settings, probe: boolean | "inspect" = false) {

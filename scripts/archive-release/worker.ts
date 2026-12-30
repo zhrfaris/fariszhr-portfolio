@@ -5,7 +5,7 @@ import { protect } from "../../lib/archive/postcards/privacy";
 import { budgetAvailable, connect, consumeWake, guardedStore, reserve, scoped } from "../../lib/archive/release/database";
 import { production, recipient, type Settings } from "../../lib/archive/release/policy";
 import { transport } from "../../lib/archive/release/transport";
-import { authenticate, envelope, inspection, inspectionHost, path } from "../../lib/archive/release/wake";
+import { authenticate, envelope, fingerprint, inspection, inspectionHost, path } from "../../lib/archive/release/wake";
 
 type Signed = {nonce:string; at:number; probe?:boolean};
 
@@ -109,6 +109,11 @@ export default async function worker(req:IncomingMessage,res:ServerResponse) {
   res.setHeader("Cache-Control","private, no-store");
   res.statusCode=404;
   try {
+    if (req.method === "GET") {
+      if (req.url === path && req.headers["x-archive-fingerprint"] === "spki-v1")
+        fingerprint("worker",process.env,req.headers);
+      return;
+    }
     const h=new Headers();
     for (const [name,value] of Object.entries(req.headers)) {
       if (typeof value==="string") h.set(name,value);
@@ -116,5 +121,5 @@ export default async function worker(req:IncomingMessage,res:ServerResponse) {
     }
     res.statusCode=await handleWake(req.method,req.url,h,process.env);
   } catch { /* No diagnostic data in responses. */ }
-  res.end();
+  finally { res.end(); }
 }
