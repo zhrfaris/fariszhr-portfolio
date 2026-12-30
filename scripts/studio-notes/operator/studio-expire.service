@@ -1,0 +1,29 @@
+[Unit]
+Description=Expire Studio submission markers on a private operator host
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=15min
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=studio-expire
+WorkingDirectory=/opt/studio-operator
+Environment=STUDIO_MODERATOR_HOST=ep-fancy-salad-bsjzb9pb.c-7.ap-southeast-1.aws.neon.tech
+Environment=STUDIO_NOTES_ENDPOINT=ep-fancy-salad-bsjzb9pb
+Environment=STUDIO_NOTES_BRANCH=br-green-fog-bs47zre9
+LoadCredentialEncrypted=moderator:/etc/credstore.encrypted/studio-moderator
+ExecStart=/usr/bin/node --conditions=react-server --import tsx scripts/studio-notes/moderate.ts expire
+StateDirectory=studio-expire
+StateDirectoryMode=0700
+ExecStartPost=/usr/bin/touch /var/lib/studio-expire/last-success
+TimeoutStartSec=40s
+Restart=on-failure
+RestartSec=90s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LimitCORE=0

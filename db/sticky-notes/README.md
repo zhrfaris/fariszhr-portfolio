@@ -4,7 +4,7 @@ The static Studio at / mounts the approved Hall only when STUDIO_NOTES_ENABLED i
 
 ## Verification
 
-Use Node 24, PostgreSQL 17 binaries and a non-root OS user. Run normal repository checks. From the repository root run the following in a clean local environment. The integration test creates its own private temporary Unix socket and an isolated disposable cluster. It ignores any existing application database and removes only its own test cluster. The scale option raises the global limit only inside that test after the default limits have passed.
+Use Node 24 on Linux x64 (ABI 137), OpenSSL CLI, Python 3, PostgreSQL 18 binaries and a non-root OS user. Run normal repository checks. From the repository root run the following in a clean local environment. The integration tests create isolated disposable clusters. The native contract opens a loopback TLS listener with a throwaway CA and synthetic accounts. The socket contract runs the private operator CLI. It ignores any existing application database and removes only its own test cluster. The scale option raises the global limit only inside that test after the default limits have passed.
 
 ```sh
 STUDIO_TEST_PG_BIN="$(pg_config --bindir)" STUDIO_TEST_SCALE=1 \
@@ -13,12 +13,18 @@ STUDIO_TEST_PG_BIN="$(pg_config --bindir)" STUDIO_TEST_SCALE=1 \
 
 For an interactive rehearsal only, use a fresh socket directory made with mktemp -d /tmp/studio-notes-XXXXXXXX. The local server must listen only on this socket at port 5432 with cluster_name=studio_local. Keep both directory and socket private, disable TCP, and use a disposable cluster. Use the roles and migrations below. Pass the directory as STUDIO_NOTES_SOCKET, set STUDIO_NOTES_ENABLED=1 and generate a local random sender secret. Use the same settings for build and start. Bind Next to 127.0.0.1 only. Never set a socket in a hosted environment.
 
+## Production gate
+
+For the existing locked Studio project, follow the [release checklist](release.md).
+Do not rerun installation or the empty-database checks after activation.
+The provisioning steps below describe the design of a fresh database only.
+
 ## Provisioning gate
 
 1. After separate approval, use a new dedicated Studio-only Neon project in Singapore on Free. Verify the exact account, project, branch, endpoint, region, available free capacity and backups independently. Do not connect Archive or other project integrations, inherit branch secrets, copy trial data, or reuse the existing production or trial databases. Stop if isolation, capacity or a zero-cost path is uncertain.
-2. In a new, empty UTF-8 database named studio_notes, use an independent operator as database owner. Provision studio_notes_owner as NOLOGIN with no admin privileges. Provision studio_notes_runtime, studio_notes_moderator and studio_notes_backup as ordinary separate logins without memberships, elevated attributes or ownership. Vault passwords outside Git. Allow only the migration operator to SET ROLE studio_notes_owner. Revoke all database and public schema privileges from PUBLIC on this new database. Grant CONNECT only as needed. No application role may inherit owner privileges or obtain any Archive access.
+2. In a new, empty UTF-8 database named studio_notes, use an independent operator as database owner. Provision studio_notes_owner as NOLOGIN with no admin privileges. Provision studio_notes_runtime, studio_notes_moderator and studio_notes_backup as NOLOGIN NOINHERIT without memberships, elevated attributes or ownership. The owner must also be NOINHERIT. Only approved service identities may later receive LOGIN. Vault passwords outside Git. Allow only the migration operator to SET ROLE studio_notes_owner. Revoke all database and public schema privileges from PUBLIC on this new database. Grant CONNECT only as needed. No application role may inherit owner privileges or obtain any Archive access.
 3. Use a verified direct TLS connection as migration operator. Temporarily grant database CREATE to studio_notes_owner solely to create the schema. Run migrations/001_hall.sql then migrations/002_runtime.sql in order, once, with stop-on-error. Revoke that CREATE grant immediately, including on failure. Each file has its own transaction. Stop on drift, ambiguous commit or an existing schema. Verify ownership, fixed search paths, role membership, grants, zero notes, zero cursors and default limits. Check failed table reads and writes as runtime and failed writes as backup. No down migration on rollback.
-4. Runtime receives only database CONNECT, sticky_notes schema USAGE and five function executions. Require the production-only variables STUDIO_NOTES_POOL_HOST (Singapore pooled Neon DNS name), STUDIO_NOTES_ENDPOINT (underlying ep- ID), STUDIO_NOTES_BRANCH (br- ID), STUDIO_NOTES_PASSWORD (runtime only) and STUDIO_NOTES_SENDER_SECRET (32 random bytes encoded as 64 lowercase hex characters). Keep the last two sensitive. No URLs or public client variables. Confirm both Neon identity settings are readable under the pooled role. Connections require TLS with hostname validation. Each process has at most two pool clients. Verify connection budget at peak concurrency.
+4. Runtime receives only database CONNECT, sticky_notes schema USAGE and five function executions. Require the production-only variables STUDIO_NOTES_DIRECT_HOST (exact Studio direct endpoint pinned in config.ts), STUDIO_NOTES_ENDPOINT (underlying ep- ID), STUDIO_NOTES_BRANCH (br- ID), STUDIO_NOTES_PASSWORD (runtime only) and STUDIO_NOTES_SENDER_SECRET (32 random bytes encoded as 64 lowercase hex characters). Keep the last two sensitive. No URLs or public client variables. Confirm both Neon identity settings are readable under the runtime role. Remove the former STUDIO_NOTES_POOL_HOST in any future isolated configuration. The client enforces TLS 1.2+, verify-full, mandatory SCRAM channel binding and a pinned CA bundle. Each process has at most two pool clients. Verify connection budget at peak concurrency.
 5. Only the production build of zhrfaris/fariszhr-portfolio on main may opt in. Check the approved SHA, project binding, Vercel production environment and target. Validate direct HTTPS ingress at https://www.farisazhar.com/api/notes. Both Host and X-Forwarded-Host must equal www.farisazhar.com. Require X-Forwarded-Proto https. An internal HTTPS localhost URL reconstructed by Next still requires both public host headers. Require the exact www Origin on POST. On HEAD and GET reject any different Origin. Require one matching peer in X-Vercel-Forwarded-For and X-Forwarded-For for session setup and submission. X-Real-IP must agree if present. Reject lists and inconsistent peers. Forwarded never grants authority. Check these conditions at the edge without logging header values or IP addresses. The apex redirects to www externally. Do not follow redirects to submit writes. Keep domain, DNS and SEO policy independent of this gate. Keep the flag off until separately cleared. A change in the flag requires a new build. Never enable a preview by imitating production environment variables. Test both the disabled and enabled artifacts locally first. Confirm the release artifact contains no test listeners or elevated credentials.
 
 ## Managed defaults and isolation
@@ -48,15 +54,15 @@ ROLLBACK;
 
 ## Operations
 
-Use only a private workstation for moderation. Do not put moderator or backup keys in the web environment. Use STUDIO_MODERATOR_HOST for the direct Singapore endpoint, STUDIO_MODERATOR_PASSWORD from a local secret manager and the verified STUDIO_NOTES_ENDPOINT and STUDIO_NOTES_BRANCH. For local tests use only STUDIO_NOTES_SOCKET. The CLI checks the target and executes parameterized queries. Do not log visitor content, IDs, bodies, cookies, peer headers, SQL arguments or sensitive search terms. Treat all note text as untrusted.
+Use only a private workstation for moderation. Do not put moderator or backup keys in the web environment. Use Linux x64 Node 24. Use STUDIO_MODERATOR_HOST for the exact direct Singapore endpoint, STUDIO_MODERATOR_PASSWORD from a local secret manager and the verified STUDIO_NOTES_ENDPOINT and STUDIO_NOTES_BRANCH. For local tests use only STUDIO_NOTES_SOCKET. The CLI checks the target and executes parameterized queries. Do not log visitor content, IDs, bodies, cookies, peer headers, SQL arguments or sensitive search terms. Treat all note text as untrusted.
 
 ```sh
-node --import tsx scripts/studio-notes/moderate.ts latest --limit 10
-node --import tsx scripts/studio-notes/moderate.ts search --text "example" --name "example" --from YYYY-MM-DD --to YYYY-MM-DD
-node --import tsx scripts/studio-notes/moderate.ts hide ID
-node --import tsx scripts/studio-notes/moderate.ts restore ID
-node --import tsx scripts/studio-notes/moderate.ts delete ID --confirm ID
-node --import tsx scripts/studio-notes/moderate.ts expire
+node --conditions=react-server --import tsx scripts/studio-notes/moderate.ts latest --limit 10
+node --conditions=react-server --import tsx scripts/studio-notes/moderate.ts search --text "example" --name "example" --from YYYY-MM-DD --to YYYY-MM-DD
+node --conditions=react-server --import tsx scripts/studio-notes/moderate.ts hide ID
+node --conditions=react-server --import tsx scripts/studio-notes/moderate.ts restore ID
+node --conditions=react-server --import tsx scripts/studio-notes/moderate.ts delete ID --confirm ID
+node --conditions=react-server --import tsx scripts/studio-notes/moderate.ts expire
 ```
 
 Prefer hiding. Require explicit owner authorization for permanent deletion. Deleted notes retain their reserved geometry and request IDs to prevent replay. Public reads and retries omit hidden and deleted text. Open clients refresh on synchronization. Limits are 3/minute and 20/hour per signed browser, 36/minute and 180/hour per temporary network group, and 60/minute and 600/hour globally. Configure limits through the owner only. Admission deletes expired tags on subsequent requests. Run expire at least hourly through a separately approved private maintenance process to bound retention during quiet periods. No raw IP is stored in these tables. Confirm platform logging and retention separately.

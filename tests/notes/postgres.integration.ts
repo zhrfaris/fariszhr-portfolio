@@ -92,7 +92,36 @@ test("Studio database contract, permissions, admission, replay and moderation", 
     assert.deepEqual(await db`SELECT * FROM sticky_notes.allocator`, before);
     assert.deepEqual(await db`SELECT count(*) FROM sticky_notes.recent_submissions`, markers);
     assert.equal((await b.attach(key, {message:"Atomic write"}, testSender())).created, true);
-    await moderator`SELECT sticky_notes.expire_submissions()`;
+    const cli = (...args: string[]) => execFileSync(process.execPath, [
+      "--conditions=react-server", "--import", "tsx", "scripts/studio-notes/moderate.ts", ...args,
+    ], {stdio:"pipe", encoding:"utf8", env:{NODE_ENV:"test",PATH:process.env.PATH, STUDIO_NOTES_SOCKET:socket}});
+    const [entry] = JSON.parse(cli("search","--text","Atomic write"));
+    assert.equal(entry.message,"Atomic write");
+    assert.ok(!("request_id" in entry));
+    assert.throws(() => cli("delete",entry.id));
+    cli("hide",entry.id);
+    assert.ok(!(await a.visible()).some(note => note.id===entry.id));
+    cli("restore",entry.id);
+    assert.ok((await a.visible()).some(note => note.id===entry.id));
+    await db`INSERT INTO sticky_notes.recent_submissions(accepted_at,sender_tag,message_tag)
+      VALUES (now()-interval '61 minutes',repeat('b',64),repeat('c',64))`;
+    const [expected] = await db`SELECT count(*)::int AS n FROM sticky_notes.recent_submissions
+      WHERE accepted_at > now()-interval '1 hour'`;
+    assert.ok(expected.n>0);
+    cli("expire");
+    cli("expire");
+    const [after] = await db`SELECT count(*)::int AS n FROM sticky_notes.recent_submissions`;
+    assert.equal(after.n,expected.n);
+    await db.begin(async tx => {
+      await tx`SELECT pg_advisory_xact_lock(176669,1)`;
+      assert.throws(() => cli("expire"));
+    });
+    await db`GRANT SELECT (request_id) ON sticky_notes.notes TO studio_notes_moderator`;
+    assert.throws(() => cli("latest"));
+    await db`REVOKE SELECT (request_id) ON sticky_notes.notes FROM studio_notes_moderator`;
+    cli("delete",entry.id,"--confirm",entry.id);
+    assert.throws(() => cli("restore",entry.id));
+    console.log("PASS CLI search, hide, restore, delete guard, ACL drift, expiry, duplicate run and overlap guard");
 
     if (process.env.STUDIO_TEST_SCALE === "1") {
       // The default limits have already been exercised above. Raise only the

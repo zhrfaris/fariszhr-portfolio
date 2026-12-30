@@ -1,5 +1,5 @@
 import "server-only";
-import type { Sql } from "postgres";
+import type { Transactions } from "./native";
 import type { PlacedNote } from "@/components/studio/sticky-notes/model";
 import { verify } from "./session";
 import type { Target } from "./config";
@@ -21,7 +21,7 @@ function placed(r: Row): PlacedNote {
   };
 }
 
-export function postgresRepository(sql: Sql, target: Target) {
+export function postgresRepository(sql: Transactions, target: Target) {
   return {
     async visible(area: Area) {
       return sql.begin("read only", async tx => {
@@ -37,7 +37,7 @@ export function postgresRepository(sql: Sql, target: Target) {
         await verify(tx, target);
         // A separate statement after acquiring the lock sees the winning
         // commit even if this transaction began before the other writer.
-        const [state] = await tx`SELECT * FROM sticky_notes.lock_hall()`;
+        const [state] = await tx<{desktop_next:number; mobile_next:number}[]>`SELECT * FROM sticky_notes.lock_hall()`;
         const [prior] = await tx<Row[]>`SELECT * FROM sticky_notes.replay(${key})`;
         if (prior) {
           if (!prior.id) throw new NoteError("unavailable");
@@ -47,11 +47,11 @@ export function postgresRepository(sql: Sql, target: Target) {
           { desktop: state.desktop_next, mobile: state.mobile_next },
           async (layout, box) => {
             const dx = box.halfWidth + 2, dy = box.halfHeight + 2;
-            const [row] = await tx`SELECT sticky_notes.occupied(${layout === "mobile"},
+            const [row] = await tx<{busy:boolean}[]>`SELECT sticky_notes.occupied(${layout === "mobile"},
               box(point(${box.x - dx}, ${box.y - dy}), point(${box.x + dx}, ${box.y + dy}))) AS busy`;
             return row.busy;
           });
-        const [result] = await tx`SELECT * FROM sticky_notes.publish(
+        const [result] = await tx<{wait_seconds:number; duplicate:boolean; note_id:string | null}[]>`SELECT * FROM sticky_notes.publish(
           ${key}, ${data.message}, ${data.name}, ${sender.tag}, ${sender.fingerprint(data.message)},
           ${sender.network[0]}, ${sender.network[1]}, ${d.x}, ${d.y}, ${d.angle}, ${d.height},
           ${m.x}, ${m.y}, ${m.angle}, ${m.height}, ${next.desktop}, ${next.mobile})`;

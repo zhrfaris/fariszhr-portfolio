@@ -1,50 +1,54 @@
-// Private CLI only. The moderator login is never a web environment variable.
+// Workstation only. No moderator secret is available to the app.
 import { parseArgs } from "node:util";
-import { lstatSync } from "node:fs";
-import postgres, { type TransactionSql } from "postgres";
+import { lstatSync, readFileSync } from "node:fs";
+import postgres from "postgres";
+import { endpointId, studioBranch, studioHost, unsafeTransport } from "../../lib/sticky-notes/config";
+import type { Query } from "../../lib/sticky-notes/native";
 
 class Usage extends Error {}
 
-async function moderate(run: (db: TransactionSql) => Promise<void>) {
+async function moderate(run: (db: Query) => Promise<void>) {
   const e = process.env;
-  if (e.VERCEL || e.VERCEL_ENV || e.NODE_TLS_REJECT_UNAUTHORIZED === "0" || e.PGOPTIONS || e.PGSSLMODE)
-    throw Error("Not an operator environment");
+  if (e.VERCEL || e.VERCEL_ENV || e.VERCEL_TARGET_ENV || e.VERCEL_URL || unsafeTransport(e) ||
+      e.STUDIO_NOTES_PASSWORD || e.STUDIO_NOTES_SENDER_SECRET || e.STUDIO_BACKUP_PASSWORD) throw Error();
+  const {verify} = await import("../../lib/sticky-notes/session");
   const socket = e.STUDIO_NOTES_SOCKET;
-  const host = e.STUDIO_MODERATOR_HOST ?? "";
-  const endpoint = e.STUDIO_NOTES_ENDPOINT ?? "";
-  const branch = e.STUDIO_NOTES_BRANCH ?? "";
-  const password = e.STUDIO_MODERATOR_PASSWORD;
   if (socket) {
     const dir = lstatSync(socket);
-    if (!/^\/tmp\/studio-notes-[a-zA-Z0-9]+$/.test(socket) || password || host || endpoint || branch ||
+    if (!/^\/tmp\/studio-notes-[a-zA-Z0-9]+$/.test(socket) || e.STUDIO_MODERATOR_PASSWORD ||
+        e.CREDENTIALS_DIRECTORY || e.STUDIO_MODERATOR_HOST || e.STUDIO_NOTES_ENDPOINT || e.STUDIO_NOTES_BRANCH ||
         !dir.isDirectory() || dir.uid !== process.getuid?.() || (dir.mode & 0o077)) throw Error();
-  } else if (!/^br-[a-z0-9-]{5,64}$/.test(branch) || !/^ep-[a-z0-9-]{5,64}$/.test(endpoint) ||
-      !host.startsWith(endpoint + ".") || !/^ep-[a-z0-9-]+\.(?:c-\d+\.)?ap-southeast-1\.aws\.neon\.tech$/.test(host) ||
-      !password || e.STUDIO_NOTES_PASSWORD) throw Error();
-  const client = postgres({
-    username: "studio_notes_moderator", database: "studio_notes", port: 5432,
-    host: socket ?? host, password, max: 1, connect_timeout: 5, prepare: false, fetch_types: false,
-    ssl: socket ? false : { rejectUnauthorized: true, minVersion: "TLSv1.2", servername: host },
-    onnotice: () => {},
-  });
-  try {
-    await client.begin(async db => {
-      await db`SET LOCAL statement_timeout = 5000`;
-      await db`SET LOCAL search_path = pg_catalog, pg_temp`;
-      const where = socket
-        ? db`inet_server_addr() IS NULL AND current_setting('cluster_name') = 'studio_local'`
-        : db`current_setting('neon.branch_id',true) = ${branch} AND current_setting('neon.endpoint_id',true) = ${endpoint}`;
-      const [row] = await db`SELECT (${where}) AND current_database()='studio_notes'
-        AND session_user=current_user AND current_user='studio_notes_moderator'
-        AND NOT has_any_column_privilege('sticky_notes.notes','UPDATE,INSERT')
-        AND NOT has_table_privilege('sticky_notes.notes','DELETE,TRUNCATE')
-        AND NOT has_function_privilege('sticky_notes.lock_hall()','EXECUTE') AS ok`;
-      if (row?.ok !== true) throw Error();
-      await run(db);
-    });
-  } finally {
-    await client.end();
+    const client = postgres({ username:"studio_notes_moderator", database:"studio_notes", port:5432,
+      host:socket, max:1, connect_timeout:5, prepare:false, fetch_types:false, ssl:false, onnotice:()=>{} });
+    try {
+      await client.begin(async tx => {
+        await verify(tx, {kind:"local",socket}, "studio_notes_moderator");
+        await run(tx);
+      });
+    } finally { await client.end(); }
+    return;
   }
+
+  if (e.STUDIO_MODERATOR_HOST !== studioHost || e.STUDIO_NOTES_BRANCH !== studioBranch ||
+      e.STUDIO_NOTES_ENDPOINT !== endpointId || e.STUDIO_NOTES_POOL_HOST) throw Error();
+  let password = e.STUDIO_MODERATOR_PASSWORD;
+  if (e.CREDENTIALS_DIRECTORY) {
+    if (password || process.argv.length !== 3 || process.argv[2] !== "expire") throw Error();
+    const path = e.CREDENTIALS_DIRECTORY + "/moderator";
+    const stat = lstatSync(path);
+    if (!stat.isFile() || stat.size > 130 || stat.uid !== process.getuid?.() || (stat.mode & 0o077)) throw Error();
+    password = readFileSync(path,"utf8").replace(/\r?\n$/, "");
+  }
+  if (!password) throw Error();
+  const {openDirect} = await import("../../lib/sticky-notes/direct");
+  const client = openDirect("studio_notes_moderator",password);
+  try {
+    await client.begin("isolation level read committed", async tx => {
+      await verify(tx, {kind:"production",host:studioHost,endpoint:endpointId,branch:studioBranch,password},
+        "studio_notes_moderator");
+      await run(tx);
+    });
+  } finally { client.end(); }
 }
 
 const usage = new Usage(
@@ -88,13 +92,17 @@ async function main() {
         AND strpos(lower(message), lower(${v.text ?? ""})) > 0
         AND strpos(lower(name), lower(${v.name ?? ""})) > 0
         AND (created_at AT TIME ZONE 'UTC')::date BETWEEN
-          coalesce(${from}::date, '-infinity'::date) AND coalesce(${to}::date, 'infinity'::date)
+          coalesce(nullif(${from ?? ""}::text,'')::date, '-infinity'::date) AND
+          coalesce(nullif(${to ?? ""}::text,'')::date, 'infinity'::date)
         ORDER BY created_at DESC, id DESC LIMIT ${limit}`;
       // Delimit untrusted guest text and escape terminal controls.
       result = JSON.stringify(rows).replace(/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, "");
       return;
     }
     if (action === "expire" && positionals.length === 1 && !Object.keys(v).length) {
+      // Only one sweep at a time, including a simultaneous manual invocation.
+      const [lock] = await db`SELECT pg_try_advisory_xact_lock(176669, 1) AS acquired`;
+      if (lock.acquired !== true) throw Error();
       await db`SELECT sticky_notes.expire_submissions()`;
       result = "Expired submission markers removed.";
       return;

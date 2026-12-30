@@ -1,7 +1,9 @@
 import "server-only";
 import { lstatSync } from "node:fs";
 import postgres from "postgres";
-import type { Target } from "./config";
+import { target as configured, type Target } from "./config";
+import type { Transactions } from "./native";
+import { openDirect } from "./direct";
 import { postgresRepository } from "./postgres";
 
 const options = {
@@ -10,6 +12,8 @@ const options = {
   prepare: false, fetch_types: false, debug: false, onnotice: () => {},
 };
 
+export function pool(target: Extract<Target, {kind: "local"}>): postgres.Sql;
+export function pool(target: Target): Transactions;
 export function pool(target: Target) {
   if (target.kind === "local") {
     const dir = lstatSync(target.socket);
@@ -17,8 +21,10 @@ export function pool(target: Target) {
       throw Error("Invalid local Notes socket");
     return postgres({ ...options, host: target.socket, ssl: false });
   }
-  return postgres({ ...options, host: target.host, password: target.password,
-    ssl: { rejectUnauthorized: true, minVersion: "TLSv1.2", servername: target.host } });
+  const actual = configured();
+  if (actual?.kind !== "production" || JSON.stringify(actual) !== JSON.stringify(target))
+    throw Error("Unverified Notes target");
+  return openDirect("studio_notes_runtime", actual.password);
 }
 
 let current: { target: Target; repo: ReturnType<typeof postgresRepository> } | undefined;
