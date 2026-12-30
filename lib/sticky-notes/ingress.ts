@@ -6,6 +6,7 @@ import { onVercel, sharedMode } from "./mode";
 // extra proxies. Vercel overwrites X-Forwarded-For on this ingress.
 // https://vercel.com/docs/headers/request-headers
 export function ingress(request: Request) {
+  if (process.env.ARCHIVE_PRIVATE_QA === "hosted") return null;
   const mode = sharedMode();
   const host = request.headers.get("host");
   if (!mode || !host) return null;

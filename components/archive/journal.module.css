@@ -77,7 +77,9 @@
   flex: none;
 }
 
-.journal[data-archive-theme="dark"] :is(.wordmark, .mark) {
+.home { display: block; }
+
+.journal[data-archive-theme="dark"] :is(.home img, .mark) {
   filter: invert(1);
 }
 
@@ -235,11 +237,16 @@
 .actions { gap: 16px; }
 .actions :is(button, a) { position: relative; gap: 4px; }
 
-/* Align the line with the label in both the journal and the taller viewer buttons. */
-.actions :is(button, a)::after {
+/* Header labels have no leading icon. Photo actions reserve 14px for theirs. */
+.nav > button[aria-haspopup="dialog"],
+.contact a { position: relative; }
+
+.actions :is(button, a)::after,
+.nav > button[aria-haspopup="dialog"]::after,
+.contact a::after {
   content: "";
   position: absolute;
-  left: 14px;
+  left: 0;
   right: 0;
   top: calc(50% + 10px);
   height: 1px;
@@ -247,8 +254,12 @@
   opacity: 0;
 }
 
+.actions :is(button, a)::after { left: 14px; }
+
 @media (hover: hover) and (pointer: fine) {
-  .actions :is(button, a):hover::after { opacity: .82; }
+  .actions :is(button, a):hover::after,
+  .nav > button[aria-haspopup="dialog"]:hover::after,
+  .contact a:hover::after { opacity: .82; }
 }
 
 .actions :is(button:enabled, a):active::after { margin-top: 1px; opacity: .5; }

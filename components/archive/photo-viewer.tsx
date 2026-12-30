@@ -3,6 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useLenis } from "lenis/react";
 import Image from "next/image";
+import { Wordmark } from "./wordmark";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Photograph } from "./photograph";
 import { ArchiveActions } from "./archive-actions";
@@ -115,16 +116,34 @@ function ViewerPanel({ photos, artwork, initial }: Omit<ViewerProps, "themeSwitc
 }
 
 export default function PhotoViewer({ children, ...props }: ViewerProps & { children: ReactNode }) {
+  const lenis = useLenis();
+  const homeLink = useRef<HTMLAnchorElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const origin = useRef<{ button: HTMLButtonElement; scroll: number } | null>(null);
   const [initial, setInitial] = useState(0);
 
   const [writing, setWriting] = useState(false);
-  const dismiss = useRef<(() => void) | null>(null);
+  const dismiss = useRef<((home?: HTMLAnchorElement) => void) | null>(null);
 
   function close() {
     setOpen(false);
+  }
+
+  function goHome() {
+    if (open) {
+      // A logo click overrides the usual return to the triggering photograph.
+      origin.current = null;
+      close();
+      return;
+    }
+    scrollHome();
+  }
+
+  function scrollHome() {
+    homeLink.current?.focus({ preventScroll: true });
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function requestClose() {
@@ -146,6 +165,11 @@ export default function PhotoViewer({ children, ...props }: ViewerProps & { chil
 
   return (
     <ArchiveActions.Provider value={{
+      homeLink,
+      home: link => {
+        if (open && writing && dismiss.current) dismiss.current(link);
+        else goHome();
+      },
       view: (id, button) => show(id, button, false),
       write: (id, button) => show(id, button, true),
     }}>
@@ -159,7 +183,7 @@ export default function PhotoViewer({ children, ...props }: ViewerProps & { chil
           }}
           onCloseAutoFocus={event => {
             event.preventDefault();
-            if (!origin.current) return;
+            if (!origin.current) return scrollHome();
             const { button, scroll } = origin.current;
             button.focus({ preventScroll: true });
             window.scrollTo({ top: scroll, behavior: "instant" });
@@ -169,7 +193,7 @@ export default function PhotoViewer({ children, ...props }: ViewerProps & { chil
           <header className={journal.header}>
             <nav aria-label={writing ? "Postcard" : "Photo viewer"} className={journal.nav}>
               <span className={journal.wordmark}>
-                <Image unoptimized loading="eager" src={props.artwork.wordmark} alt="The Archive." width={98} height={30} />
+                <Wordmark src={props.artwork.wordmark} inDialog />
               </span>
               {props.themeSwitch}
               <button type="button" ref={closeRef} className={styles.close}
@@ -180,7 +204,7 @@ export default function PhotoViewer({ children, ...props }: ViewerProps & { chil
             </nav>
           </header>
           {writing
-            ? <Postcard {...props} initial={initial} close={close} dismiss={dismiss} />
+            ? <Postcard {...props} initial={initial} close={close} goHome={goHome} dismiss={dismiss} />
             : <ViewerPanel {...props} initial={initial} />}
         </Dialog.Content>
       </Dialog.Root>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Wordmark } from "./wordmark";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Journal, Plate } from "./photo-journal";
 import { useArchiveTheme } from "./archive-theme";
@@ -107,7 +108,7 @@ export default function Recipient({ artwork, photos, letter, returnHref }: {
         <header className={j.header}>
           <nav aria-label="Postcard" className={j.nav}>
             <h1 className={j.wordmark}>
-              <Image unoptimized loading="eager" src={artwork.wordmark} alt="The Archive." width={98} height={30} />
+              <Wordmark src={artwork.wordmark} href={returnHref} />
               <span className="sr-only">A postcard for you</span>
             </h1>
             {themeSwitch}

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Wordmark } from "./wordmark";
 import { Photograph } from "./photograph";
 import type { Photograph as PhotoRecord } from "@/content/collections";
 import { routes } from "@/content/routes";
@@ -103,7 +104,7 @@ export default function PhotoJournal({ journal }: { journal: Journal }) {
   const navigation = (
     <>
       <h1 className={styles.wordmark}>
-        <Image unoptimized loading="eager" src={artwork.wordmark} alt="The Archive." width={98} height={30} />
+        <Wordmark src={artwork.wordmark} />
       </h1>
       <PostcardButton>Send a postcard</PostcardButton>
       <span className={styles.contact}>{contact}</span>

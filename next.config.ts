@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { redirects, routes } from "./content/routes";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {"/archive":["./.archive-runtime/*.json"], "/review-media/*":["./.archive-runtime/*"], "/archive-preview/download/*":["./.archive-runtime/*.jpg","./.archive-runtime/*.json"]},
   sassOptions: { silenceDeprecations: ["legacy-js-api"] },
   // Match legacy URLs with or without "/" before normalizing canonical pages.
   skipTrailingSlashRedirect: true,

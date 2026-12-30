@@ -1,3 +1,4 @@
+import { review } from "./scripts/archive-preview/review";
 import { NextRequest, NextResponse } from "next/server";
 import { publicStudies, studyAt } from "@/content/portfolio";
 import { isProduction, metaURL } from "@/content/seo";
@@ -5,6 +6,8 @@ import { isProduction, metaURL } from "@/content/seo";
 // Restrict indexing to the canonical production host, including deployments
 // reached via their generated alias. Authorization stays in the server reader.
 export function middleware(request: NextRequest) {
+  const gated = review(request);
+  if (gated) return gated;
   const path = request.nextUrl.pathname;
   if (path.startsWith("/case-media/")) {
     const directory = path.split("/")[2];

@@ -17,7 +17,8 @@ type Props = {
   mockDelivery?: boolean;
   artwork: Journal["artwork"];
   close: () => void;
-  dismiss: MutableRefObject<(() => void) | null>;
+  goHome: () => void;
+  dismiss: MutableRefObject<((home?: HTMLAnchorElement) => void) | null>;
 };
 
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -108,11 +109,11 @@ function Confirmation({ photo, paper, keep, discard, opener }: {
   );
 }
 
-export default function Postcard({ photos, initial, artwork, close, dismiss, mockDelivery }: Props) {
+export default function Postcard({ photos, initial, artwork, close, goHome, dismiss, mockDelivery }: Props) {
   const art = artwork.postcard;
   const [screen, setScreen] = useState<Screen>(initial < 0 ? "pick" : "edit");
   const [index, setIndex] = useState(initial);
-  const [confirmOpener, setConfirmOpener] = useState<HTMLElement | null>(null);
+  const [confirmation, setConfirmation] = useState<{ opener: HTMLElement; discard: () => void } | null>(null);
   const [draft, setDraft] = useState({ email: "", name: "", message: "" });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -137,14 +138,17 @@ export default function Postcard({ photos, initial, artwork, close, dismiss, moc
   const submitted = sending || success;
   const status = sending ? "Sending…" : success ? "Sent" : "Send the postcard";
 
-  function cancel() {
-    if (busy.current) return;
-    if (screen === "change") setScreen("edit");
-    else if (sending) return;
-    else if (dirty && !success) {
-      const active = document.activeElement;
-      setConfirmOpener(active instanceof HTMLElement && active.closest('[role="dialog"]') ? active : change.current);
-    } else close();
+  function cancel(home?: HTMLAnchorElement) {
+    if (busy.current || sending) return;
+    if (!home && screen === "change") {
+      setScreen("edit");
+      return;
+    }
+    const leave = home ? goHome : close;
+    if (!dirty || success) return leave();
+    const active = document.activeElement;
+    const opener = home ?? (active instanceof HTMLElement && active.closest('[role="dialog"]') ? active : change.current);
+    if (opener) setConfirmation({ opener, discard: leave });
   }
 
   useLayoutEffect(() => {
@@ -272,7 +276,7 @@ export default function Postcard({ photos, initial, artwork, close, dismiss, moc
           success ? "Your postcard is on its way." : sending ? "Sending…" : "Write a postcard. " + photo.title}
       </Dialog.Description>
       {screen === "pick" || screen === "change" ? (
-        <Picker photos={photos} art={art} currentId={photo?.id} select={choose} cancel={cancel} />
+        <Picker photos={photos} art={art} currentId={photo?.id} select={choose} cancel={() => cancel()} />
       ) : screen === "selected" ? (
         <div className={s.selection}>
           <div ref={selected} className={s.enlarged}>
@@ -359,8 +363,8 @@ export default function Postcard({ photos, initial, artwork, close, dismiss, moc
           </div>
         </div>
       )}
-      {confirmOpener && <Confirmation photo={photo} paper={art.discard} opener={confirmOpener}
-        keep={() => setConfirmOpener(null)} discard={close} />}
+      {confirmation && <Confirmation photo={photo} paper={art.discard} {...confirmation}
+        keep={() => setConfirmation(null)} />}
     </>
   );
 }

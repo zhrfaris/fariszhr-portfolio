@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode, type RefObject } from "react";
 
 type Actions = {
+  homeLink: RefObject<HTMLAnchorElement>;
+  home: (link: HTMLAnchorElement) => void;
   view: (id: string, button: HTMLButtonElement) => void;
   write: (id: string | undefined, button: HTMLButtonElement) => void;
 };

@@ -67,3 +67,6 @@ next-env.d.ts
 *.zip
 *.pyc
 __pycache__/
+
+# Ephemeral server functions only. Never stage fetched originals or QA assets.
+/.archive-runtime/
