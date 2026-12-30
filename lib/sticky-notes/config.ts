@@ -1,5 +1,7 @@
 // Server configuration only. Both static rendering and the API use this gate.
 // No fallback to a shared project URL or to browser storage.
+import { runtimePreloadSafe } from "./preload-probe";
+
 type Env = Readonly<Record<string, string | undefined>>;
 export type Target =
   | { kind: "local"; socket: string }
@@ -20,12 +22,13 @@ export type TargetFailure = "disabled" | "sender" | "socket" | "vercel" | "envir
 
 function transportFailure(env: Env): TargetFailure | null {
   if (env.NODE_TLS_REJECT_UNAUTHORIZED === "0") return "tls";
-  const key = Object.keys(env).find(key => /^(PG[A-Z_]|OPENSSL_|SSL_CERT_|LD_PRELOAD)/.test(key) && env[key]);
-  if (!key) return null;
-  if (key.startsWith("PG")) return "pg";
-  if (key.startsWith("OPENSSL_")) return "openssl";
-  if (key.startsWith("SSL_CERT_")) return "cert";
-  return "preload";
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("LD_PRELOAD") && key !== "LD_PRELOAD") return "preload";
+    if (/^PG[A-Z_]/.test(key) && env[key]) return "pg";
+    if (key.startsWith("OPENSSL_") && env[key]) return "openssl";
+    if (key.startsWith("SSL_CERT_") && env[key]) return "cert";
+  }
+  return runtimePreloadSafe(env) ? null : "preload";
 }
 
 export function unsafeTransport(env: Env) {
@@ -42,6 +45,8 @@ export function target(env: Env = process.env, report?: (reason: TargetFailure) 
   const socket = env.STUDIO_NOTES_SOCKET;
   if (!env.VERCEL && !env.VERCEL_ENV && !env.VERCEL_TARGET_ENV && !env.VERCEL_URL &&
       socket && /^\/tmp\/studio-notes-[a-zA-Z0-9]+$/.test(socket) && !env.STUDIO_NOTES_PASSWORD) {
+    const failure = transportFailure(env);
+    if (failure) return reject(failure);
     return { kind: "local", socket };
   }
   const host = env.STUDIO_NOTES_DIRECT_HOST ?? "";
