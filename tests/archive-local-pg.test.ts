@@ -85,6 +85,12 @@ test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and qu
     await assert.rejects(a`SELECT * FROM archive.wakes`,{code:"42501"});
     const secret=randomBytes(32).toString("base64url");
     const vault=protect(secret);
+    const claimRecovery = () => api.allow(
+      {key:vault.tag("recovery-run","fixture"),limit:1,seconds:86400},
+      {key:vault.tag("recovery-budget","day"),limit:76,seconds:86400});
+    const claims=await Promise.allSettled(Array.from({length:8},claimRecovery));
+    assert.equal(claims.filter(c=>c.status==="fulfilled").length,1);
+    assert.ok(claims.every(c=>c.status==="fulfilled" || c.reason instanceof Limited));
     let calls=0;
     const mock={async send(){calls++;}};
     const page="https://example.invalid/archive/recipient";
