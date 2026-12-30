@@ -19,7 +19,10 @@ function explode(t: number) {
   return 1 + .05 * (1 - u * u * (3 - 2 * u));
 }
 
-export function hoverParts(host: HTMLElement, onClosed: () => void) {
+export function hoverParts(host: HTMLElement, inPlace: boolean, onClosed: () => void) {
+  // Hover stays in place. Tap and keyboard allow time for the focus transition.
+  const openMs = inPlace ? 280 : 440;
+  const closeMs = inPlace ? 140 : 195;
   const id = host.dataset.frame!;
   const parts = cuts[id];
   const image = host.querySelector("img")!;
@@ -103,7 +106,7 @@ export function hoverParts(host: HTMLElement, onClosed: () => void) {
     const from = progress;
     if (open && !from) draw(.025);
     const to = Number(open);
-    const duration = Math.max(90, (open ? 440 : 195) * Math.abs(to - from));
+    const duration = Math.max(90, (open ? openMs : closeMs) * Math.abs(to - from));
     const start = performance.now();
     function tick(now: number) {
       const time = Math.max(0, Math.min(1, (now - start) / duration));

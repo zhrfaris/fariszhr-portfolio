@@ -36,9 +36,9 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
   function setup() {
     animations.splice(0).forEach((a) => a.cancel());
     if (reduce.matches || typeof track.animate !== "function") return;
-    // Two copies, one shared transform. At 30 s the second copy is exactly
-    // where the first one started, including the original vertical offsets.
-    const timing = { duration: 30000, delay: 1100, iterations: Infinity, fill: "both" as const };
+    // One device passes every three seconds. Both copies and their fades
+    // share the same clock, including the handoff at the loop boundary.
+    const timing = { duration: count * 3000, iterations: Infinity, fill: "both" as const };
     animations.push(track.animate([
       { transform: "translate3d(0,0,0)" },
       { transform: `translate3d(-${period}%,${period}%,0)` },
@@ -95,7 +95,7 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
     art.setAttribute("aria-pressed", String(pin));
     const frame = slot.querySelector<HTMLElement>("[data-frame]")!;
     if (!reduce.matches && frame.querySelector("source")) {
-      const animation = hovers.get(slot) || hoverParts(frame, () => {
+      const animation = hovers.get(slot) || hoverParts(frame, pointer, () => {
         hovers.delete(slot);
         if (!selected) playback();
       });
