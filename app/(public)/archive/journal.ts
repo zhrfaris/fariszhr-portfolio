@@ -44,5 +44,5 @@ export async function loadJournal(): Promise<Journal> {
     close:{light:media("close-light.png"),dark:media("close-dark.png")},
     wordmark:media("wordmark.png"),download:media("download.png"),send:media("send.png")
   };
-  return { mockDelivery:true, intro:journal.intro, footer:journal.footer, chapters, artwork, contactHref:collaboration(profile.email) };
+  return { mockDelivery:"fixed-qa", intro:journal.intro, footer:journal.footer, chapters, artwork, contactHref:collaboration(profile.email) };
 }

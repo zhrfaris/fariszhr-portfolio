@@ -42,7 +42,7 @@ export type Journal = {
     send: string;
   };
   contactHref?: string;
-  mockDelivery?: boolean;
+  mockDelivery?: boolean | "fixed-qa";
 };
 
 function Collaboration({ href, children }: { href?: string; children: string }) {

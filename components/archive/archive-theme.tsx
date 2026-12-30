@@ -10,7 +10,7 @@ import styles from "./journal.module.css";
 type Props = {
   artwork: Journal["artwork"];
   photos: Plate[];
-  mockDelivery?: boolean;
+  mockDelivery?: Journal["mockDelivery"];
   navigation: ReactNode;
   children: ReactNode;
 };

@@ -2,10 +2,11 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import Image from "next/image";
-import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import type { Journal, Plate } from "./photo-journal";
 import { Photograph } from "./photograph";
 import { Stock, Seal, Print, Letterhead, revealCard } from "./postcard-paper";
+import { postcardIssue, qaRecipient, type PostcardField } from "./postcard-validation";
 import { postLetter } from "./postcard-motion";
 import s from "./postcard.module.css";
 
@@ -14,7 +15,7 @@ type Screen = "pick" | "change" | "selected" | "edit" | "sending" | "success";
 type Props = {
   photos: Plate[];
   initial: number;
-  mockDelivery?: boolean;
+  mockDelivery?: Journal["mockDelivery"];
   artwork: Journal["artwork"];
   close: () => void;
   goHome: () => void;
@@ -117,6 +118,18 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
   const [draft, setDraft] = useState({ email: "", name: "", message: "" });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [problem, setProblem] = useState<{field: PostcardField; focus: boolean}>();
+  const invalid = problem?.field;
+  const hintId = useId();
+  const errorId = useId();
+  const fixedQA = mockDelivery === "fixed-qa";
+  function fieldProps(field: PostcardField) {
+    return {
+      name: field,
+      "aria-invalid": invalid === field || undefined,
+      "aria-describedby": invalid === field ? errorId : field === "email" && fixedQA ? hintId : undefined,
+    };
+  }
   const attempt = useRef<{ id: string; draft: typeof draft; number: string } | null>(null);
   const busy = useRef(false);
   const retryButton = useRef<HTMLButtonElement>(null);
@@ -224,22 +237,26 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
   function choose(i: number) {
     changing.current = true;
     setError("");
+    setProblem(undefined);
     setIndex(i);
     setScreen(reduceMotion() ? "edit" : "selected");
   }
 
   useLayoutEffect(() => {
-    if (error && !pending) retryButton.current?.focus({ preventScroll: true });
-  }, [error, pending]);
+    if (!error || pending) return;
+    if (!problem) retryButton.current?.focus({ preventScroll: true });
+    else if (problem.focus) scroller.current?.querySelector<HTMLElement>(`[name="${problem.field}"]`)?.focus();
+  }, [error, problem, pending]);
 
   async function send() {
     if (!ready || screen !== "edit" || busy.current) return;
+    const issue = postcardIssue(draft, mockDelivery);
+    if (issue) {
+      setProblem({field:issue.field, focus:true});
+      setError(issue.text);
+      return;
+    }
     if (mockDelivery) {
-      // Keep accidental real addresses out of the local preview transport.
-      if (!draft.email.toLowerCase().endsWith(".invalid")) {
-        setError("Use a fictional address ending in .invalid for this preview.");
-        return;
-      }
       if (!attempt.current || attempt.current.draft !== draft || attempt.current.number !== photo.number) {
         attempt.current = { id: crypto.randomUUID(), draft, number: photo.number };
       }
@@ -254,7 +271,7 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
         });
         if (response.status !== 200 || !(await response.json()).sent) {
           setError(response.status === 429 ? "Please try again later. Your draft is still here." :
-            response.status === 400 ? "Check the address and message. Use up to 24 lines and keep email addresses out of the card." :
+            response.status === 400 ? "This postcard couldn’t be submitted. Your draft is still here." :
             "Delivery is unconfirmed. Retry this draft to check again.");
           return;
         }
@@ -288,8 +305,13 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
         </div>
       ) : (
         <div className={s.scroll} ref={scroller} data-lenis-prevent=""
-          onInput={() => { if (error) setError(""); }}>
-          {error && <p className={s.notice} role="alert">{error}</p>}
+          onInput={e => {
+            if (error && (!invalid || (e.target as HTMLElement).getAttribute("name") === invalid)) {
+              setError("");
+              setProblem(undefined);
+            }
+          }}>
+          {error && <p id={errorId} className={s.notice} role="alert">{error}</p>}
           <div className={s.stage} data-screen={screen}>
             {success ? (
               <div className={s.success}>
@@ -317,22 +339,28 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
                 </div>
                 <div className={s.back} ref={back}>
                   <Letterhead art={art} photo={photo} />
+                  {fixedQA && <small id={hintId} className={s.qaHint}>QA only · {qaRecipient}</small>}
                   <div className={s.address}>
                     <label><span>To</span>
-                      <input type="email" maxLength={254} required autoComplete="off" disabled={sending || pending}
-                        aria-label="Recipient’s email" placeholder={mockDelivery ? "name@example.invalid" : "Recipient’s email"} value={draft.email}
+                      <input {...fieldProps("email")} type="email" maxLength={254} required autoComplete="off" disabled={sending || pending}
+                        aria-label="Recipient’s email" placeholder={fixedQA ? "Email address" : mockDelivery ? "name@example.invalid" : "Recipient’s email"}
+                        onBlur={e => {
+                          if (!e.currentTarget.value || e.currentTarget.validity.valid) return;
+                          setProblem({field:"email", focus:false});
+                          setError(fixedQA ? "For this preview, enter " + qaRecipient + " in To." : "Enter a valid recipient email address in To.");
+                        }} value={draft.email}
                         onChange={e => {
                           setValidEmail(e.currentTarget.validity.valid);
                           setDraft({ ...draft, email: e.currentTarget.value });
                         }} />
                     </label>
                     <label><span>From</span>
-                      <input required autoComplete="off" disabled={sending || pending} maxLength={48} placeholder="Your name"
+                      <input {...fieldProps("name")} required autoComplete="off" disabled={sending || pending} maxLength={48} placeholder="Your name"
                         value={draft.name} onChange={e => setDraft({ ...draft, name: e.currentTarget.value })} />
                     </label>
                   </div>
                   <label className={s.message}><span>The message:</span>
-                    <textarea maxLength={700} required aria-label="Message" disabled={sending || pending} placeholder="Write your message"
+                    <textarea {...fieldProps("message")} maxLength={700} required aria-label="Message" disabled={sending || pending} placeholder="Write your message"
                       value={draft.message} onChange={e => setDraft({ ...draft, message: e.currentTarget.value })} />
                   </label>
                 </div>

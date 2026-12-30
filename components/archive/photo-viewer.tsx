@@ -18,7 +18,7 @@ type ViewerProps = {
   photos: Plate[];
   artwork: Journal["artwork"];
   themeSwitch: ReactNode;
-  mockDelivery?: boolean;
+  mockDelivery?: Journal["mockDelivery"];
 };
 
 export function OpenPhoto({ id, label, children, defer }: {
