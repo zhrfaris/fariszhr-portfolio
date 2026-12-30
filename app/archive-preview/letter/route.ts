@@ -1,3 +1,4 @@
-import { handle } from "@/scripts/archive-preview/combined";
+import { read } from "@/scripts/archive-preview/one/reader";
+
 export const dynamic="force-dynamic";
-export const POST=handle("view");
+export const POST=read;

@@ -1,4 +1,4 @@
-import { review } from "./scripts/archive-preview/review";
+import { review } from "./scripts/archive-preview/one/review";
 import { NextRequest, NextResponse } from "next/server";
 import { publicStudies, studyAt } from "@/content/portfolio";
 import { isProduction, metaURL } from "@/content/seo";

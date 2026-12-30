@@ -1,6 +1,6 @@
 // Private overlay only. The existing Studio deployment/SSO gate must run first.
 // Pins are trusted, independent server policy, never derived from request headers.
-import { exactTarget, integrated } from "./target";
+import { exactTarget, integrated, operatorPreview } from "./target";
 
 export type ReviewPins = { host: string; sha: string; until: number }; // Unix seconds
 export const cookie = "__Host-archive-review";
@@ -9,7 +9,7 @@ export const lifetime = 600;
 type HeaderSource = Pick<Headers, "get"|"has">;
 
 export function inWindow(h: HeaderSource, pin: ReviewPins) {
-  return integrated() && exactTarget(h) && pin.sha===process.env.ARCHIVE_PREVIEW_SHA &&
+  return (integrated() || operatorPreview()) && exactTarget(h) && pin.sha===process.env.ARCHIVE_PREVIEW_SHA &&
     pin.host===process.env.VERCEL_URL && pin.until===Math.floor(Number(process.env.ARCHIVE_REVIEW_END_MS)/1000)
     && pin.until>now();
 }

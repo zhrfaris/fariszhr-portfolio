@@ -1,6 +1,6 @@
 import "server-only";
 import postgres, { type TransactionSql } from "postgres";
-import { integrated } from "../target";
+import { integrated, operatorPreview } from "../target";
 
 export const directHost="ep-hidden-flower-bsldppnb.c-7.ap-southeast-1.aws.neon.tech";
 const poolHost="ep-hidden-flower-bsldppnb-pooler.c-7.ap-southeast-1.aws.neon.tech";
@@ -9,7 +9,7 @@ type Role = "archive_qa" | "sticky_notes_qa";
 
 // Use only the verified pool. The direct host is reserved for the operator.
 export function connection(role:Role, e=process.env) {
-  if (!integrated(e)) throw Error("Sandbox disabled");
+  if (!integrated(e) && !(role==="archive_qa" && operatorPreview(e))) throw Error("Sandbox disabled");
   const host=poolHost;
   return {
     host, port:5432, database:"neondb", username:role,
@@ -28,7 +28,7 @@ export function openSandbox(role:Role) {
     const current=connection(role);
     if (options.host!==current.host || current.password!==options.password) throw Error("Sandbox changed");
     await verifySession(tx, role);
-    if (!integrated()) throw Error("Sandbox expired");
+    if (!integrated() && !(role==="archive_qa" && operatorPreview())) throw Error("Sandbox expired");
   }
   return {db,check};
 }

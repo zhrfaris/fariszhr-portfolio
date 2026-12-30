@@ -1,3 +1,4 @@
+import { blocked, configured, mode } from "./one/policy";
 import { cutoff, sandboxSettings } from "./sandbox";
 // QA branch only. Vercel Deployment Protection is checked by the operator.
 // VERCEL_URL is the immutable deployment hostname, never a branch alias.
@@ -26,6 +27,8 @@ export function targetFailure(e:Env, now = Date.now()) {
   if (e.ARCHIVE_PREVIEW_SHA !== e.VERCEL_GIT_COMMIT_SHA) return "VERCEL_GIT_COMMIT_SHA";
   if (!/^[a-z0-9-]+\.vercel\.app$/.test(e.VERCEL_URL ?? "")) return "VERCEL_URL";
   if (e.NODE_TLS_REJECT_UNAUTHORIZED === "0") return "tls.disabled";
+  if (e.ORIGIN_QA_MODE===mode)
+    return end<=cutoff && configured(e) ? null : "one.invalid";
   if (e.ORIGIN_QA_MODE !== undefined) {
     if (end > cutoff || !sandboxSettings(e)) return "sandbox.invalid";
     return null;
@@ -46,7 +49,7 @@ export function exactTarget(h:HeadersIn) {
     h.get("x-forwarded-proto") === "https" &&
     // Vercel supplies Forwarded. In the pinned sandbox it has no authority
     // over the host, protocol, peer or redirects. Keep legacy policy intact.
-    (process.env.ORIGIN_QA_MODE === "synthetic" || !h.has("forwarded")) &&
+    (process.env.ORIGIN_QA_MODE===mode ? !blocked(h) : process.env.ORIGIN_QA_MODE === "synthetic" || !h.has("forwarded")) &&
     (!h.has("x-forwarded-host") || h.get("x-forwarded-host") === host) &&
     (!h.has("origin") || h.get("origin") === "https://"+host) &&
     (!h.has("sec-fetch-site") || ["none","same-origin"].includes(h.get("sec-fetch-site")!));
@@ -54,4 +57,8 @@ export function exactTarget(h:HeadersIn) {
 
 export function integrated(e:Env=process.env) {
   return e.ORIGIN_QA_MODE==="synthetic" && approved(e);
+}
+
+export function operatorPreview(e:Readonly<Record<string,string|undefined>>=process.env) {
+  return e.ORIGIN_QA_MODE===mode && approved(e);
 }
