@@ -2,106 +2,49 @@
 
 import Image from "next/image";
 import { Wordmark } from "./wordmark";
-import { useLayoutEffect, useRef, useState } from "react";
+import { Download } from "./download";
 import type { Journal, Plate } from "./photo-journal";
 import { useArchiveTheme } from "./archive-theme";
-import { Print, Stock, Letterhead, revealCard } from "./postcard-paper";
+import { Seal, Stock } from "./postcard-paper";
 import { Photograph } from "./photograph";
 import j from "./journal.module.css";
 import v from "./viewer.module.css";
-import s from "./postcard.module.css";
+
 import r from "./recipient.module.css";
 
 export type Letter = { number: string; to: string; from: string; message: string };
 
-function ReceivedCard({ art, photo, letter, credit }: {
-  credit?: string;
-  art: Journal["artwork"]["postcard"]; photo: Plate; letter: Letter;
+function ReceivedCard({ artwork, photo, letter, dark }: {
+  artwork: Journal["artwork"]; photo: Plate; letter: Letter; dark: boolean;
 }) {
-  const [opened, setOpened] = useState(false);
-  const print = useRef<HTMLDivElement>(null);
-  const from = useRef<DOMRect | null>(null);
-  const front = useRef<HTMLDivElement>(null);
-  const back = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const sheet = back.current;
-    if (!opened || !sheet) return;
-    const fields = sheet.querySelectorAll<HTMLElement>("dd, p");
-    const check = () => fields.forEach(field => {
-      if (field.scrollHeight > field.clientHeight + 1 || field.scrollWidth > field.clientWidth + 1) {
-        field.tabIndex = 0;
-      } else {
-        field.removeAttribute("tabindex");
-      }
-    });
-    const observer = new ResizeObserver(check);
-    fields.forEach(field => observer.observe(field));
-    check();
-    return () => observer.disconnect();
-  }, [opened]);
-
-  useLayoutEffect(() => {
-    if (!opened) return;
-    back.current?.focus({ preventScroll: true });
-    if (from.current && front.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return revealCard(front.current, back.current, from.current);
-    }
-  }, [opened]);
-
-  if (!opened) {
-    return (
-      <div className={s.selection + " " + r.closed}>
-        <div className={s.enlarged} ref={print}>
-          <Stock src={art.paper} />
-          <Photograph className={s.picture} slot="selected" photo={photo} priority="high" />
-        </div>
-        <div className={s.caption}>
-          <span>[{photo.number}]</span>{photo.title}
-          <button type="button" onClick={() => {
-            from.current = print.current?.getBoundingClientRect() ?? null;
-            setOpened(true);
-          }}>Open postcard</button>
-        </div>
-      </div>
-    );
-  }
-
+  const art = artwork.postcard;
   return (
-    <div className={s.scroll + " " + r.scroller} data-lenis-prevent="">
-      <div className={s.stage + " " + r.opened}>
-        <div className={s.cards + " " + r.cards}>
-          <div className={s.front + " " + r.print} ref={front}><Print art={art} photo={photo} /></div>
-          <div className={s.frontLabel + " " + r.label}>
-            <div className={s.caption}><span>[Front]</span>{photo.title}</div>
-          </div>
-          <div className={s.back + " " + r.message} ref={back} tabIndex={-1} role="region"
-            aria-label="Postcard">
-            <Letterhead art={art} photo={photo} />
-            <dl className={s.address}>
-              <div className={s.field}><dt>To</dt><dd className={s.value}>{letter.to}</dd></div>
-              <div className={s.field}><dt>From</dt><dd className={s.value}>{letter.from}</dd></div>
-            </dl>
-            <div className={s.message + " " + s.field}>
-              <span>The message:</span>
-              <p className={s.note}>{letter.message}</p>
-            </div>
-          </div>
-          <div className={s.backLabel + " " + r.label}>
-            <div className={s.caption}>
-              <span>[Back]</span>The message
-            </div>
-          </div>
-        </div>
+    <main className={r.card} aria-label="Postcard">
+      <div className={r.print}><Stock src={art.paper} /></div>
+      <div className={r.sheet}><Stock src={art.paper} /></div>
+      <div className={r.vertical}><Stock src="/archive/recipient-stock.svg" /></div>
+      <div className={r.head}>
+        <Image unoptimized src={art.letterhead} width={110} height={12} alt="POST CARD" />
+        <Seal photo={photo} />
       </div>
-      {credit && photo.downloadHref && (
-        <footer className={r.footer}>
-          <a href={photo.downloadHref} download>Download</a>
-          <a href="/archive">Visit the Archive</a>
-          <p className={r.credit}>{credit}</p>
-        </footer>
-      )}
-    </div>
+      <Photograph className={r.photo} slot="card" photo={photo} priority="high" />
+      <div className={r.fields}>
+        <dl>
+          <div><dt>To</dt><dd>{letter.to}</dd></div>
+          <div><dt>From</dt><dd>{letter.from}</dd></div>
+        </dl>
+        <div><span>The message:</span><p>{letter.message}</p></div>
+      </div>
+      <footer className={r.footer}>
+        {photo.downloadHref && <Download href={photo.downloadHref}>
+          <Image unoptimized src={artwork.download} alt="" width={13} height={13} />Download
+        </Download>}
+        <a href={dark ? "/archive#dark" : "/archive"} target="_blank" rel="noopener noreferrer">
+          <u>Visit The Archive</u><Image unoptimized src="/archive/open-journal.svg" width={16} height={16} alt="" />
+        </a>
+      </footer>
+      <p className={r.credit}>Photographs © 2026 Faris Azhar</p>
+    </main>
   );
 }
 
@@ -114,7 +57,7 @@ const recovery = {
 };
 export type LetterFailure = keyof typeof recovery;
 
-export default function Recipient({ artwork, photos, letter, returnHref, credit, failure = "unavailable", retry }: {
+export default function Recipient({ artwork, photos, letter, returnHref, failure = "unavailable", retry }: {
   failure?: LetterFailure;
   retry?: () => void;
   credit?: string;
@@ -125,7 +68,7 @@ export default function Recipient({ artwork, photos, letter, returnHref, credit,
   const photo = photos.find(p => p.number === letter?.number);
   return (
     <div className={j.journal} data-archive-theme={dark ? "dark" : "light"}>
-      <div className={v.viewer}>
+      <div className={v.viewer + " " + r.reader} data-lenis-prevent="">
         <header className={j.header}>
           <nav aria-label="Postcard" className={j.nav}>
             <h1 className={j.wordmark}>
@@ -133,13 +76,9 @@ export default function Recipient({ artwork, photos, letter, returnHref, credit,
               <span className="sr-only">A postcard for you</span>
             </h1>
             {themeSwitch}
-            <a className={v.close} href={returnHref} aria-label="Back to The Archive">
-              <Image unoptimized src={artwork.close.light} alt="" width={42} height={42} className={j.light} />
-              <Image unoptimized src={artwork.close.dark} alt="" width={40} height={40} className={j.dark} />
-            </a>
           </nav>
         </header>
-        {letter && photo ? <ReceivedCard key={photo.id} credit={credit} art={artwork.postcard} photo={photo} letter={letter} />
+        {letter && photo ? <ReceivedCard key={photo.id} dark={dark} artwork={artwork} photo={photo} letter={letter} />
           : <div className={r.status} role="status">
             {letter === undefined ? "Opening your postcard…" : <>
               <div className={r.paper} aria-hidden="true">

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Journal, Plate } from "./photo-journal";
 import PhotoViewer from "./photo-viewer";
@@ -18,6 +18,9 @@ type Props = {
 export function useArchiveTheme(artwork: Props["artwork"]) {
   const { switches } = artwork;
   const [dark, setDark] = useState(false);
+  useEffect(() => {
+    if (location.pathname === "/archive" && location.hash === "#dark") setDark(true);
+  }, []);
   const switching = useRef(false);
 
   async function toggle(button: HTMLButtonElement) {
