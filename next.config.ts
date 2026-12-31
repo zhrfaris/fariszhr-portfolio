@@ -3,6 +3,9 @@ import { redirects, routes } from "./content/routes";
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
+    "/mpmd": ["./private-runtime/mpmd/study.json"],
+    "/saved-address": ["./private-runtime/saved-address/study.json"],
+    "/case-art/**/*": ["./private-runtime/**/*"],
     "/api/studio-expire": ["./vendor/studio-pq/**/*"],
     "/api/notes": ["./vendor/studio-pq/**/*"],
     "/api/archive/*": ["./vendor/studio-pq/**/*"],

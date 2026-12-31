@@ -15,6 +15,8 @@ export default function Page() {
       aria-labelledby="experience-title"
     >
       <div className="experience-mat">
+        <div className="studio-cork" aria-hidden="true" />
+        <div className="studio-lamp" aria-hidden="true" />
         <div className="mat-markings" aria-hidden="true">
           <div className="angle-arc"></div>
           <span

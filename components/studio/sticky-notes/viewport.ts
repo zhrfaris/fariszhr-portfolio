@@ -1,7 +1,7 @@
 import type { Layout } from "./model";
 
 export type Frame = { width: number; height: number };
-export type Camera = { x: number; y: number; mobile: boolean };
+export type Camera = { x: number; y: number; mobile: boolean; scale?: number };
 export type Area = { layout: Layout; left: number; top: number; right: number; bottom: number };
 
 export function initialCamera(previous: Camera | null, mobile: boolean): Camera {
@@ -9,14 +9,34 @@ export function initialCamera(previous: Camera | null, mobile: boolean): Camera 
   return { x: mobile ? -196.5 : -795, y: mobile ? -426 : -409, mobile };
 }
 
-// World coordinates use the same rounded origin as the compositor.
+// Camera offsets stay in CSS pixels. Invert the very same rounded origin
+// used by the compositor for viewport queries and paper culling.
+export function cameraOrigin(camera: Camera, frame: Frame) {
+  // A pinch can leave a half-pixel just below the tie. Normalize floating
+  // point noise before rounding so a long round trip cannot move it by 1px.
+  const pixel = (v: number) => Math.round(Math.round(v * 1e6) / 1e6);
+  return { x: pixel(frame.width / 2 + camera.x), y: pixel(frame.height / 2 + camera.y) };
+}
+
 export function viewport(camera: Camera, frame: Frame, margin = 0): Area {
-  const left = -Math.round(frame.width / 2 + camera.x);
-  const top = -Math.round(frame.height / 2 + camera.y);
+  const scale = camera.scale ?? 1;
+  const { x, y } = cameraOrigin(camera, frame);
   return {
     layout: camera.mobile ? "mobile" : "desktop",
-    left: left - margin, top: top - margin,
-    right: left + frame.width + margin, bottom: top + frame.height + margin,
+    left: Math.floor(-x / scale) - margin, top: Math.floor(-y / scale) - margin,
+    right: Math.ceil((frame.width - x) / scale) + margin,
+    bottom: Math.ceil((frame.height - y) / scale) + margin,
+  };
+}
+
+export function zoomAt(camera: Camera, frame: Frame, factor: number, x: number, y: number): Camera {
+  const previous = camera.scale ?? 1;
+  const scale = Math.min(3, Math.max(0.5, previous * factor));
+  const delta = 1 - scale / previous;
+  return {
+    ...camera, scale,
+    x: camera.x + delta * (x - frame.width / 2 - camera.x),
+    y: camera.y + delta * (y - frame.height / 2 - camera.y),
   };
 }
 

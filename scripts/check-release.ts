@@ -1,38 +1,24 @@
-import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { lstat, readdir, readFile } from "node:fs/promises";
-import { publicStudies, restrictedStudies } from "../content/portfolio";
+import { packagedTarget } from "../lib/cases/packaged-target";
+import { restrictedStudies } from "../content/portfolio";
 import { checkPublicMedia } from "./public-media";
 
-// Intro-only release. No storage materialization or session verification.
 async function main() {
-  assert.deepEqual(publicStudies.map(s => s.directory), ["atlas"]);
-  assert.deepEqual(restrictedStudies.map(s => s.directory).sort(), ["mpmd", "saved-address"]);
+  if ((process.env.VERCEL === "1" || process.env.VERCEL_ENV) && !packagedTarget())
+    throw Error("Unapproved private build target");
   await checkPublicMedia();
-  await assert.rejects(lstat("private-runtime"), { code: "ENOENT" });
-  const hash = createHash("sha256");
-  async function files(root: string): Promise<string[]> {
-    assert((await lstat(root)).isDirectory());
-    const result: string[] = [];
-    for (const name of await readdir(root)) {
-      const path = root + "/" + name;
-      const stat = await lstat(path);
-      if (stat.isDirectory()) result.push(...await files(path));
-      else {
-        assert(stat.isFile());
-        result.push(path);
-      }
-    }
-    return result;
+  if (!restrictedStudies.length) return;
+  const { deployed } = await import("../lib/cases/firewall");
+  if (process.argv.includes("--if-hosted") && !deployed()) return;
+  const { releaseIssues } = await import("../lib/cases/release");
+  const issues = releaseIssues();
+  if (issues.length) throw Error("Release configuration incomplete " + issues.join(", "));
+  if (process.argv.includes("--materialize") && packagedTarget() === "production") {
+    const { materialize } = await import("./materialize");
+    await materialize().catch(() => { throw Error("Private release unavailable or invalid"); });
   }
-  const paths = [...await files("content/intros"), ...await files("public/case-intro")].sort();
-  for (const path of paths) {
-    hash.update(path).update("\0").update(createHash("sha256").update(await readFile(path)).digest());
-  }
-  assert.equal(hash.digest("hex"), "61c88d7a2f1f1d398ce5cf2de2cdca05bc902e9e5aae725d8cf51dee1fe5fb12");
 }
 
-main().catch(() => {
-  console.error("Intro-only release validation failed");
+main().catch((error) => {
+  console.error(error.message);
   process.exitCode = 1;
 });

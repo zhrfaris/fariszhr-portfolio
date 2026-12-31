@@ -1,9 +1,10 @@
+import { NotFoundScope } from "@/components/studio/not-found-scope";
 import { Button } from "@/components/shadcn/button";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
-const NotFound = () => {
+const OriginalNotFound = () => {
   return (
     <div className="min-h-screen grid place-items-center pb-[20vh]">
       <div className="flex flex-col lg:flex-row items-center justify-center lg:gap-12 max-w-screen-xl px-6">
@@ -33,4 +34,6 @@ const NotFound = () => {
   );
 };
 
-export default NotFound;
+export default function NotFound() {
+  return <NotFoundScope><OriginalNotFound /></NotFoundScope>;
+}

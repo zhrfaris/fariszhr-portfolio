@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
+import { ThemePicker } from "@/components/studio/theme";
 import StickyNotes from "@/components/studio/sticky-notes";
 import type { CSSProperties } from "react";
 import { profile } from "@/content/profile";
@@ -62,6 +63,8 @@ function Workbench() {
         ></span>
       </div>
 
+      <div className="studio-cork" aria-hidden="true" />
+      <div className="studio-lamp" aria-hidden="true" />
       <div className="workbench">
         <div className="studio-composition">
           <main className="mat-frame">
@@ -179,9 +182,11 @@ function Workbench() {
                 <FooterArrow />
               </a>
             </nav>
+            <ThemePicker location="footer" />
           </footer>
         </div>
       </div>
+      <StickyNotes />
     </div>
   );
 }
@@ -190,7 +195,7 @@ export default function Page() {
   return (
     <>
       <Workbench />
-      <StickyNotes />
+      <ThemePicker location="home" />
     </>
   );
 }

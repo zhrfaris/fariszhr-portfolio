@@ -1,3 +1,4 @@
+import { packagedTarget } from "./packaged-target";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readFile, realpath, stat } from "node:fs/promises";
@@ -28,19 +29,32 @@ function key(dir: string, file: string) {
 // Packages are read-only for the lifetime of the process. Verify video via a
 // stream once per file revision, then serve byte ranges without buffering it.
 export function localStorage(path: string): Storage {
+  return filesystem(path, false);
+}
+const pins = new Map([
+  ["mpmd", "772f3a2a453e29ab72ee073e5a550860dcd0509e71035a432054c9ee032066a8"],
+  ["saved-address", "6977eb2db54391d0d99dbec6b45a0dad45607395a077413a7fdf9727492cb80e"],
+]);
+export const manifestPin = (directory: string) => pins.get(directory);
+function filesystem(path: string, packaged: boolean): Storage {
   if (!isAbsolute(path)) throw Error("Expected an absolute private root");
   const verified = new Map<string, string>();
   async function locate(dir: string, file: string) {
     const root = await realpath(path);
     const cwd = resolve(process.cwd());
     const target = join(root, key(dir, file));
-    if (root === cwd || root.startsWith(cwd + sep) || await realpath(target) !== target)
+    const invalid = packaged
+      ? root !== join(cwd, "private-runtime") || !pins.has(dir)
+      : root === cwd || root.startsWith(cwd + sep);
+    if (invalid || await realpath(target) !== target || !(await stat(target)).isFile())
       throw Error("Unsafe package location");
     return target;
   }
   return {
     async manifest(entry) {
-      return readFile(await locate(entry.directory, "study.json"), "utf8");
+      const bytes = await readFile(await locate(entry.directory, "study.json"));
+      if (packaged && sha256(bytes) !== pins.get(entry.directory)) throw Error("Bad manifest");
+      return bytes.toString("utf8");
     },
     async media(dir, file, hash) {
       const target = await locate(dir, file);
@@ -132,7 +146,13 @@ export function r2Storage(): Storage {
 }
 
 export function configuredStorage(): Storage {
-  if ((process.env.VERCEL_ENV || process.env.VERCEL === "1") && process.env.CASE_STORAGE !== "r2")
+  const hosted = !!process.env.VERCEL_ENV || process.env.VERCEL === "1";
+  if (process.env.CASE_STORAGE === "packaged") {
+    if (hosted && !packagedTarget())
+      throw Error("Unapproved packaged source");
+    return filesystem(join(process.cwd(), "private-runtime"), true);
+  }
+  if (hosted && process.env.CASE_STORAGE !== "r2")
     throw Error("Hosted releases require private R2 storage");
   switch (process.env.CASE_STORAGE ?? "local") {
     case "local": return localStorage(required("CASE_STUDY_ROOT"));

@@ -1,14 +1,14 @@
 import styles from "./notes.module.css";
 
-type TabsProps = { write: () => void; browse?: () => void };
+type TabsProps = { write: () => void; loading?: boolean; browse?: () => void };
 
-export function Tabs({ write, browse }: TabsProps) {
-  const backing = <span className={styles.backing}>{browse && "View all notes"}</span>;
+export function Tabs({ write, browse, loading }: TabsProps) {
+  const backing = <span className={styles.backing}>{browse && (loading ? "Loading…" : "View all notes")}</span>;
   return (
     <div className={styles.dock}>
       <div className={styles.tabs}>
         {browse ? (
-          <button type="button" className={styles.browse} onClick={browse}>{backing}</button>
+          <button type="button" className={styles.browse} aria-busy={loading} onClick={browse}>{backing}</button>
         ) : (
           <div className={styles.browse} aria-hidden="true">{backing}</div>
         )}

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "tsx scripts/check-release.ts --if-hosted && next dev",
-    "build": "tsx scripts/check-release.ts --if-hosted && next build",
+    "build": "tsx scripts/check-release.ts --if-hosted --materialize && tsx scripts/check-packages.ts && next build && tsx scripts/check-output.ts && node scripts/private-traces.mjs",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit --incremental false",

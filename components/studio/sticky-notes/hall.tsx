@@ -3,8 +3,9 @@ import {
   type MutableRefObject, type PointerEvent, type KeyboardEvent,
 } from "react";
 import { bounds, type Paper } from "./layout";
-import { initialCamera, type Area, type Camera, type Frame } from "./viewport";
+import { cameraOrigin, initialCamera, zoomAt, type Area, type Camera, type Frame } from "./viewport";
 import { syncWindow } from "./window-sync";
+import { ThemePicker } from "../theme";
 import { Tabs } from "./tabs";
 import type { Note, PlacedNote } from "./model";
 import { dismiss } from "./motion";
@@ -89,18 +90,23 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   const [frame, setFrame] = useState<Frame>({ width: innerWidth, height: innerHeight });
   const mobile = frame.width < 650;
   const [papers, setPapers] = useState<RenderPaper[]>([]);
-  const [offset, setOffset] = useState<Point>({ x: 0, y: 0 });
+  const [offset, setOffset] = useState<Camera>({ x: 0, y: 0, mobile });
+  const cork = useRef<HTMLDivElement>(null);
+  const pegboard = useRef<HTMLSpanElement>(null);
+  const grain = useRef<HTMLDivElement>(null);
+  const micro = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const pending = useRef(false);
   const latest = useRef<string | null>(null);
-  const drag = useRef<(Point & { pointer: number }) | null>(null);
+  const pointers = useRef(new Map<number, Point>());
   const raf = useRef(0);
+  const [readFailed, setReadFailed] = useState(false);
   const reader = useRef<ReturnType<typeof syncWindow> | null>(null);
 
   useLayoutEffect(() => {
     // A successful attachment supersedes every read from the prior camera.
-    const current = reader.current = syncWindow(opening, onRead);
+    const current = reader.current = syncWindow(opening, onRead, setReadFailed);
     return () => {
       current.dispose();
       reader.current = null;
@@ -171,31 +177,56 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     if (paper) stick(newest.current, paper, frame, camera.current);
   }, [papers, camera, frame, placing]);
 
-  // Move the two compositor layers in lockstep. Only reconcile the visible
-  // set after travelling into the overscan buffer, not on every pointer event.
-  const paint = useCallback((point: Point) => {
-    const x = Math.round(frame.width / 2 + point.x);
-    const y = Math.round(frame.height / 2 + point.y);
-    if (grid.current) grid.current.style.transform =
-      `translate(${x % 120}px, ${(y + (mobile ? 12 : 98)) % 120}px)`;
-    if (world.current) world.current.style.transform = `translate(${x}px, ${y}px)`;
+  // Keep each texture within one repeat of the viewport, even very far
+  // from the origin. Only the translations change during normal panning.
+  const paint = useCallback((point: Camera) => {
+    const { x, y } = cameraOrigin(point, frame);
+    const scale = point.scale ?? 1;
+    const transform = (dx: number, dy: number) =>
+      `translate(${dx}px, ${dy}px)` + (scale === 1 ? "" : ` scale(${scale})`);
+    const tile = (layer: HTMLElement | null, width: number, height: number, phase = 0) => {
+      if (!layer) return;
+      const wrap = (v: number, period: number) => v - Math.ceil(v / period) * period;
+      layer.style.width = Math.ceil(frame.width / scale) + width + 1 + "px";
+      layer.style.height = Math.ceil(frame.height / scale) + height + 1 + "px";
+      layer.style.transform = transform(wrap(x, width * scale), wrap(y + phase * scale, height * scale));
+    };
+    tile(pegboard.current, 80, 80);
+    tile(grid.current, 120, 120, mobile ? 12 : 98);
+    if (mobile) {
+      tile(cork.current, 280, 280);
+      tile(grain.current, 557, 287);
+      tile(micro.current, 557, 287);
+    } else if (cork.current) {
+      // Cache all three desktop textures on a single moving surface. Rebase
+      // in whole 280px cork repeats, preserving the grain's independent phase.
+      const width = 840, height = 560;
+      tile(cork.current, width, height);
+      const dx = Math.ceil(x / (width * scale)) * width % 557;
+      const dy = Math.ceil(y / (height * scale)) * height % 287;
+      cork.current.style.backgroundPosition = `${dx}px ${dy}px, ${dx}px ${dy}px, 0 0`;
+    }
+    if (world.current) world.current.style.transform = transform(x, y);
   }, [frame, mobile]);
 
   useLayoutEffect(() => {
     if (camera.current) paint(camera.current);
   }, [offset, camera, paint]);
 
-  const pan = useCallback((dx: number, dy: number) => {
+  const pan = useCallback((dx: number, dy: number, factor = 1, anchor?: Point) => {
     const previous = camera.current;
     if (!previous) return;
-    camera.current = { ...previous, x: previous.x + dx, y: previous.y + dy };
+    const next = anchor ? zoomAt(previous, frame, factor, anchor.x, anchor.y) : previous;
+    camera.current = { ...next, x: next.x + dx, y: next.y + dy };
     if (!raf.current) {
       raf.current = requestAnimationFrame(() => {
         raf.current = 0;
         const point = camera.current!;
         paint(point);
         reader.current?.move(point, frame);
-        setOffset(old => Math.abs(old.x - point.x) > 72 || Math.abs(old.y - point.y) > 72 ? point : old);
+        const threshold = 72 * (point.scale ?? 1);
+        setOffset(old => old.scale !== point.scale || Math.abs(old.x - point.x) > threshold ||
+          Math.abs(old.y - point.y) > threshold ? point : old);
       });
     }
   }, [camera, frame, paint]);
@@ -203,10 +234,11 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   useEffect(() => {
     const surface = canvas.current!;
     function scroll(event: WheelEvent) {
-      if (event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? surface.clientHeight : 1;
-      if (event.shiftKey && !event.deltaX) pan(-event.deltaY * units, 0);
+      if (event.ctrlKey || event.metaKey) {
+        pan(0, 0, Math.exp(-event.deltaY * units * 0.005), { x: event.clientX, y: event.clientY });
+      } else if (event.shiftKey && !event.deltaX) pan(-event.deltaY * units, 0);
       else pan(-event.deltaX * units, -event.deltaY * units);
     }
     surface.addEventListener("wheel", scroll, { passive: false });
@@ -214,18 +246,31 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   }, [pan]);
 
   function start(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (event.button !== 0 || pointers.current.size >= 2) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, y: event.clientY, pointer: event.pointerId };
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     event.currentTarget.dataset.drag = "true";
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
-    const last = drag.current;
-    if (last?.pointer !== event.pointerId) return;
-    pan(event.clientX - last.x, event.clientY - last.y);
-    last.x = event.clientX;
-    last.y = event.clientY;
+    const active = pointers.current;
+    const last = active.get(event.pointerId);
+    if (!last) return;
+    const x = event.clientX, y = event.clientY;
+    const other = [...active.values()].find(p => p !== last);
+    if (other) {
+      const distance = Math.hypot(last.x - other.x, last.y - other.y);
+      if (distance > 0) {
+        pan((x - last.x) / 2, (y - last.y) / 2, Math.hypot(x - other.x, y - other.y) / distance,
+          { x: (last.x + other.x) / 2, y: (last.y + other.y) / 2 });
+      }
+    } else pan(x - last.x, y - last.y);
+    active.set(event.pointerId, { x, y });
+  }
+
+  function end(event: PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId);
+    if (!pointers.current.size) delete event.currentTarget.dataset.drag;
   }
 
   function onKey(event: KeyboardEvent) {
@@ -242,21 +287,29 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     dismiss(dialog.current!, back, 180);
   }
 
-  const originX = frame.width / 2 + offset.x;
-  const originY = frame.height / 2 + offset.y;
+  const scale = offset.scale ?? 1;
+  const { x: originX, y: originY } = cameraOrigin(offset, frame);
   return (
-    <dialog ref={dialog} className={styles.hall} aria-labelledby="hall-title"
+    <dialog data-studio="" ref={dialog} className={styles.hall} aria-labelledby="hall-title"
       onCancel={event => { event.preventDefault(); returnHome(); }}>
       <div ref={canvas} className={styles.canvas} tabIndex={0} aria-label="Notes canvas"
         role="region" onKeyDown={onKey} onPointerDown={start} onPointerMove={move}
-        onLostPointerCapture={event => { drag.current = null; delete event.currentTarget.dataset.drag; }}>
+        onLostPointerCapture={end}>
         <div ref={grid} className={styles.grid} />
+        <div className="studio-cork" aria-hidden="true">
+          <div className={styles.texture} ref={cork} />
+          {mobile && <>
+            <div className={styles.texture} ref={grain} />
+            <div className={styles.texture} ref={micro} />
+          </>}
+          <span className={`${styles.texture} studio-pegboard`} ref={pegboard} />
+        </div>
         <div ref={world} className={styles.world}>
           {papers.map(paper => {
-            const x = originX + paper.x;
-            const y = originY + paper.y;
-            const mx = paper.halfWidth + 80;
-            const my = paper.halfHeight + 80;
+            const x = originX + paper.x * scale;
+            const y = originY + paper.y * scale;
+            const mx = (paper.halfWidth + 80) * scale;
+            const my = (paper.halfHeight + 80) * scale;
             if (x < -mx || x > frame.width + mx || y < -my || y > frame.height + my) return null;
             return (
               <div key={paper.id} className={styles.position} style={{ left: paper.x, top: paper.y }}>
@@ -274,11 +327,18 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
       </div>
       <div ref={measuring} className={styles.measure} aria-hidden="true" />
       <div className={styles.contrast} />
+      <div className="studio-lamp" aria-hidden="true" />
       <header className={styles.heading}>
         <h2 id="hall-title">Hall of Notes</h2>
         <button type="button" onClick={returnHome}>Back to The Studio</button>
       </header>
+      {readFailed && (
+        <span className={styles.loadError} role="alert">
+          Some notes didn’t load. <button type="button" onClick={() => reader.current?.retry()}>Try again</button>
+        </span>
+      )}
       <Tabs write={write} />
+      <ThemePicker location="hall" />
     </dialog>
   );
 }

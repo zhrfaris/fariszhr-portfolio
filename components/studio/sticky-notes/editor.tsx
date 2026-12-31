@@ -22,25 +22,22 @@ function useCountdown(until: number) {
 }
 
 function Feedback({ failure, seconds }: { failure: NonNullable<SendFailure>; seconds: number }) {
-  const label = failure === "failed" ? "Couldn’t send. Try again."
+  const wait = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  const label = failure === "failed" ? "Couldn’t send your note. Try again."
     : seconds <= 0 ? "You can try again now."
-    : failure.duplicate ? "Duplicate note." : "Too many notes.";
-  return (
-    <span className={styles.feedback}>
-      <span role="alert">{label}</span>
-      {seconds > 0 && <span> Wait {seconds > 60 ? Math.ceil(seconds / 60) + "m" : seconds + "s"}.</span>}
-    </span>
-  );
+    : failure.duplicate ? "You’ve already sent this note." : "Please wait " + wait + " before sending.";
+  return <span className={styles.feedback} role="status">{label}</span>;
 }
 
 type Props = {
+  sending: boolean;
   failure: SendFailure;
   onAttach: (note: Note) => void;
   onClose: () => void;
   fromHall: boolean;
 };
 
-export function Editor({ failure, onAttach, onClose, fromHall }: Props) {
+export function Editor({ sending, failure, onAttach, onClose, fromHall }: Props) {
   const modal = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
@@ -85,13 +82,13 @@ export function Editor({ failure, onAttach, onClose, fromHall }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (blocked || composing.current || modal.current?.dataset.closing) return;
+    if (sending || blocked || composing.current || modal.current?.dataset.closing) return;
     const body = limit(message, "message");
     if (body.trim()) onAttach({ message: body, name: limit(name, "name").trim() });
   }
 
   return (
-    <dialog ref={modal} className={styles.editor} aria-labelledby="note-title"
+    <dialog data-studio="" ref={modal} className={styles.editor} aria-labelledby="note-title"
       data-from-hall={fromHall} onCancel={event => { event.preventDefault(); close(); }}>
       <form className={styles.sheet} onSubmit={submit} onCompositionStart={() => { composing.current = true; }}>
         <header>
@@ -99,21 +96,23 @@ export function Editor({ failure, onAttach, onClose, fromHall }: Props) {
           <button className={styles.close} type="button" aria-label="Close note" onClick={close} />
         </header>
         <div className={styles.writing}>
-          <textarea aria-label="Message" aria-describedby="note-count" value={message}
+          <textarea readOnly={sending} aria-label="Message" aria-describedby="note-count" value={message}
             placeholder="Write your message…" rows={4}
             onChange={e => update("message", e.currentTarget)}
             onCompositionEnd={e => { composing.current = false; update("message", e.currentTarget); }} />
-          {failure && !stale && <Feedback failure={failure} seconds={seconds} />}
+          {failure && !sending && !stale && <Feedback failure={failure} seconds={seconds} />}
           <output id="note-count" aria-live="polite">{count(message)} / {MESSAGE_LIMIT}</output>
         </div>
         <footer>
           <label>
             <span aria-hidden="true">—</span>
-            <input value={name} placeholder="Your name (optional)" aria-label="Your name (optional)"
+            <input readOnly={sending} value={name} placeholder="Your name (optional)" aria-label="Your name (optional)"
               autoComplete="off" onChange={e => update("name", e.currentTarget)}
               onCompositionEnd={e => { composing.current = false; update("name", e.currentTarget); }} />
           </label>
-          <button className={styles.attach} type="submit" disabled={!valid}>Attach note</button>
+          <button className={styles.attach} type="submit" aria-busy={sending} disabled={!valid || sending}>
+            {sending ? "Sending…" : "Attach note"}
+          </button>
         </footer>
       </form>
     </dialog>

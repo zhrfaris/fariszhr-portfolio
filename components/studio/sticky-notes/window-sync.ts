@@ -4,7 +4,11 @@ import { buffered, covers, viewport, type Area, type Camera, type Frame } from "
 
 // Keep one complete snapshot during a read. Replacing it atomically removes
 // moderated papers and avoids retaining every region ever visited.
-export function syncWindow(initial: Area | null, publish: (notes: PlacedNote[]) => void) {
+export function syncWindow(
+  initial: Area | null,
+  publish: (notes: PlacedNote[]) => void,
+  reportFailure?: (failed: boolean) => void,
+) {
   let loaded = initial;
   let target: Area | undefined;
   let pending: AbortController | undefined;
@@ -32,11 +36,15 @@ export function syncWindow(initial: Area | null, publish: (notes: PlacedNote[]) 
       // The browser may have received a response just before cancellation.
       if (pending !== controller || !view || !covers(area, view)) return;
       loaded = area;
+      reportFailure?.(false);
       publish(notes);
     } catch {
       // Leave the last successful snapshot intact. Movement, focus or a
       // restored connection can trigger a new attempt after the bounded retry.
-      if (pending === controller) nextRead = performance.now() + 1000;
+      if (pending === controller) {
+        nextRead = performance.now() + 1000;
+        reportFailure?.(true);
+      }
     } finally {
       if (pending === controller) {
         pending = undefined;
@@ -80,6 +88,7 @@ export function syncWindow(initial: Area | null, publish: (notes: PlacedNote[]) 
   document.addEventListener("visibilitychange", resume);
   return {
     move,
+    retry: resume,
     dispose() {
       cancel();
       window.removeEventListener("focus", resume);

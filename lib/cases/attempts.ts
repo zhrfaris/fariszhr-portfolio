@@ -5,6 +5,14 @@ export class Attempts {
   private running = 0;
   private readonly window = 15 * 60 * 1000;
 
+  retryAfter(slug: string, client: string, now = Date.now()) {
+    const study = this.buckets.get(slug);
+    const sender = this.buckets.get(slug + ":" + client);
+    const until = Math.max(study && study.count >= 30 ? study.until : 0,
+      sender && sender.count >= 5 ? sender.until : 0);
+    return Math.max(1, Math.ceil((until - now) / 1000));
+  }
+
   reserve(slug: string, client: string, time = Date.now()) {
     if (this.running >= 2) return;
     for (const [key, bucket] of this.buckets) {

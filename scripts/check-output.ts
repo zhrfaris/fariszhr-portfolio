@@ -2,7 +2,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, basename } from "node:path";
 import { parsePackage } from "../lib/cases/manifest";
-import { localStorage, sha256 } from "../lib/cases/storage";
+import { configuredStorage, localStorage, sha256 } from "../lib/cases/storage";
 import { checkPublicMedia } from "./public-media";
 import { restrictedStudies, publicStudies } from "../content/portfolio";
 
@@ -19,7 +19,7 @@ async function main() {
   const privateHashes = new Set<string>();
   const samples = new Set<string>();
   for (const entry of restrictedStudies) {
-    const store = localStorage(process.env.CASE_STUDY_ROOT ?? "");
+    const store = process.env.CASE_STORAGE === "packaged" ? configuredStorage() : localStorage(process.env.CASE_STUDY_ROOT ?? "");
     const source = await store.manifest(entry);
     const data = parsePackage(source, entry);
     privateHashes.add(sha256(Buffer.from(source)));
@@ -35,6 +35,20 @@ async function main() {
       }
     }
   }
+  // Each approved public introduction has exactly a banner, logo and first figure.
+  // Pin bytes and path. Never exempt the remainder of a restricted package.
+  const intros = new Map<string, string>([
+    ["public/case-intro/mpmd/banner.webp", "6ea50fcb91c1dc84b0b66c440e8a5be743a1e54238ccdaa60000c865040df614"],
+    ["public/case-intro/mpmd/gojek.svg", "1f39fe3ecd68e24078bb6a88f1fc7cc6e6373bdda4f1be57ba54f04981cbab66"],
+    ["public/case-intro/mpmd/figure-01.webp", "68d8837bb9f5bf96447a1ff57d90f6550acb8301dc35455326cddbcd1d593a6a"],
+    ["public/case-intro/saved-address/banner.png", "4925486a1e3645d7e698a89dc876e3704d641d76a0fba49309998a7fd43f384e"],
+    ["public/case-intro/saved-address/gojek.svg", "1f39fe3ecd68e24078bb6a88f1fc7cc6e6373bdda4f1be57ba54f04981cbab66"],
+    ["public/case-intro/saved-address/01.png", "ece535ddf20e6dd124d5cb0ac7e9fa04ab3429848ea6bff39483711ca518030d"],
+  ]);
+  for (const [file, digest] of intros) {
+    if (sha256(await readFile(file)) !== digest) throw Error("Changed case introduction");
+  }
+
   // These public wordmarks and fonts predate the private packages.
   for (const file of ["geist.woff", "gojek-sticker.svg", "pinhome-sticker.svg"])
     privateHashes.delete(sha256(await readFile(join("public/studio-assets", file))));
@@ -48,7 +62,7 @@ async function main() {
       if (/\.(?:env|zip|tar|tgz|map|bundle|ts|tsx|py|log|md)$|(?:^|\/)(?:review\.txt|\.env(?:\..*)?|study\.json)$/i.test(file))
         throw Error("Non-release file in output");
       const bytes = await readFile(file);
-      if (privateHashes.has(sha256(bytes)) || basename(file) === "study.json" ||
+      if ((privateHashes.has(sha256(bytes)) && intros.get(file) !== sha256(bytes)) || basename(file) === "study.json" ||
         needles.some(s => bytes.includes(s))) {
         throw Error("Private package content detected");
       }

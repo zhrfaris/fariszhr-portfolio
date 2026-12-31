@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { StudioPreference } from "@/components/studio/theme";
 import "./studio.css";
+import "./materials.css";
 
 // Keep native scrolling outside the public Lenis and landing layouts.
 export default function StudioLayout({ children }: { children: ReactNode }) {
@@ -9,8 +11,13 @@ export default function StudioLayout({ children }: { children: ReactNode }) {
       data-profile="black"
       data-mat="green-yellow"
       data-paper="rounded"
+      suppressHydrationWarning
     >
-      {children}
+      {/* Hydrate the shell before resolving the theme and page chunks together. */}
+      <Suspense fallback={null}>
+        <StudioPreference />
+        {children}
+      </Suspense>
     </div>
   );
 }

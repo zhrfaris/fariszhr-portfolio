@@ -15,10 +15,15 @@ async function main() {
   await mkdir(path, { mode: 0o700 });
   const settings = ["CASE_SESSION_SECRET=" + randomBytes(48).toString("hex")];
   const review: string[] = [];
+  const values = new Map<string, string>();
   for (const study of publishedStudies) {
     if (study.access.kind !== "restricted") continue;
-    const value = randomBytes(18).toString("base64url");
-    settings.push(study.access.passwordEnv + "=" + await hashPassword(value));
+    const name = study.access.passwordEnv;
+    const value = values.get(name) ?? randomBytes(18).toString("base64url");
+    if (!values.has(name)) {
+      settings.push(name + "=" + (name === "STUDIO_CASE_PASSWORD" ? value : await hashPassword(value)));
+      values.set(name, value);
+    }
     review.push(study.directory + "\t" + value);
   }
   await writeFile(join(path, "local.env"), settings.join("\n") + "\n", { flag: "wx", mode: 0o600 });

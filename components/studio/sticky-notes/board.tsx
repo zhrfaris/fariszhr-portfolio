@@ -2,7 +2,7 @@
 
 import { buffered, initialCamera, type Area, type Camera } from "./viewport";
 import { createPortal } from "react-dom";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Editor, type SendFailure } from "./editor";
 import { Hall } from "./hall";
 import { fetchNotes, postNote, SendLimit } from "./store";
@@ -14,6 +14,8 @@ export default function Board() {
   const [visitors, setVisitors] = useState<PlacedNote[] | null>(null);
   const [opening, setOpening] = useState<Area | null>(null);
   const [hall, setHall] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
   const [failure, setFailure] = useState<SendFailure>(null);
   const [editing, setEditing] = useState(false);
@@ -24,6 +26,7 @@ export default function Board() {
 
   async function browse() {
     if (request.current) return;
+    setLoading(true);
     const controller = request.current = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
@@ -40,8 +43,28 @@ export default function Board() {
       if (request.current === controller) setReadFailed(true);
     } finally {
       window.clearTimeout(timeout);
-      if (request.current === controller) request.current = null;
+      if (request.current === controller) {
+        request.current = null;
+        setLoading(false);
+      }
     }
+  }
+
+  useEffect(() => {
+    function openHall() {
+      if (location.hash === "#hall-of-notes" && !hall && !editing) void browse();
+    }
+    openHall();
+    window.addEventListener("hashchange", openHall);
+    return () => window.removeEventListener("hashchange", openHall);
+  }, [hall, editing]);
+
+  function returnHome() {
+    if (location.hash === "#hall-of-notes") {
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
+    setVisitors(null);
+    setHall(false);
   }
 
   async function attach(note: Note) {
@@ -49,6 +72,7 @@ export default function Board() {
     const controller = request.current = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
+      setSending(true);
       const payload = JSON.stringify(note);
       if (retry.current?.payload !== payload) retry.current = { key: crypto.randomUUID(), payload };
       const key = retry.current.key;
@@ -70,7 +94,10 @@ export default function Board() {
       // Keep the editor, text and retry key intact until a confirmed write.
     } finally {
       window.clearTimeout(timeout);
-      if (request.current === controller) request.current = null;
+      if (request.current === controller) {
+        request.current = null;
+        setSending(false);
+      }
     }
   }
 
@@ -81,6 +108,7 @@ export default function Board() {
     setFailure(current => current && current !== "failed" && !current.duplicate &&
       current.until > Date.now() ? current : null);
     setEditing(false);
+    setSending(false);
   }
 
   function write() {
@@ -88,21 +116,26 @@ export default function Board() {
     request.current?.abort();
     request.current = null;
     setReadFailed(false);
+    setLoading(false);
     setEditing(true);
   }
   return (
     <>
       <div className={styles.entry} aria-hidden={hall || editing}>
-        <Tabs write={write} browse={browse} />
-        {readFailed && <span className={styles.loadError} role="alert">Couldn’t load notes. Try again.</span>}
+        <Tabs write={write} browse={browse} loading={loading} />
+        {readFailed && !loading && (
+          <span className={styles.loadError} role="alert">
+            Couldn’t load notes. <button type="button" onClick={browse}>Try again</button>
+          </span>
+        )}
       </div>
       {hall && visitors && createPortal(
         <Hall opening={opening} onRead={setVisitors}
           visitors={visitors} camera={camera} placing={placing} write={write}
-          back={() => { setVisitors(null); setHall(false); }} />, document.body
+          back={returnHome} />, document.body
       )}
       {editing && createPortal(
-        <Editor failure={failure} fromHall={hall} onAttach={attach} onClose={close} />, document.body
+        <Editor sending={sending} failure={failure} fromHall={hall} onAttach={attach} onClose={close} />, document.body
       )}
     </>
   );

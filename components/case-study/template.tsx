@@ -7,7 +7,7 @@ import Progression from "./progression";
 import "./case-study.css";
 import "./variants.css";
 
-export default function CaseStudyTemplate({ study, mediaRoot }: { study: CaseStudy; mediaRoot: string }) {
+export default function CaseStudyTemplate({ study, mediaRoot, gate }: { study: CaseStudy; mediaRoot: string; gate?: React.ReactNode }) {
   const asset = (file: string) => mediaRoot + "/" + file;
 
   // Authored markup is checked against the limited copy grammar at ingestion.
@@ -174,7 +174,7 @@ export default function CaseStudyTemplate({ study, mediaRoot }: { study: CaseStu
     });
   }
   return (
-    <div className="case-study" data-study={study.directory}>
+    <div className="case-study" data-study={study.directory} data-locked={gate ? "" : undefined}>
       {study.player && (
         <>
           <link
@@ -247,9 +247,13 @@ export default function CaseStudyTemplate({ study, mediaRoot }: { study: CaseStu
             </div>
           </section>
           <div className="layout">
-            <Progression
+            {gate ? (
+              <div className="locked-rail" aria-hidden="true">
+                {Array.from({ length: 7 }, (_, i) => <i key={i} />)}
+              </div>
+            ) : <Progression
               links={study.chapters.map(({ id, label }) => ({ id, label }))}
-            />
+            />}
             <article className="article">
               {study.chapters.map((c) => (
                 <section
@@ -266,6 +270,7 @@ export default function CaseStudyTemplate({ study, mediaRoot }: { study: CaseStu
               ))}
             </article>
           </div>
+          {gate}
         </div>
       </main>
     </div>

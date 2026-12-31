@@ -32,7 +32,20 @@ export function credentials(entry: StudyEntry) {
   if (entry.access.kind !== "restricted") return;
   const key = process.env.CASE_SESSION_SECRET;
   const hash = process.env[entry.access.passwordEnv];
-  if (!key || Buffer.byteLength(key) < 32 || !hash || !format.test(hash)) return;
+  if (!key || Buffer.byteLength(key) < 32 || !hash) return;
+  // A single server-only setting is authorized for the two Gojek cases.
+  // Bind its verifier and every session to the individual article.
+  if (entry.access.passwordEnv === "STUDIO_CASE_PASSWORD") {
+    if (!["mpmd", "saved-address"].includes(entry.directory) || !hash.trim() || Buffer.byteLength(hash) > 256) return;
+    const verifier = (value: string) => createHmac("sha256", key)
+      .update(JSON.stringify(["studio-password-v1", entry.slug, value])).digest();
+    const expected = verifier(hash);
+    return {
+      key, hash: expected.toString("hex"),
+      matches: (value: string) => Buffer.byteLength(value) <= 256 && timingSafeEqual(verifier(value), expected),
+    };
+  }
+  if (!format.test(hash)) return;
   return { key, hash };
 }
 

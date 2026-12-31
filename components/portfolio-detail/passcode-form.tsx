@@ -1,140 +1,97 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import Link from "next/link";
-import React, { useState, useTransition } from "react";
-import MainButton from "../common/main-button";
-import { Loader, MoveRight } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { unlockPost } from "@/lib/cases/unlock";
 
-const PasscodeForm = ({
-  email: ownerEmail,
-  slug,
-  startAtTop = false,
-}: {
-  email?: string | null;
-  slug: string;
-  startAtTop?: boolean;
-}) => {
-  const email = ownerEmail || "fariszhr.studio@gmail.com";
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-
-  const [passcode, setPasscode] = useState("");
-  const [isShaking, setIsShaking] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const inputRef = React.useRef<HTMLInputElement>(null);
-
-  const handleSubmit = async (formData: FormData) => {
-    startTransition(async () => {
-      const result = await unlockPost(slug, formData);
-      if (!result.success) {
-        setError(result.error);
-        setIsShaking(true);
-        setTimeout(() => setIsShaking(false), 400);
-        inputRef.current?.select();
-      } else {
-        setError(null);
-        if (startAtTop) window.scrollTo({ top: 0, behavior: "instant" });
-        // Re-render on the server: it now sees the unlock cookie and sends
-        // the Content.
-        router.refresh();
-      }
-    });
-  };
-
-  const handleClear = () => {
-    setPasscode("");
-    setIsShaking(false);
-    setError(null);
-    inputRef.current?.focus();
-  };
-
-  return (
-    <div className="rounded-3xl bg-white shadow-2xl w-full">
-      <div className="p-6 md:p-8 space-y-4">
-        <div className="space-y-2">
-          <h2
-            className="font-semibold text-xl"
-          >
-            This one&apos;s behind a password
-          </h2>
-          <p className="text-muted-foreground text-xs">
-            It covers confidential details, so the full case study is protected.
-            Email{" "}
-            <Link
-              href={`mailto:${email}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline"
-            >
-              {email}
-            </Link>{" "}
-            to get access.
-          </p>
-        </div>
-        <form action={handleSubmit} className="flex items-center gap-2">
-          <div
-            className={cn(
-              "relative flex items-center flex-1 min-w-0",
-            )}
-          >
-            <input
-              ref={inputRef}
-              type="password"
-              id="passcode"
-              aria-label="Case study password"
-              autoComplete="current-password"
-              name="passcode"
-              placeholder="Enter password"
-              value={passcode}
-              onChange={(e) => {
-                setPasscode(e.target.value);
-                if (error) setError(null);
-              }}
-              aria-invalid={!!error}
-              aria-describedby={error ? "passcode-error" : undefined}
-              disabled={isPending}
-              className={cn(
-                "h-[44px] w-full rounded-full py-2 pl-4 pr-4 border text-sm outline-none transition-colors focus:border-foreground",
-                passcode.length > 0
-                  ? "border-foreground pr-14"
-                  : "border-input",
-                (isShaking || error) && "border-red-500 focus:border-red-500",
-                isShaking && "animate-wiggle text-red-500",
-              )}
-            />
-            {passcode.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClear}
-                className="absolute right-5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <MainButton rounded={true} type="submit" aria-label="Unlock case study" disabled={isPending}>
-            {isPending ? (
-              <Loader className="!size-6 animate-spin" />
-            ) : (
-              <MoveRight className="!size-6" />
-            )}
-          </MainButton>
-        </form>
-        {error && (
-          <p
-            id="passcode-error"
-            role="alert"
-            className="pl-4 text-xs text-red-500"
-          >
-            {error}
-          </p>
-        )}
-      </div>
-    </div>
-  );
+const feedback = {
+  incorrect: "Incorrect password. Try again.",
+  empty: "Enter your password to continue.",
+  unavailable: "Couldn’t check your password. Try again.",
+  limited: "Too many attempts.",
 };
 
-export default PasscodeForm;
+export default function PasscodeForm({ email, slug }: { email: string; slug: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<keyof typeof feedback>();
+  const [remaining, setRemaining] = useState(0);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!remaining) return;
+    const timer = window.setTimeout(() => {
+      setRemaining(remaining - 1);
+      if (remaining === 1) setError(undefined);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [remaining]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const region = panel.current!;
+    function fit() {
+      const inset = viewport ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0;
+      region.style.setProperty("--keyboard", inset + "px");
+      if (inset > 0 && input.current === document.activeElement) {
+        region.scrollIntoView({ block: "end", behavior: "instant" });
+      }
+    }
+    function reveal() {
+      region.toggleAttribute("data-revealed", window.scrollY > 0 || document.documentElement.scrollHeight <= innerHeight);
+    }
+    reveal();
+    window.addEventListener("scroll", reveal, { passive: true });
+    fit();
+    viewport?.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("scroll", reveal);
+      viewport?.removeEventListener("resize", fit);
+    };
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || remaining) return;
+    if (!input.current?.value) {
+      setError("empty");
+      input.current?.focus({ preventScroll: true });
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    setError(undefined);
+    try {
+      const result = await unlockPost(slug, form);
+      if (result.success) return; // Next refreshes server components on cookie writes.
+      setError(result.error);
+      setRemaining(result.retryAfter ?? 0);
+      if (result.error === "incorrect") input.current?.select();
+    } catch {
+      setError("unavailable");
+    }
+    setPending(false);
+    input.current?.focus({ preventScroll: true });
+  }
+
+  return (
+    <div className="reading-gate" ref={panel}>
+      <form className="reading-card" method="post" onSubmit={submit} aria-busy={pending}>
+        {error && <div role="alert" id="passcode-error">
+          {feedback[error]}{remaining > 0 && " Try again in " + Math.floor(remaining / 60) + ":" +
+            String(remaining % 60).padStart(2, "0") + "."}
+        </div>}
+        <div className="reading-id">
+          <strong>Continue reading</strong>
+          <a href={"mailto:" + email}>Request access</a>
+        </div>
+        <div className="reading-unlock">
+          <input ref={input} type="password" name="passcode" id="passcode"
+            autoComplete="current-password" placeholder="Enter password" aria-label="Case study password"
+            aria-invalid={!!error} aria-describedby={error ? "passcode-error" : undefined}
+            readOnly={pending} onChange={() => { if (!remaining) setError(undefined); }} />
+          <button type="submit" disabled={pending || remaining > 0}>{pending ? "Checking…" : "Unlock"}</button>
+        </div>
+      </form>
+    </div>
+  );
+}

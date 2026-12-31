@@ -10,31 +10,40 @@
 :global(.studio-root) .entry {
   position: relative;
   height: 85px;
-  background:
-    linear-gradient(to right, var(--grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
-    linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px) 0 -1px / 120px 120px,
-    linear-gradient(to right, var(--grid-minor) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px) 0 -1px / 24px 24px,
-    linear-gradient(95deg, #052d26, #06322a 45%, #052c25);
 }
-.entry .loadError {
+.entry .loadError, .hall .loadError {
   position: absolute;
   z-index: 9;
-  pointer-events: none;
-  left: 50%;
-  bottom: 85px;
-  transform: translateX(-50%);
-  color: #e9ebe8;
-  font: 500 13px/18px Geist, sans-serif;
+  color: #f0f3e9;
+  font: 400 14px/20px Geist, sans-serif;
+  letter-spacing: -.07px;
   white-space: nowrap;
 }
-@media (min-width: 1024px) and (orientation: landscape), (min-width: 1367px) {
-  .entry .loadError {
-    left: auto;
-    right: calc(50% + 240px);
-    bottom: 12px;
-    transform: none;
-  }
+.entry .loadError {
+  bottom: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.hall .loadError {
+  top: calc(min(75px, 9.17dvh) + 38px);
+  left: max(32px, 50% - 514px);
+}
+.loadError button {
+  font: inherit;
+  font-weight: 600;
+  color: white;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  height: 44px;
+  padding: 0;
+  text-decoration: underline;
+}
+@media (max-width: 649px) {
+  .hall .loadError { left: 20px; top: 48px; }
+}
+@media (min-width: 1024px) and (max-height: 790px) and (orientation: landscape) {
+  .entry .loadError { left: 24px; bottom: 12px; transform: none; }
 }
 .entry .dock, .hall .dock {
   position: absolute;
@@ -217,17 +226,21 @@
     radial-gradient(ellipse 85% 72% at 93% 93%, #1b282138, #1b28211a 37%, transparent 87%),
     radial-gradient(ellipse 66% 53% at 0 95%, #1d26201f, transparent 82%);
 }
-.grid {
+.grid, .texture {
   position: absolute;
-  inset: -120px;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
   will-change: transform;
+}
+.grid {
   background:
     linear-gradient(to right, #d0dc7e52 1px, transparent 1px) 0 0 / 120px 120px,
     linear-gradient(to top, #d0dc7e52 1px, transparent 1px) 0 0 / 120px 120px,
     linear-gradient(to right, #d0dc7e26 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(to top, #d0dc7e26 1px, transparent 1px) 0 0 / 24px 24px;
 }
-.world { position: absolute; top: 0; left: 0; will-change: transform; }
+.world { transform-origin: 0 0; position: absolute; top: 0; left: 0; will-change: transform; }
 .position { position: absolute; transform: translate(-50%, -50%); }
 .measure { position: absolute; inset: 0; overflow: hidden; visibility: hidden; contain: strict; }
 .paper, .sheet {
@@ -338,13 +351,13 @@
 .close::before, .close::after {
   content: "";
   position: absolute;
-  width: 24px;
-  height: 24px;
-  background: center no-repeat url("/studio-assets/notes/close.svg");
+  width: 44px;
+  height: 44px;
+  background: center / var(--close-size, 24px) no-repeat var(--close, url("/studio-assets/notes/close.svg"));
   transition: opacity 140ms ease-out;
 }
 .close::after {
-  background-image: url("/studio-assets/notes/close-hover.svg");
+  background-image: var(--close-hover, url("/studio-assets/notes/close-hover.svg"));
   opacity: 0;
 }
 .writing {
@@ -508,6 +521,9 @@
   }
   .tabs .write:hover > span::before { opacity: 0; }
   .tabs .write:hover > span::after { opacity: 1; }
+  /* On Corkboard Home only, keep the default icon throughout the lift. */
+  :global(.studio-root:not([data-surface="cutting-mat"])) .entry .write:hover:not(:active) > span::before { opacity: 1; }
+  :global(.studio-root:not([data-surface="cutting-mat"])) .entry .write:hover:not(:active) > span::after { opacity: 0; }
   .tabs button.browse:hover > span {
     transform: translateY(-4px);
     color: #000000e8;
@@ -532,7 +548,7 @@
   opacity: 1;
   transition: none;
 }
-.close:active::before { background-image: url("/studio-assets/notes/close-pressed.svg"); opacity: 1; }
+.close:active::before { background-image: var(--close-pressed, url("/studio-assets/notes/close-pressed.svg")); opacity: 1; }
 .close:active::after { opacity: 0; }
 .heading button:active { opacity: .78; transform: translateY(1px); }
 .attach:enabled:active { transform: translateY(1px) scale(.963, .952); background: #000; color: #f4e49b; }
@@ -550,3 +566,92 @@
   .tabs button.write:is(:hover, :active) > span, .tabs button.browse:is(:hover, :active) > span,
   .canvas:not([data-drag]) .paper:hover, .heading button:active, .attach:enabled:active { transform: none; }
 }
+
+/* The lamp is a sibling of the pan surface, never part of its transform. */
+.hall :global(.studio-lamp) { z-index: 4; }
+.hall .heading { z-index: 5; }
+.hall .contrast, .hall::before, .hall::after, .entry .dock::before {
+  transition: opacity var(--studio-fade);
+  opacity: var(--mat-opacity);
+}
+.entry .dock { background: none; }
+@media (max-width: 1023px), (max-width: 1366px) and (orientation: portrait) {
+  .entry .dock::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent, #06352d3d 43.24%, #06352d80);
+  }
+}
+.hall .heading {
+  transition: color var(--studio-fade), text-shadow var(--studio-fade);
+}
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .heading {
+  color: #fff2db;
+  text-shadow: 0 1px 3px #210e03ad;
+}
+.heading button { text-shadow: inherit; }
+.paper, .sheet { isolation: isolate; }
+.paper { position: relative; }
+.paper::before, .paper::after, .sheet::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: var(--cork-opacity);
+  transition: opacity var(--studio-fade);
+}
+.paper::before {
+  background: #d5b89a;
+  box-shadow: 0 9px 11px #180a026b, 0 2.2px 3.1px #1b0c0361;
+}
+.paper::after {
+  inset: -4.2px auto auto calc(50% + .3px);
+  width: 28.33px;
+  height: 32.33px;
+  transform: translateX(-50%);
+  background: center / contain no-repeat url(/studio-assets/cork/pin.png);
+}
+@media (max-width: 649px) {
+  .paper::after { top: -3px; width: 23.1px; height: 26.35px; }
+  .hall .dock { bottom: env(safe-area-inset-bottom); }
+}
+.sheet::before { background: var(--memo-fold); }
+.editor { transition: background-color var(--studio-fade), color var(--studio-fade); }
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .editor {
+  color: #352315;
+  background-color: #1e10099e;
+}
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .attach {
+  color: #fff2db;
+  background: #352315;
+}
+.tabs .backing, .tabs .write > span {
+  transition-property: transform, box-shadow, color, background-color;
+  transition-duration: 170ms, 170ms, 170ms, 220ms;
+}
+.tabs .write > span { transition-duration: 200ms, 200ms, 170ms, 220ms; }
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .tabs {
+  color: #462c19;
+  --plus: url(/studio-assets/cork/plus.png);
+  --plus-active: url(/studio-assets/cork/plus-hover.png);
+}
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .tabs .write > span { background-color: #d5b89a; }
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .tabs .backing { background-color: #c1a384; }
+.tabs .write > span::before { background-image: var(--plus, url(/studio-assets/notes/plus.svg)); background-size: contain; }
+.tabs .write > span::after { background-image: var(--plus-active, url(/studio-assets/notes/plus-hover.svg)); background-size: contain; }
+.tabs button.write:active > span::after { background-image: var(--plus-active, url(/studio-assets/notes/plus-pressed.svg)); }
+@media (prefers-reduced-motion: reduce) {
+  .tabs .backing, .tabs .write > span { transition: none; }
+}
+
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .loadError { color: #fff2db; }
+:global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .close {
+  --close-size: contain;
+  --close: url(/studio-assets/cork/close.png);
+  --close-hover: url(/studio-assets/cork/close-hover.png);
+  --close-pressed: url(/studio-assets/cork/close-pressed.png);
+}
+.feedback { color: #821b1d; }
+.attach[aria-busy="true"] { opacity: 1; }
