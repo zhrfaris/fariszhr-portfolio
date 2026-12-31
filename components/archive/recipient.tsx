@@ -9,17 +9,16 @@ import { Seal, Stock } from "./postcard-paper";
 import { Photograph } from "./photograph";
 import j from "./journal.module.css";
 import v from "./viewer.module.css";
-
 import r from "./recipient.module.css";
 
 export type Letter = { number: string; to: string; from: string; message: string };
 
-function ReceivedCard({ artwork, photo, letter, dark }: {
-  artwork: Journal["artwork"]; photo: Plate; letter: Letter; dark: boolean;
+function ReceivedCard({ artwork, photo, letter, dark, credit }: {
+  artwork: Journal["artwork"]; photo: Plate; letter: Letter; dark: boolean; credit?: string;
 }) {
   const art = artwork.postcard;
   return (
-    <main className={r.card} aria-label="Postcard">
+    <article className={r.card} aria-label="Postcard">
       <div className={r.print}><Stock src={art.paper} /></div>
       <div className={r.sheet}><Stock src={art.paper} /></div>
       <div className={r.vertical}><Stock src="/archive/recipient-stock.svg" /></div>
@@ -43,8 +42,8 @@ function ReceivedCard({ artwork, photo, letter, dark }: {
           <u>Visit The Archive</u><Image unoptimized src="/archive/open-journal.svg" width={16} height={16} alt="" />
         </a>
       </footer>
-      <p className={r.credit}>Photographs © 2026 Faris Azhar</p>
-    </main>
+      <p className={r.credit}>{credit ?? "Photographs © 2026 Faris Azhar"}</p>
+    </article>
   );
 }
 
@@ -57,7 +56,7 @@ const recovery = {
 };
 export type LetterFailure = keyof typeof recovery;
 
-export default function Recipient({ artwork, photos, letter, returnHref, failure = "unavailable", retry }: {
+export default function Recipient({ artwork, photos, letter, returnHref, credit, failure = "unavailable", retry }: {
   failure?: LetterFailure;
   retry?: () => void;
   credit?: string;
@@ -78,7 +77,7 @@ export default function Recipient({ artwork, photos, letter, returnHref, failure
             {themeSwitch}
           </nav>
         </header>
-        {letter && photo ? <ReceivedCard key={photo.id} dark={dark} artwork={artwork} photo={photo} letter={letter} />
+        {letter && photo ? <ReceivedCard key={photo.id} credit={credit} dark={dark} artwork={artwork} photo={photo} letter={letter} />
           : <div className={r.status} role="status">
             {letter === undefined ? "Opening your postcard…" : <>
               <div className={r.paper} aria-hidden="true">

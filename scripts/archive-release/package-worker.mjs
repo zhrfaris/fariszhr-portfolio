@@ -25,12 +25,12 @@ for (const line of readFileSync("scripts/archive-release/vendor.sha256","utf8").
 }
 write("vercel.json",{outputDirectory:"public",functions:{"api/wake.js":{maxDuration:30,includeFiles:"vendor/studio-pq/**"}}});
 writeFileSync(out+"/public/404.html","Not found\n");
-const sources=["lib/sticky-notes/link","lib/sticky-notes/native","scripts/archive-release/worker","lib/archive/photography",
+const sources=["lib/sticky-notes/link","lib/sticky-notes/native","scripts/archive-release/worker","scripts/archive-release/mail-photo","lib/archive/photography",
   ...["domain","privacy","service","store"].map(n=>"lib/archive/postcards/"+n),
   ...["credentials","database","policy","transport","wake"].map(n=>"lib/archive/release/"+n)];
-const files=execFileSync(process.execPath,["node_modules/typescript/bin/tsc","--strict","--skipLibCheck",
+const files=execFileSync(process.execPath,["node_modules/typescript/bin/tsc","--strict","--skipLibCheck","--resolveJsonModule",
   "--noEmitOnError","--target","es2022","--module","commonjs","--esModuleInterop","--listEmittedFiles",
   "--rootDir",".","--outDir",out+"/dist","scripts/archive-release/worker.ts"],{encoding:"utf8"});
-const expected=sources.map(f=>"TSFILE: "+out+"/dist/"+f+".js").sort();
+const expected=sources.map(f=>"TSFILE: "+out+"/dist/"+f+".js").concat("TSFILE: "+out+"/dist/lib/archive/release/projection.json").sort();
 if (files.trim().split(/\r?\n/).sort().join("\n")!==expected.join("\n")) throw Error("Review import graph");
 writeFileSync(out+"/api/wake.js",'module.exports = require("../dist/scripts/archive-release/worker.js").default;\n');

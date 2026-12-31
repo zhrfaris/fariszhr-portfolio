@@ -45,7 +45,9 @@ function escape(value: string) {
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
-export function invitation(recipientPage: string, token: string, to: string, from: string, expires: Date): Email {
+export type MailPhoto = { number: string; title: string; chapter: string; image: string; stamp: string };
+
+export function invitation(recipientPage: string, token: string, to: string, from: string, expires: Date, photo: MailPhoto): Email {
   const page = new URL(recipientPage);
   if (page.protocol !== "https:" ||
       page.search || page.username || page.password || page.hash || !/^[\w-]{43}$/.test(token)) {
@@ -54,18 +56,23 @@ export function invitation(recipientPage: string, token: string, to: string, fro
   page.hash = token;
   const subject = "A postcard for you from The Archive";
   const intro = from + " sent you a postcard.";
+  const caption = "[" + photo.number + "] " + photo.title + " · " + photo.chapter;
   const note = "Anyone with this link can open it until " + expires.toUTCString() + ". Please keep it private.";
   return {
     to, subject,
-    text: [intro, "Open your postcard", page.href, note, "The Archive."].join("\n\n"),
+    text: [intro, caption, "Read the message", page.href, note, "The Archive."].join("\n\n"),
     html: '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + subject + '</title></head>' +
       '<body style="background:#fafafa;color:#181818;margin:0;font:16px/1.55 Arial,sans-serif">' +
       '<main style="max-width:480px;padding:56px 28px;margin:auto;overflow-wrap:anywhere">' +
       '<b style="font-size:20px;letter-spacing:-1px">The Archive.</b>' +
       '<h1 style="margin:72px 0 28px;font-size:26px;font-weight:400">' + escape(intro) + '</h1>' +
+      '<img width="480" style="display:block;width:100%;height:auto" alt="' + escape(photo.title) +
+      '" src="' + escape(photo.image) + '">' +
+      '<p style="font-size:14px"><img width="72" align="right" alt="' + escape(photo.chapter) +
+      '" src="' + escape(photo.stamp) + '">' + escape(caption) + '</p>' +
       '<a referrerpolicy="no-referrer" rel="noreferrer" style="color:#181818;text-underline-offset:3px" href="' +
-      escape(page.href) + '">Open your postcard</a><p style="font-size:14px;color:#505050;margin-top:52px">' +
+      escape(page.href) + '">Read the message</a><p style="font-size:14px;color:#505050;margin-top:52px">' +
       escape(note) + '</p></main></body></html>',
   };
 }

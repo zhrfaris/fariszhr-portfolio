@@ -1,3 +1,4 @@
+import { mailPhoto } from "../scripts/archive-release/mail-photo";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
@@ -31,7 +32,7 @@ test("exact www origin and fragment-only invitation",()=>{
   h.set("x-forwarded-proto","http");
   assert.equal(live(h,web),false);
   const token="A".repeat(43);
-  const mail=invitation(recipient,token,"qa@example.invalid","Someone",new Date());
+  const mail=invitation(recipient,token,"qa@example.invalid","Someone",new Date(),mailPhoto("001"));
   for (const body of [mail.html,mail.text]) assert.ok(body.includes("https://www.farisazhar.com/archive/recipient#"+token));
 });
 

@@ -1,3 +1,4 @@
+import { mailPhoto } from "./mail-photo";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { postcards } from "../../lib/archive/postcards/service";
@@ -32,7 +33,7 @@ export async function processWake(signed:Signed,env:Settings,run:ReturnType<type
   const vault=protect(key);
   const provider=transport(env.ARCHIVE_SEND_KEY || "", env.ARCHIVE_FROM || "",
     email=>run(tx=>reserve(tx,vault.tag("suppression",email),cap)),request);
-  const service=postcards(store,key,provider,recipient,"Someone");
+  const service=postcards(store,key,provider,recipient,mailPhoto);
   // No caller-selected job. One oldest due lease per wake, with one short rate-limit retry.
   if (!await run(tx=>budgetAvailable(tx,cap))) await delay(1050);
   if (await run(tx=>budgetAvailable(tx,cap))) await service.dispatch();

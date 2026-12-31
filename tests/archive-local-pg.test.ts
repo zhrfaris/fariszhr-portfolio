@@ -1,3 +1,4 @@
+import { mailPhoto } from "../scripts/archive-release/mail-photo";
 // Opt-in, disposable socket cluster only. Never use connection URLs or hosted credentials.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -94,7 +95,7 @@ test("disposable PostgreSQL roles, concurrent outbox, suppression, expiry and qu
     let calls=0;
     const mock={async send(){calls++;}};
     const page="https://example.invalid/archive/recipient";
-    const web=postcards(api,secret,mock,page), jobs=postcards(worker,secret,mock,page,"Someone");
+    const web=postcards(api,secret,mock,page), jobs=postcards(worker,secret,mock,page,mailPhoto);
     const draft={number:"011",email:"test@example.invalid",name:"Test",message:"Synthetic"};
     const insert=(id=randomUUID())=>web.submit(draft,id,"synthetic");
     const empty=()=>root`TRUNCATE archive.cards,archive.limits,archive.attempts,archive.suppressed`;

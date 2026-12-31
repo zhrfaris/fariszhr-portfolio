@@ -1,7 +1,7 @@
 // The paper and the mailbox live in the same scroll container. Measure the
 // actual slot so a short window or a smaller mailbox doesn't change the path.
 export function postLetter(front: HTMLElement, back: HTMLElement, box: HTMLElement) {
-  const mobile = matchMedia("(max-width: 650px)").matches;
+  const reverse = back.getBoundingClientRect();
   const mailbox = box.getBoundingClientRect();
   const center = mailbox.left + mailbox.width / 2;
   const unit = mailbox.width / 600;
@@ -27,7 +27,7 @@ export function postLetter(front: HTMLElement, back: HTMLElement, box: HTMLEleme
   ], { duration: 1150, fill: "forwards" });
   const merge = back.animate([
     { opacity: 1, transform: "none" },
-    { opacity: 0, transform: at(back.getBoundingClientRect(), mobile ? 230.4 : 308, mobile ? -262 : -264) },
+    { opacity: 0, transform: at(reverse, 308, -264) + ` scaleY(${(print.height * reverse.width) / (print.width * reverse.height)})` },
   ], { duration: 440, easing: "ease-in-out", fill: "forwards" });
   return () => { send.cancel(); merge.cancel(); };
 }
