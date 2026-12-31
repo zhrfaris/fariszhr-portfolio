@@ -27,6 +27,8 @@ const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matche
 function Picker({ art, photos, currentId, cancel, select }: {
   art: Artwork; photos: Plate[]; currentId?: Plate["id"]; cancel: () => void; select: (index: number) => void;
 }) {
+  const [missing, setMissing] = useState<string[]>([]);
+  const [sheetFailed, setSheetFailed] = useState(false);
   const changing = currentId !== undefined;
   const cancelButton = useRef<HTMLButtonElement>(null);
   const currentButton = useRef<HTMLButtonElement>(null);
@@ -59,7 +61,13 @@ function Picker({ art, photos, currentId, cancel, select }: {
         <button ref={cancelButton} type="button" className={changing ? undefined : s.mobile} onClick={cancel}>Cancel</button>
       </div>
       <div ref={browse} className={s.browse} data-lenis-prevent="">
-        <div className={s.sheet}>
+        {sheetFailed || missing.length === photos.length ? (
+          <div className={s.sheetFailure} role="status">We couldn’t load the photos.
+            <button type="button" onClick={() => { setSheetFailed(false); setMissing([]); }}>Try again</button>
+          </div>
+        ) : <div className={s.sheet} onErrorCapture={e => {
+          if ((e.target as HTMLElement).parentElement === e.currentTarget) setSheetFailed(true);
+        }}>
           <Stock src={art.sheet} />
           <div className={s.sheetEdge}><Stock src={art.sheet} /></div>
           {photos.map((photo, i) => i % 6 === 0 && (
@@ -68,18 +76,23 @@ function Picker({ art, photos, currentId, cancel, select }: {
               <h3>{photo.chapter.name}</h3>
               <div className={s.grid}>
                 {photos.slice(i, i + 6).map((p, j) => (
-                  <button type="button" key={p.id} onClick={() => select(i + j)}
+                  <button type="button" key={p.id} onClick={() => missing.includes(p.id)
+                      ? setMissing(list => list.filter(id => id !== p.id)) : select(i + j)}
                     ref={p.id === currentId ? currentButton : undefined}
                     aria-current={p.id === currentId ? "true" : undefined}
-                    aria-label={`Choose photo ${p.number}, ${p.title}`}>
-                    <span className={s.thumbnail}><Photograph photo={p} slot="contact" decorative /></span>
+                    aria-label={missing.includes(p.id) ? `Retry photo ${p.number}` : `Choose photo ${p.number}, ${p.title}`}>
+                    <span className={s.thumbnail} onErrorCapture={() =>
+                      setMissing(list => list.includes(p.id) ? list : [...list, p.id])}>
+                      {missing.includes(p.id) ? <span className={s.missing}>Try again</span>
+                        : <Photograph photo={p} slot="contact" decorative />}
+                    </span>
                     <span className={s.number}>[{p.number}]</span>
                   </button>
                 ))}
               </div>
             </section>
           ))}
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -121,9 +134,22 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
   const [problem, setProblem] = useState<{field: PostcardField; focus: boolean}>();
   const invalid = problem?.field;
   const errorId = useId();
+  function feedback(field: PostcardField) {
+    return invalid === field && error
+      ? <small id={errorId} className={s.feedback} role="alert">{error}</small> : null;
+  }
+
   function fieldProps(field: PostcardField) {
     return {
       name: field,
+      onBlur() {
+        const missing = { email: "Enter the recipient’s email.", name: "Add your name.", message: "Write a message." };
+        const issue = postcardIssue(draft);
+        if (!draft[field].trim() || issue?.field === field) {
+          setProblem({ field, focus: false });
+          setError(!draft[field].trim() ? missing[field] : issue!.text);
+        }
+      },
       "aria-invalid": invalid === field || undefined,
       "aria-describedby": invalid === field ? errorId : undefined,
     };
@@ -276,12 +302,13 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
       if (receipt?.accepted !== true) {
         setError(response.status === 202 ? "Delivery is pending. Retry this draft to check again." :
           response.status === 429 ? "Please try again later. Your draft is still here." :
-          response.status === 400 ? "This postcard couldn’t be submitted. Your draft is still here." :
+          response.status === 400 ? "We couldn’t send your postcard. Your message is still here." :
           "Delivery is unconfirmed. Retry this draft to check again.");
         return;
       }
     } catch {
-      setError("Delivery is unconfirmed. Retry this draft to check again.");
+      setError(!navigator.onLine ? "You’re offline. Reconnect to send your postcard." :
+        "Delivery is unconfirmed. Retry this draft to check again.");
       return;
     } finally {
       busy.current = false;
@@ -315,7 +342,7 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
               setProblem(undefined);
             }
           }}>
-          {error && <p id={errorId} className={s.notice} role="alert">{error}</p>}
+          {error && !invalid && <p id={errorId} className={s.notice} role="alert">{error}</p>}
           <div className={s.stage} data-screen={screen}>
             {success ? (
               <div className={s.success}>
@@ -347,24 +374,23 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
                     <label><span>To</span>
                       <input {...fieldProps("email")} type="email" maxLength={254} required autoComplete="off" disabled={sending || pending}
                         aria-label="Recipient’s email" placeholder="Recipient’s email"
-                        onBlur={e => {
-                          if (!e.currentTarget.value || e.currentTarget.validity.valid) return;
-                          setProblem({field:"email", focus:false});
-                          setError("Enter a valid recipient email address in To.");
-                        }} value={draft.email}
+                        value={draft.email}
                         onChange={e => {
                           setValidEmail(e.currentTarget.validity.valid);
                           setDraft({ ...draft, email: e.currentTarget.value });
                         }} />
+                      {feedback("email")}
                     </label>
                     <label><span>From</span>
                       <input {...fieldProps("name")} required autoComplete="off" disabled={sending || pending} maxLength={48} placeholder="Your name"
                         value={draft.name} onChange={e => setDraft({ ...draft, name: e.currentTarget.value })} />
+                      {feedback("name")}
                     </label>
                   </div>
                   <label className={s.message}><span>The message:</span>
                     <textarea {...fieldProps("message")} maxLength={700} required aria-label="Message" disabled={sending || pending} placeholder="Write your message"
                       value={draft.message} onChange={e => setDraft({ ...draft, message: e.currentTarget.value })} />
+                    {feedback("message")}
                   </label>
                 </div>
                 <div className={s.backLabel}><div className={s.caption}><span>[Back]</span>The message</div></div>

@@ -26,7 +26,13 @@ export function OpenPhoto({ id, label, children, defer }: {
 }) {
   const actions = useContext(ArchiveActions);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [failed, setFailed] = useState(false);
   const [load, setLoad] = useState(!defer);
+
+  useEffect(() => {
+    const image = trigger.current?.querySelector("img");
+    if (image?.complete && !image.naturalWidth) setFailed(true);
+  }, [load]);
 
   // Native lazy loading can fetch an entire chapter before the first scroll.
   // Keep the first pair in the initial markup and prepare the rest as they approach.
@@ -44,26 +50,39 @@ export function OpenPhoto({ id, label, children, defer }: {
   }, [load]);
 
   return (
-    <button ref={trigger} type="button" aria-label={label} aria-haspopup="dialog" className={styles.trigger}
-      onClick={event => actions?.view(id, event.currentTarget)}>
-      {load ? children : <noscript>{children}</noscript>}
+    <button ref={trigger} type="button" aria-label={failed ? "This photo didn’t load. Try again" : label}
+      aria-haspopup={failed ? undefined : "dialog"} className={styles.trigger}
+      onErrorCapture={() => setFailed(true)}
+      onClick={event => failed ? setFailed(false) : actions?.view(id, event.currentTarget)}>
+      {failed ? <PhotoFailure /> : load ? children : <noscript>{children}</noscript>}
     </button>
   );
 }
 
+function PhotoFailure() {
+  return <span role="status" className={styles.failure}>This photo didn’t load.<span>Try again</span></span>;
+}
+
 function Print({ photo, offset }: { photo: Plate; offset: number }) {
+  const [failed, setFailed] = useState(false);
   const { viewerImage, sources, alt } = photo;
   const image = sources?.[0] ?? photo.image;
   const large = Math.abs(offset) <= 1 && (sources?.length || viewerImage);
 
   return (
     <div className={styles.print} data-offset={offset} aria-hidden={offset !== 0}>
+      {failed ? offset === 0 && <button type="button" className={styles.retry}
+        onPointerDown={e => e.stopPropagation()} onClick={() => setFailed(false)}><PhotoFailure /></button>
+        : <span onErrorCapture={event => {
+          if (!large || event.target === event.currentTarget.lastElementChild) setFailed(true);
+        }}>
       <Image unoptimized draggable={false} src={image.img_url} alt={alt}
         loading="eager" fetchPriority="low"
         width={image.img_width} height={image.img_height} />
       {large && (
         <Photograph photo={photo} slot="viewer" decorative priority={offset === 0 ? "high" : "low"} />
       )}
+      </span>}
     </div>
   );
 }

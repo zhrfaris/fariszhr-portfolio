@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Recipient, { type Letter } from "./recipient";
+import Recipient, { type Letter, type LetterFailure } from "./recipient";
 import type { Journal, Plate } from "./photo-journal";
 
 type Opened = { card: Letter & { expires:number }; photo: Plate };
 
 export default function PublicLetter({ artwork, credit }: { artwork: Journal["artwork"]; credit?: string }) {
+  const [failure, setFailure] = useState<LetterFailure>("unavailable");
+  const [attempt, setAttempt] = useState(0);
   const [opened,set] = useState<Opened | null>();
   useEffect(()=>{
     let current:AbortController | undefined;
@@ -20,25 +22,39 @@ export default function PublicLetter({ artwork, credit }: { artwork: Journal["ar
       clear();
       if (document.hidden) return;
       const token = location.hash.slice(1);
-      if (!/^[\w-]{43}$/.test(token)) return;
+      if (!/^[\w-]{43}$/.test(token)) return setFailure("incomplete");
       const {signal} = current = new AbortController();
       set(undefined);
       try {
         const response = await fetch("/api/archive/letter",{ method:"POST",cache:"no-store",credentials:"same-origin",
           referrerPolicy:"no-referrer",redirect:"error",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({token}),signal });
-        if (!response.ok) throw Error();
+        if (signal.aborted) return;
+        // A closed response deliberately conflates expired and unknown links.
+        if (!response.ok) {
+          setFailure(response.status === 404 ? "unavailable" : "failed");
+          return clear();
+        }
         const result:Opened = await response.json();
         if (signal.aborted) return;
+        setFailure("unavailable");
         if (result.card.number !== result.photo.number || !Number.isFinite(result.card.expires)) return clear();
         function check() {
           const remaining = result.card.expires - Date.now();
-          if (remaining<=0) return clear();
+          if (remaining<=0) {
+            setFailure("expired");
+            return clear();
+          }
           timer=window.setTimeout(check,Math.min(remaining,86400000));
         }
         set(result);
         check();
-      } catch { if (!signal.aborted) clear(); }
+      } catch {
+        if (!signal.aborted) {
+          setFailure(navigator.onLine ? "failed" : "offline");
+          clear();
+        }
+      }
     }
     function restore(e:PageTransitionEvent) { if (e.persisted) void read(); }
     void read();
@@ -54,7 +70,8 @@ export default function PublicLetter({ artwork, credit }: { artwork: Journal["ar
       window.removeEventListener("pagehide",clear);
       document.removeEventListener("visibilitychange",read);
     };
-  },[]);
+  },[attempt]);
   return <Recipient artwork={artwork} photos={opened ? [opened.photo] : []} credit={credit}
+    failure={failure} retry={() => setAttempt(value => value + 1)}
     letter={opened ? opened.card : opened} returnHref="/archive"/>;
 }

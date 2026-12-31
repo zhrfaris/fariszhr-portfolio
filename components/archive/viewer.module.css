@@ -63,6 +63,7 @@
   max-width: max(540px, var(--available) * 1.5);
 }
 
+.links { min-width: 0; }
 .title { grid-area: 2 / 1; justify-self: start; }
 .links { grid-area: 2 / 3; justify-self: end; }
 .links :is(button, a) { height: 44px; }
@@ -165,4 +166,28 @@
 @keyframes dismiss {
   from { opacity: 1; }
   to { opacity: 0; }
+}
+
+.retry {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: auto;
+  background: var(--archive-canvas-journal);
+}
+.failure {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  gap: 11px;
+  background: var(--archive-canvas);
+  color: var(--archive-text);
+  font-size: 14px;
+  line-height: 22px;
+}
+.failure span {
+  font: 500 12px/44px "Archive Inter", sans-serif;
+  letter-spacing: .04em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

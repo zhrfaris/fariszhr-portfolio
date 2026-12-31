@@ -10,7 +10,7 @@ export function postcardIssue(draft: Record<PostcardField,string>): Issue | unde
   if (email.length > 254 || !local || local.length > 64 || local.startsWith(".") ||
       local.endsWith(".") || local.includes("..") || !/^[a-z0-9_+.'-]+$/i.test(local) ||
       !host || !domain.test(host) || /\.(invalid|test|local|example|localhost)$/i.test(host) || extra.length) {
-    return { field:"email", text:"Enter a valid recipient email address in To." };
+    return { field:"email", text:"Enter a valid email address." };
   }
   const name = draft.name.normalize("NFC");
   const message = draft.message.replace(/\r\n/g, "\n").normalize("NFC");

@@ -105,11 +105,23 @@ function ReceivedCard({ art, photo, letter, credit }: {
   );
 }
 
-export default function Recipient({ artwork, photos, letter, returnHref, credit }: {
+const recovery = {
+  incomplete: ["INCOMPLETE", "This link is incomplete", "Open the full link in the original email."],
+  expired: ["EXPIRED", "This link has expired", "Ask the sender for a new postcard."],
+  unavailable: ["UNAVAILABLE", "Postcard unavailable", "Ask the sender to check the link."],
+  failed: ["ON HOLD", "The postcard didn’t load", "Please try again in a moment."],
+  offline: ["OFFLINE", "You’re offline", "Reconnect to open your postcard."],
+};
+export type LetterFailure = keyof typeof recovery;
+
+export default function Recipient({ artwork, photos, letter, returnHref, credit, failure = "unavailable", retry }: {
+  failure?: LetterFailure;
+  retry?: () => void;
   credit?: string;
   artwork: Journal["artwork"]; photos: Plate[]; letter: Letter | null | undefined; returnHref: string;
 }) {
   const { dark, themeSwitch } = useArchiveTheme(artwork);
+  const [seal, title, explanation] = recovery[failure];
   const photo = photos.find(p => p.number === letter?.number);
   return (
     <div className={j.journal} data-archive-theme={dark ? "dark" : "light"}>
@@ -129,7 +141,18 @@ export default function Recipient({ artwork, photos, letter, returnHref, credit 
         </header>
         {letter && photo ? <ReceivedCard key={photo.id} credit={credit} art={artwork.postcard} photo={photo} letter={letter} />
           : <div className={r.status} role="status">
-            {letter === undefined ? "Opening your postcard…" : "This postcard is no longer available."}
+            {letter === undefined ? "Opening your postcard…" : <>
+              <div className={r.paper} aria-hidden="true">
+                <Stock src={artwork.postcard.paper} />
+                <Image unoptimized src={artwork.postcard.letterhead} width={110} height={12} alt="" />
+                <strong>{seal}</strong>
+              </div>
+              <h2>{title}</h2>
+              <p>{explanation}</p>
+              {retry && (failure === "offline" || failure === "failed")
+                ? <button onClick={retry}>Try again</button>
+                : <a href={returnHref}>Visit The Archive</a>}
+            </>}
           </div>}
       </div>
     </div>

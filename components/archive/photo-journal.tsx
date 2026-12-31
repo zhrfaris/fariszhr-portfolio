@@ -98,7 +98,7 @@ function JournalChapter({ chapter, artwork, first }: {
 }
 
 export default function PhotoJournal({ journal }: { journal: Journal }) {
-  const { intro, chapters, artwork, contactHref } = journal;
+  const { chapters, artwork, contactHref } = journal;
   const [credit, invitation, index, collaborate] = journal.footer;
   const contact = <Collaboration href={contactHref}>{collaborate}</Collaboration>;
   const navigation = (
@@ -115,7 +115,10 @@ export default function PhotoJournal({ journal }: { journal: Journal }) {
     <ArchiveTheme delivery={journal.delivery} artwork={artwork} navigation={navigation} photos={chapters.flatMap(c => c.photos)}>
       <div className={styles.content}>
         <div className={styles.intro}>
-          {intro.map(line => <p key={line}>{line}</p>)}
+          <p>Faris Azhar is a photographer drawn to the quiet beauty of everyday life, documenting moments worth remembering.</p>
+          <p>I&apos;ve always been drawn to the ordinary things in life. There&apos;s something about them that makes me want to keep a small part for myself.</p>
+          <p>What fascinates me about photography is how a photograph can make us feel nostalgic for a moment we&apos;ve never experienced or a place we&apos;ve never been to.</p>
+          <p>Much of what I photograph comes from a personal connection to the things around me. I like the thought that my photographs might find a connection with someone else, too.</p>
         </div>
         {chapters.map((chapter, i) => (
           <JournalChapter key={chapter.id} chapter={chapter} artwork={artwork} first={i === 0} />

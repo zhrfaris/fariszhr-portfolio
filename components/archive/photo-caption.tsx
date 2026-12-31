@@ -1,3 +1,4 @@
+import { Download } from "./download";
 import Image from "next/image";
 import type { Journal, Plate } from "./photo-journal";
 import { PostcardButton } from "./archive-actions";
@@ -22,7 +23,7 @@ export function PhotoActions({ artwork, photo }: { artwork: Journal["artwork"]; 
   return (
     <span className={styles.actions}>
       {photo.downloadHref
-        ? <a download href={photo.downloadHref}>{download}</a>
+        ? <Download key={photo.id} href={photo.downloadHref}>{download}</Download>
         : <button type="button" disabled>{download}</button>}
       <PostcardButton id={photo.id}>
         <Image unoptimized src={artwork.send} width={10} height={10} alt="" />

@@ -8,7 +8,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --journal-nav-padding: 16px;
+  --journal-nav-padding: 38px;
   --gutter: clamp(40px, 23vw - 195px, 136px);
   background: var(--archive-canvas-journal);
   color: var(--archive-text);
@@ -52,11 +52,11 @@
   border-top: var(--safe-top) solid transparent;
   top: 0;
   z-index: 1;
-  padding-block: var(--journal-nav-padding);
+  padding-block: var(--journal-nav-padding) 48px;
 }
 
 /* Keep keyboard targets and their focus outline below the journal header. */
-.content :is(button, a) { scroll-margin-top: calc(var(--safe-top) + 2 * var(--journal-nav-padding) + 44px + 6px); }
+.content :is(button, a) { scroll-margin-top: calc(var(--safe-top) + var(--journal-nav-padding) + 48px + 44px + 6px); }
 
 .nav,
 .footer :is(button, a) {
@@ -109,7 +109,8 @@
 .intro {
   max-width: 492px;
   margin-left: auto;
-  padding-block: calc(clamp(120px, 16vw - 23.4px, 207px) - var(--journal-nav-padding)) clamp(114px, 13vw, 187px);
+  padding-block: 95px 106px;
+  min-height: 535px;
   color: var(--archive-ink-journal);
 }
 
@@ -124,7 +125,8 @@
   margin-bottom: 28px;
 }
 
-.intro p:last-child { margin-top: 15px; }
+.intro p:nth-child(2) { max-width: 395px; }
+.intro p + p:not(:nth-child(2)) { margin-top: 15px; }
 
 .chapter {
   display: grid;
@@ -317,11 +319,12 @@
   .intro {
     max-width: min(88.12%, 442px);
     padding-block: 103px 120px;
+    min-height: 643px;
   }
 
-  .intro p:first-child { margin-bottom: 24px; }
+  .intro p:first-child { max-width: 91.12%; margin-bottom: 24px; }
   .intro p:nth-child(2) { max-width: 94.08%; }
-  .intro p:last-child { margin-top: 14px; max-width: 96.71%; }
+  .intro p + p:not(:nth-child(2)) { margin-top: 14px; }
   .chapter[data-chapter], .pair { display: block; }
   .chapter + .chapter { margin-top: 106px; }
   .heading { padding-top: 0; }
@@ -344,3 +347,7 @@
   .journal { --gutter: 16px; }
   .nav { gap: 8px; }
 }
+
+.downloadFailure { line-height: 22px; font-size: 12px; }
+.downloadFailure u { font-weight: 500; text-underline-offset: 3px; }
+.actions:has(.downloadFailure) { flex-wrap: wrap; justify-content: center; row-gap: 0; }
