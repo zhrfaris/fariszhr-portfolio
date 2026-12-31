@@ -171,8 +171,6 @@
  .action .arrow{width:14px;height:14px;flex-basis:14px}
 }
 @media (740px < width <= 1024px) and ((width < 1024px) or (orientation: portrait)) and (max-height:1030px) {
- .heroBand>.bandInner{padding-block:24px 34px}
- .hero{margin-top:32px}
  .cardBand>.bandInner{padding-block:22px 28px}
  .modules{gap:12px}
  .card{--row-size:clamp(138px,calc((100svh - 354px)/3),208px);--stage-width:24%;--inset:16px}
