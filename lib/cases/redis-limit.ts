@@ -33,8 +33,25 @@ end
 return {1,0}
 `;
 
-type Result = { status: "allowed" | "unavailable" } | { status: "limited"; retryAfter: number };
-const unavailable: Result = { status: "unavailable" };
+export type RedisFailure = "runtime" | "packaged_target" | "redis_config" | "address_missing" |
+  "address_invalid" | "slug" | "provider_timeout" | "provider_transport" | "provider_http" |
+  "provider_acl" | "provider_auth" | "provider_quota" | "provider_error" | "provider_invalid" |
+  "counter_invalid";
+type Result = { status: "allowed" } | { status: "limited"; retryAfter: number } |
+  { status: "unavailable"; reason: RedisFailure };
+
+function unavailable(reason: RedisFailure): Result {
+  return { status: "unavailable", reason };
+}
+
+function providerFailure(status: number, error: unknown): RedisFailure {
+  // Distinguish an explicit ACL denial from a generic HTTP refusal.
+  const message = typeof error === "string" ? error.slice(0, 512) : "";
+  if (/\bNOPERM\b/i.test(message)) return "provider_acl";
+  if (status === 401 || /\b(NOAUTH|WRONGPASS)\b/i.test(message)) return "provider_auth";
+  if (status === 429) return "provider_quota";
+  return status === 200 ? "provider_error" : "provider_http";
+}
 
 export function redisConfig(env = process.env) {
   // Only accept one complete pair. Never send a token to a host from a different integration.
@@ -67,9 +84,13 @@ function address(ip: string) {
 
 export async function reserveRedis(slug: string, ip: string | null, send = fetch): Promise<Result> {
   try {
+    if (process.env.NODE_ENV !== "production") return unavailable("runtime");
     const config = redisConfig();
-    const client = ip && address(ip);
-    if (process.env.NODE_ENV !== "production" || !config || !client || !/^[a-z0-9-]{1,120}$/.test(slug)) return unavailable;
+    if (!config) return unavailable(packagedTarget() ? "redis_config" : "packaged_target");
+    if (!ip) return unavailable("address_missing");
+    const client = address(ip);
+    if (!client) return unavailable("address_invalid");
+    if (!/^[a-z0-9-]{1,120}$/.test(slug)) return unavailable("slug");
     const tag = "{studio:" + config.scope + ":" + slug + "}";
     const id = createHmac("sha256", config.key).update(tag + ":" + client).digest("hex");
     const response = await send(config.url, {
@@ -77,17 +98,24 @@ export async function reserveRedis(slug: string, ip: string | null, send = fetch
       headers: { authorization: "Bearer " + config.token, "content-type": "application/json" },
       body: JSON.stringify(["EVAL", reserve, "2", tag + ":client:" + id, tag + ":study"]),
     });
-    if (response.status !== 200) return unavailable;
-    const payload = await response.json();
-    if (!payload || Object.hasOwn(payload, "error") || !Array.isArray(payload.result) ||
-        payload.result.length !== 2) return unavailable;
+    const payload = await response.json().catch((error: unknown) => {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    });
+    if (response.status !== 200 || (payload && Object.hasOwn(payload, "error")))
+      return unavailable(providerFailure(response.status, payload?.error));
+    if (!Array.isArray(payload?.result) || payload.result.length !== 2)
+      return unavailable("provider_invalid");
     const [permit, delay] = payload.result;
     if (permit === 1 && delay === 0) return { status: "allowed" };
     if (permit === 0 && Number.isSafeInteger(delay) && delay > 0 && delay <= 600000)
       return { status: "limited", retryAfter: Math.ceil(delay / 1000) };
-  } catch {
+    if (permit === -1 && delay === 0) return unavailable("counter_invalid");
+  } catch (error) {
     // A failed response can follow a successful reservation. Never retry
     // the write, issue a session, or spill into a less restrictive provider.
+    return unavailable(error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)
+      ? "provider_timeout" : "provider_transport");
   }
-  return unavailable;
+  return unavailable("provider_invalid");
 }
