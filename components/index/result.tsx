@@ -58,7 +58,7 @@ export function IndexResult({ code = "lab", retry }: { code?: keyof typeof messa
         <button className={styles.quiet} onClick={back}>Back to The Index</button>}
     </div>
     <div className={styles.figure} aria-hidden="true">
-      <img src={`/index-assets/v1/${visual}-open.webp`} width="448" height="448" alt="" />
+      <img src={`/index-assets/results/${visual}.webp`} width="1080" height="1080" alt="" />
       {labels[visual].map((label, i) => {
         // PCB drawing order differs from its top-to-bottom label order.
         const [, y, height] = cuts[visual][visual === "pcb" ? [0, 2, 1, 3][i] : i];

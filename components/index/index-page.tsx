@@ -79,8 +79,8 @@ function DestinationCard({ destination }: { destination: Destination }) {
 export default function IndexPage() {
   return (
     <IndexMotion className={`${styles.root} ${geist.variable}`}>
-      {/* Warm the small offline diagram while the directory is reachable. */}
-      <img hidden fetchPriority="low" src="/index-assets/v1/waveform-open.webp" alt="" />
+      {/* Warm the offline diagram while the directory is reachable. */}
+      <img hidden fetchPriority="low" src="/index-assets/results/waveform.webp" alt="" />
       <section className={styles.heroBand} aria-labelledby="index-heading">
         <div className={styles.bandInner}>
           <header className={styles.siteHeader}><span>The Index</span></header>
