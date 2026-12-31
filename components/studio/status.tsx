@@ -22,7 +22,7 @@ export function StudioStatus(props: Props) {
           <span key={angle} className="angle-line" style={{ transform: `rotate(${angle}deg)` }} />
         ))}
       </div>
-      <div className="studio-cork ghost-board standalone" aria-hidden="true"><HomeGhosts /></div>
+      <div className="studio-cork ghost-board" aria-hidden="true"><HomeGhosts /></div>
       <div className="studio-lamp" aria-hidden="true" />
       <section className="status-sheet">
         <div className="status-clip" aria-hidden="true" />

@@ -195,18 +195,18 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     };
     tile(pegboard.current, 80, 80);
     tile(grid.current, 120, 120, mobile ? 12 : 98);
+    tile(micro.current, 557, 287);
     if (mobile) {
       tile(cork.current, 280, 280);
       tile(grain.current, 557, 287);
-      tile(micro.current, 557, 287);
     } else if (cork.current) {
-      // Cache all three desktop textures on a single moving surface. Rebase
+      // Cache the desktop cork and fine grain on a single moving surface. Rebase
       // in whole 280px cork repeats, preserving the grain's independent phase.
       const width = 840, height = 560;
       tile(cork.current, width, height);
       const dx = Math.ceil(x / (width * scale)) * width % 557;
       const dy = Math.ceil(y / (height * scale)) * height % 287;
-      cork.current.style.backgroundPosition = `${dx}px ${dy}px, ${dx}px ${dy}px, 0 0`;
+      cork.current.style.backgroundPosition = `${dx}px ${dy}px, 0 0`;
     }
     const cameraTransform = transform(x, y);
     ghosts.current?.style.setProperty("--ghost-camera", cameraTransform);
@@ -302,10 +302,8 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
         <div ref={grid} className={styles.grid} />
         <div className="studio-cork" aria-hidden="true">
           <div className={styles.texture} ref={cork} />
-          {mobile && <>
-            <div className={styles.texture} ref={grain} />
-            <div className={styles.texture} ref={micro} />
-          </>}
+          {mobile && <div className={styles.texture} ref={grain} />}
+          <div className={styles.texture} ref={micro} />
           <span ref={ghosts} aria-hidden="true" className="hall-ghosts">
             <HallGhosts area={buffered(offset, frame)} />
           </span>

@@ -41,20 +41,16 @@ body:has(.studio-root[data-surface="cutting-mat"]) > dialog[data-studio] {
   overflow: clip;
   background:
     url(/studio-assets/cork/micro.png) repeat,
+    var(--illumination),
     url(/studio-assets/cork/fine.png) repeat,
     #865331 url(/studio-assets/cork/cork.png) repeat;
-  background-blend-mode: soft-light, soft-light, normal;
+  background-blend-mode: soft-light, normal, normal, normal, normal, normal, soft-light, normal;
 }
-.studio-root .ghost-board .cork-light {
-  position: absolute;
-  inset: 0;
-  background: var(--illumination);
-  z-index: 2;
-}
+/* On desktop the entire E2 board sits behind the exposure. On narrower
+   boards the holes are above the exposure, still below the lamp fixture. */
 .studio-root .ghost-board::before { z-index: 1; }
-/* Standalone desktop places the exposure above the complete E2 board. */
 @media (min-width: 1024px) {
-  .studio-cork.standalone .paper-ghost > i { z-index: 3; }
+  .studio-root .ghost-board .paper-ghost > i { z-index: 2; }
 }
 .studio-root .experience-mat .ghost-board {
   clip-path: inset(0 0 calc(100% - var(--banner-height, 100%)) 0);
@@ -113,7 +109,7 @@ body:has(.studio-root[data-surface="cutting-mat"]) > dialog[data-studio] {
    The exported picker images already contain their three-period sample. */
 .studio-root .studio-cork::before,
 dialog[data-studio] .studio-cork > .studio-pegboard {
-  background: url(/studio-assets/cork/pegboard-e2.svg) -45px -80px / 80px 80px repeat;
+  background: url(/studio-assets/cork/pegboard-e2.png) -45px -80px / 80px 80px repeat;
   opacity: .68;
 }
 .studio-root .studio-cork::before {
@@ -144,7 +140,7 @@ dialog[data-studio] .studio-cork::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
   background: var(--illumination);
 }
 dialog[data-studio] .studio-cork > div {
@@ -154,12 +150,14 @@ dialog[data-studio] .studio-cork > div + div {
   background-image: url(/studio-assets/cork/fine.png);
   mix-blend-mode: soft-light;
 }
+dialog[data-studio] .studio-cork .paper-ghost > i,
+dialog[data-studio] .studio-cork > div + div:last-of-type { z-index: 2; }
 dialog[data-studio] .studio-cork > div + div:last-of-type {
   background-image: url(/studio-assets/cork/micro.png);
 }
-dialog[data-studio] .studio-cork > div:only-of-type {
-  background-image: url(/studio-assets/cork/micro.png), url(/studio-assets/cork/fine.png), url(/studio-assets/cork/cork.png);
-  background-blend-mode: soft-light, soft-light, normal;
+dialog[data-studio] .studio-cork > div:first-of-type:nth-last-of-type(2) {
+  background-image: url(/studio-assets/cork/fine.png), url(/studio-assets/cork/cork.png);
+  background-blend-mode: soft-light, normal;
 }
 @media (max-width: 649px) {
   dialog[data-studio] .studio-cork { --light: .34; }

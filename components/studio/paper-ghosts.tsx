@@ -6,6 +6,8 @@ type Blend = "multiply" | "screen";
 type Row = [number, number, number, number, number, number, Blend, number, number, number];
 const { surfaces, ghost } = design;
 const fx = ghost.fxAt1x;
+// Figma exports layer blur as half its design value for CSS blur().
+const blur = (radius: number, scale: number) => `${radius * scale / 2}px`;
 
 // Figma's first matrix row maps normalized coordinates to gradient position.
 // CSS spans the full projection of the box, so remap the stops to that length.
@@ -30,11 +32,11 @@ function prepare(row: Row) {
     "--blend": blend,
     "--exposure-alpha": group * opacity,
     "--exposure-radius": `${fx.exposure.radius * scale}px`,
-    "--exposure-blur": `${fx.exposure.figmaLayerBlur * scale}px`,
+    "--exposure-blur": blur(fx.exposure.figmaLayerBlur, scale),
     "--edge": gradient("edge", width + 2 * stroke, height + 2 * stroke),
     "--edge-width": `${stroke}px`,
     "--edge-alpha": group * edge,
-    "--edge-blur": `${fx.edge.figmaLayerBlur * scale}px`,
+    "--edge-blur": blur(fx.edge.figmaLayerBlur, scale),
   } as CSSProperties;
   return {
     x, y, style,
@@ -57,14 +59,11 @@ function mark(style: CSSProperties, key: string, x: string, y: string) {
 
 // One composition per breakpoint. The narrow board scrolls with the content.
 export function HomeGhosts() {
-  return <>
-    <span className="cork-light" />
-    {home.map(({ boxXYWH: [, , width], marks }, index) => (
-      <span key={index} aria-hidden="true" className={index ? "ghosts-mobile" : "ghosts-desktop"}>
-        {marks.map(({ x, y, style }, i) => mark(style, String(i), `${100 * x / width}%`, `${y}px`))}
-      </span>
-    ))}
-  </>;
+  return home.map(({ boxXYWH: [, , width], marks }, index) => (
+    <span key={index} aria-hidden="true" className={index ? "ghosts-mobile" : "ghosts-desktop"}>
+      {marks.map(({ x, y, style }, i) => mark(style, String(i), `${100 * x / width}%`, `${y}px`))}
+    </span>
+  ));
 }
 
 // Coordinates already include the Hall box origin. Only add whole periods.
