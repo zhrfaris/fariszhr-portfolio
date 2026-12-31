@@ -143,7 +143,7 @@ export default function Postcard({ photos, initial, artwork, close, goHome, dism
     return {
       name: field,
       onBlur() {
-        const missing = { email: "Enter the recipient’s email.", name: "Add your name.", message: "Write a message." };
+        const missing = { email: "Email required.", name: "Add your name.", message: "Write a message." };
         const issue = postcardIssue(draft);
         if (!draft[field].trim() || issue?.field === field) {
           setProblem({ field, focus: false });
