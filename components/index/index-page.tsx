@@ -1,18 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- registered transparent frames with explicit dimensions */
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import localFont from "next/font/local";
+import { geist } from "./font";
 import { routes } from "@/content/routes";
 import { artwork, heroDevices, period } from "./assets";
 import { IndexMotion } from "./index-motion";
 import styles from "./index.module.css";
-
-const geist = localFont({
-  src: "../../app/fonts/GeistVF.woff",
-  variable: "--index-geist",
-  weight: "100 900",
-  display: "swap",
-});
 
 const destinations = [
   { id: "studio", title: "The Studio", lines: ["Selected product design work", "and detailed case studies."], href: routes.studio },
@@ -74,8 +67,8 @@ function DestinationCard({ destination }: { destination: Destination }) {
           </span>
         </span>
         <span className={styles.info}>
-          <span className={styles.title}>{title}</span>
-          <span className={styles.desc}>{lines[0]}<br />{lines[1]}</span>
+          <span data-title className={styles.title}>{title}</span>
+          <span className={styles.desc}>{lines[0]}{" "}<br />{lines[1]}</span>
           <span className={styles.action}>Visit<i className={styles.arrow} /></span>
         </span>
       </span>
@@ -86,12 +79,14 @@ function DestinationCard({ destination }: { destination: Destination }) {
 export default function IndexPage() {
   return (
     <IndexMotion className={`${styles.root} ${geist.variable}`}>
+      {/* Warm the small offline diagram while the directory is reachable. */}
+      <img hidden fetchPriority="low" src="/index-assets/v1/waveform-open.webp" alt="" />
       <section className={styles.heroBand} aria-labelledby="index-heading">
         <div className={styles.bandInner}>
           <header className={styles.siteHeader}><span>The Index</span></header>
           <div className={styles.hero}>
             <h1 id="index-heading">Design, photography,<br />and experiments.</h1>
-            <p>I’m <strong>Faris Azhar</strong>, a product designer at Gojek. I design mapping experiences, shoot on film, and build experiments.</p>
+            <p>I’m <strong>Faris Azhar</strong>. This is a small corner of the internet where I keep my work, interests, and ongoing explorations.</p>
           </div>
           <HeroArtwork />
         </div>

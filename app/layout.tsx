@@ -1,3 +1,4 @@
+import { IndexTransitions } from "@/components/index/transition-host";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { plusJakartaSans } from "@/lib/fonts";
@@ -33,7 +34,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest"></link>
       </head>
       <body className={cn(plusJakartaSans.className, "antialiased")}>
-        {children}
+        <IndexTransitions>{children}</IndexTransitions>
       </body>
     </html>
   );

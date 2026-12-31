@@ -156,3 +156,45 @@
   .device,.frame,.device::before,.card,.action,.object,.object *{transition:none!important;animation:none!important;}
   .card:active,.card:active .action{transform:none;}
 }
+
+@media (740px < width <= 1024px) and ((width < 1024px) or (orientation: portrait)) {
+ .cardBand > .bandInner{padding-block:32px 40px}
+ .modules{grid-template-columns:minmax(0,1fr);gap:16px}
+ .card{--row-size:clamp(208px,calc((100svh - 405px) / 3),298px);--inset:18px;--stage-width:36%;--gutter:clamp(24px,3.8vw,36px)}
+ .face{flex-direction:row;align-items:center;gap:var(--gutter);padding:8px}
+ .stage{flex:0 0 var(--stage-width);height:calc(var(--row-size) - 2 * var(--inset))}
+ .object{width:calc((var(--row-size) - 2 * var(--inset)) * .78);height:auto;aspect-ratio:1}
+ .info{padding:0 calc(var(--gutter) - 8px) 0 0;align-content:center;row-gap:6px;column-gap:18px}
+ .title{grid-column:1;font-size:clamp(20px,2.6vw,24px)}
+ .desc{grid-column:1;font-size:clamp(14px,1.82vw,16px)}
+ .action{grid-column:2;grid-row:1/3;margin:0;align-self:center;justify-self:end;height:40px;padding-inline:16px;font-size:14px;gap:9px;border-radius:13px}
+ .action .arrow{width:14px;height:14px;flex-basis:14px}
+}
+@media (740px < width <= 1024px) and ((width < 1024px) or (orientation: portrait)) and (max-height:1030px) {
+ .heroBand>.bandInner{padding-block:24px 34px}
+ .hero{margin-top:32px}
+ .cardBand>.bandInner{padding-block:22px 28px}
+ .modules{gap:12px}
+ .card{--row-size:clamp(138px,calc((100svh - 354px)/3),208px);--stage-width:24%;--inset:16px}
+ .face{padding:6px}
+ .title{font-size:20px}.desc{font-size:14px}
+}
+@media (740px < width <= 1024px) and ((width < 1024px) or (orientation: portrait)) {
+ .object {--poster-size:1.1}
+ .object img{transform:scale(var(--poster-size))}
+}
+@media (740px < width <= 1024px) and ((width < 1024px) or (orientation: portrait)) and (max-height:1030px) {
+ .object{--poster-size:1.25}
+}
+@media (901px <= width <= 1024px) and ((width < 1024px) or (orientation: portrait)) and (max-height:1030px) {
+ .desc{min-height:0}
+ .desc br{display:none}
+ .title{font-size:21px}
+}
+
+@media (width = 1024px) and (orientation: landscape) {
+ .cardBand>.bandInner{padding-block:44px 42px}
+ .info{column-gap:6px}
+ .desc{grid-column:1;letter-spacing:-.02em}
+ .action{grid-row:2;margin-top:0}
+}

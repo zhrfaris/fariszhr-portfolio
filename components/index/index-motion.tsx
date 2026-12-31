@@ -4,9 +4,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { heroDevices, period } from "./assets";
 import { hoverParts } from "./hover-parts";
 import { sequence } from "./sequence";
+import { useIndexNavigation } from "./navigation";
 import { wireHero } from "./hero-motion";
 
 export function IndexMotion({ className, children }: { className: string; children: ReactNode }) {
+  const navigate = useIndexNavigation();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const page = root.current!;
@@ -60,5 +62,5 @@ export function IndexMotion({ className, children }: { className: string; childr
       cleanups.forEach((fn) => fn());
     };
   }, []);
-  return <div ref={root} className={className}>{children}</div>;
+  return <div onClickCapture={navigate} ref={root} className={className}>{children}</div>;
 }

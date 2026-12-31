@@ -2,7 +2,7 @@
 // of the four isolated Blender renders. Placement uses the original 448 px
 // projection. The cover, housing, board and base move only along local Z.
 type Part = [sourceY: number, openY: number, height: number, closedOffset: number];
-const cuts: Record<string, Part[]> = {
+export const cuts: Record<string, Part[]> = {
   film:     [[0, 11, 51, 99],  [53, 56, 245, 39],   [300, 297, 85, -68],   [387, 379, 51, -94]],
   rotary:   [[0, 11, 54, 99],  [56, 57, 240, 39],   [298, 288, 95, -113],  [395, 366, 60, -99]],
   camera:   [[0, 23, 86, 104], [88, 100, 174, 47],  [264, 274, 91, -88],   [357, 364, 62, -92]],
@@ -37,6 +37,7 @@ export function hoverParts(host: HTMLElement, inPlace: boolean, onClosed: () => 
   const id = host.dataset.frame!;
   const parts = cuts[id];
   const view = cardView[id] ?? 1;
+  const posterScale = Number(getComputedStyle(host).getPropertyValue("--poster-size")) || 1;
   const image = host.querySelector("img")!;
   // Touch devices keep the smaller poster until their first tap.
   const poster = image.naturalWidth > image.naturalHeight ? image : new Image();
@@ -82,34 +83,14 @@ export function hoverParts(host: HTMLElement, inPlace: boolean, onClosed: () => 
 
   function draw(value: number) {
     progress = value;
-    const size = poster.naturalHeight;
     ctx.clearRect(0, -pad, 448, canvas.height);
     if (view !== 1) {
       // Hold framing through the overshoot. Only the components overshoot.
       const t = Math.min(1, value);
-      const scale = view * (1 + .23 * t) / (1 + (view - 1) * t);
+      const scale = view * (posterScale + (1.23 - posterScale) * t) / (1 + (view - 1) * t);
       canvas.style.transform = `scale(${scale})`;
     }
-    // Keep the electronics behind the housing while the cover lifts.
-    const top = parts[0][1] + parts[0][3] * (1 - value);
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const [sourceY, openY, height, offset] = parts[i];
-      const y = openY + offset * (1 - value);
-      const hidden = Math.max(0, Math.ceil(top - y));
-      if (height > hidden) {
-        ctx.drawImage(poster, size, sourceY + hidden, 280, height - hidden,
-          84, y + hidden, 280, height - hidden);
-      }
-    }
-    if (id === "pcb") windowDetail(value);
-    // Blend the intact shell into the separate components at the seam.
-    if (value < .19) {
-      ctx.globalAlpha = 1 - value / .19;
-      const side = 448 / view;
-      const inset = (448 - side) / 2;
-      ctx.drawImage(poster, 0, 0, size, size, inset, inset - parts[1][3] * value, side, side);
-      ctx.globalAlpha = 1;
-    }
+    paintParts(ctx, poster, id, value, id === "pcb" ? windowDetail : undefined);
     if (!canvas.parentNode) host.append(canvas);
   }
 
@@ -147,4 +128,31 @@ export function hoverParts(host: HTMLElement, inPlace: boolean, onClosed: () => 
   }
 
   return { open, close: () => move(false), contains, dispose };
+}
+
+export function paintParts(ctx: CanvasRenderingContext2D, poster: HTMLImageElement,
+  id: string, value: number, windowDetail?: (value: number) => void) {
+  const parts = cuts[id];
+  const size = poster.naturalHeight;
+  const view = cardView[id] ?? 1;
+  // Keep the electronics behind the housing while the cover lifts.
+  const top = parts[0][1] + parts[0][3] * (1 - value);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const [sourceY, openY, height, offset] = parts[i];
+    const y = openY + offset * (1 - value);
+    const hidden = Math.max(0, Math.ceil(top - y));
+    if (height > hidden) {
+      ctx.drawImage(poster, size, sourceY + hidden, 280, height - hidden,
+        84, y + hidden, 280, height - hidden);
+    }
+  }
+  windowDetail?.(value);
+  // Blend the intact shell into the separate components at the seam.
+  if (value < .19) {
+    ctx.globalAlpha = 1 - value / .19;
+    const side = 448 / view;
+    const inset = (448 - side) / 2;
+    ctx.drawImage(poster, 0, 0, size, size, inset, inset - parts[1][3] * value, side, side);
+    ctx.globalAlpha = 1;
+  }
 }

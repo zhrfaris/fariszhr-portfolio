@@ -175,7 +175,9 @@ def check_site(browser):
         p.goto("/index")
         p.locator(f'a[href="{path}"]').click()
         p.wait_for_url(base + path)
-        p.get_by_role("heading", name="Work in progress").wait_for()
+        p.locator("dialog[open]").wait_for(state="hidden")
+        heading = "Assembling The Laboratory." if path == "/lab" else "Work in progress"
+        p.get_by_role("heading", name=heading).wait_for()
         assert p.locator('link[rel="canonical"]').get_attribute("href") == apex + path
         assert p.locator('main img').evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
         p.locator('main a[href="/index"]').click()

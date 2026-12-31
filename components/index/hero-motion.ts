@@ -15,6 +15,7 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
   let selected: HTMLElement | undefined;
   let player: Pick<ReturnType<typeof sequence>, "close" | "dispose"> | undefined;
   let pinned = false;
+  const heroHover = matchMedia("(width > 740px)");
   let mouseDown = false;
   let contactCheck = 0;
 
@@ -167,8 +168,11 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
     if (visible && animations.length) contactCheck = requestAnimationFrame(() => follow(point));
   }
 
+  heroHover.addEventListener("change", () => {
+    if (!heroHover.matches && !pinned) release(true);
+  }, options);
   art.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse" || pinned || reduce.matches) return;
+    if (!heroHover.matches || event.pointerType !== "mouse" || pinned || reduce.matches) return;
     cancelAnimationFrame(contactCheck);
     follow({ x: event.clientX, y: event.clientY });
   }, options);
@@ -180,7 +184,7 @@ export function wireHero(page: HTMLElement, reduce: MediaQueryList, signal: Abor
   art.addEventListener("click", (event) => {
     if (pinned) return release();
     const slot = selected || (event.detail ? hit(event) : closest(slots));
-    if (slot) choose(slot, true, !!event.detail && mouseDown && !reduce.matches);
+    if (slot) choose(slot, true, !!event.detail && mouseDown && heroHover.matches && !reduce.matches);
   }, options);
   art.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
