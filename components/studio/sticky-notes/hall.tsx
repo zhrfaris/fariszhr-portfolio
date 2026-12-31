@@ -3,8 +3,9 @@ import {
   type MutableRefObject, type PointerEvent, type KeyboardEvent,
 } from "react";
 import { bounds, type Paper } from "./layout";
-import { cameraOrigin, initialCamera, zoomAt, type Area, type Camera, type Frame } from "./viewport";
+import { buffered, cameraOrigin, initialCamera, zoomAt, type Area, type Camera, type Frame } from "./viewport";
 import { syncWindow } from "./window-sync";
+import { HallGhosts } from "../paper-ghosts";
 import { ThemePicker } from "../theme";
 import { Tabs } from "./tabs";
 import type { Note, PlacedNote } from "./model";
@@ -92,6 +93,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   const [papers, setPapers] = useState<RenderPaper[]>([]);
   const [offset, setOffset] = useState<Camera>({ x: 0, y: 0, mobile });
   const cork = useRef<HTMLDivElement>(null);
+  const ghosts = useRef<HTMLSpanElement>(null);
   const pegboard = useRef<HTMLSpanElement>(null);
   const grain = useRef<HTMLDivElement>(null);
   const micro = useRef<HTMLDivElement>(null);
@@ -206,7 +208,9 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
       const dy = Math.ceil(y / (height * scale)) * height % 287;
       cork.current.style.backgroundPosition = `${dx}px ${dy}px, ${dx}px ${dy}px, 0 0`;
     }
-    if (world.current) world.current.style.transform = transform(x, y);
+    const cameraTransform = transform(x, y);
+    ghosts.current?.style.setProperty("--ghost-camera", cameraTransform);
+    if (world.current) world.current.style.transform = cameraTransform;
   }, [frame, mobile]);
 
   useLayoutEffect(() => {
@@ -302,6 +306,9 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
             <div className={styles.texture} ref={grain} />
             <div className={styles.texture} ref={micro} />
           </>}
+          <span ref={ghosts} aria-hidden="true" className="hall-ghosts">
+            <HallGhosts area={buffered(offset, frame)} />
+          </span>
           <span className={`${styles.texture} studio-pegboard`} ref={pegboard} />
         </div>
         <div ref={world} className={styles.world}>

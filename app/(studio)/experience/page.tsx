@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { pageMetadata } from "@/content/seo";
 import { Stickers } from "@/components/studio/stickers";
 import { jobs } from "@/content/experience";
+import { HomeGhosts } from "@/components/studio/paper-ghosts";
 import { profile } from "@/content/profile";
 import { Showcase } from "@/components/studio/showcase";
 export const metadata = pageMetadata("/experience", "Professional experience — Faris Azhar");
@@ -15,7 +16,7 @@ export default function Page() {
       aria-labelledby="experience-title"
     >
       <div className="experience-mat">
-        <div className="studio-cork" aria-hidden="true" />
+        <div className="studio-cork ghost-board standalone" aria-hidden="true"><HomeGhosts /></div>
         <div className="studio-lamp" aria-hidden="true" />
         <div className="mat-markings" aria-hidden="true">
           <div className="angle-arc"></div>

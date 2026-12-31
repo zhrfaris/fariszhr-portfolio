@@ -33,13 +33,82 @@ body:has(.studio-root[data-surface="cutting-mat"]) > dialog[data-studio] {
     linear-gradient(#1a090085, #1f0d050f 23%, #200c0200 44%, #13090417),
     radial-gradient(ellipse 68% 105% at 50% 18.6%, #2c140508, #270e0438 31%, #1a0b037d 60%, #180b04ad 84%, #150a02d6),
     linear-gradient(#251b1536, #251b1536);
+}
+/* The two paints blend directly with the grain. A transformed wrapper
+   would isolate multiply/screen from the cork beneath it. */
+.studio-root .studio-cork.ghost-board {
+  isolation: isolate;
+  overflow: clip;
   background:
     url(/studio-assets/cork/micro.png) repeat,
-    var(--illumination),
     url(/studio-assets/cork/fine.png) repeat,
     #865331 url(/studio-assets/cork/cork.png) repeat;
-  background-blend-mode: soft-light, normal, normal, normal, normal, normal, soft-light, normal;
+  background-blend-mode: soft-light, soft-light, normal;
 }
+.studio-root .ghost-board .cork-light {
+  position: absolute;
+  inset: 0;
+  background: var(--illumination);
+  z-index: 2;
+}
+.studio-root .ghost-board::before { z-index: 1; }
+/* Standalone desktop places the exposure above the complete E2 board. */
+@media (min-width: 1024px) {
+  .studio-cork.standalone .paper-ghost > i { z-index: 3; }
+}
+.studio-root .experience-mat .ghost-board {
+  clip-path: inset(0 0 calc(100% - var(--banner-height, 100%)) 0);
+}
+@media (min-width: 650px) and (max-width: 999px) {
+  .experience-mat .paper-ghost > i {
+    --composition-scale: calc(820 / 1590);
+  }
+}
+@media (max-width: 649px) {
+  .experience-mat .paper-ghost > i { --composition-offset: -1312px; }
+}
+.studio-cork :is(.ghosts-desktop, .hall-ghosts, .paper-ghost) { display: contents; }
+.ghost-board .ghosts-mobile { display: none; }
+@media (max-width: 649px) {
+  .ghost-board .ghosts-desktop { display: none; }
+  .ghost-board .ghosts-mobile { display: contents; }
+}
+.studio-cork .paper-ghost > i {
+  position: absolute;
+  pointer-events: none;
+  left: var(--ghost-x);
+  top: calc(var(--ghost-y) * var(--composition-scale, 1) + var(--composition-offset, 0px));
+  width: var(--ghost-size);
+  height: var(--ghost-height);
+  transform-origin: 0 0;
+  transform: scale(var(--composition-scale, 1)) rotate(var(--ghost-angle));
+}
+.studio-cork .hall-ghosts .paper-ghost > i {
+  left: 0;
+  top: 0;
+  transform: var(--ghost-camera, translate(0,0)) translate(var(--ghost-x),var(--ghost-y)) rotate(var(--ghost-angle));
+}
+.studio-cork .paper-ghost > i:first-child {
+  background: var(--exposure);
+  border-radius: var(--exposure-radius);
+  filter: blur(var(--exposure-blur));
+  mix-blend-mode: var(--blend);
+  opacity: var(--exposure-alpha);
+}
+.studio-cork .paper-ghost > i:last-child {
+  opacity: var(--edge-alpha);
+  filter: blur(var(--edge-blur));
+}
+.studio-cork .paper-ghost > i:last-child::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--edge-width));
+  padding: var(--edge-width);
+  background: var(--edge);
+  mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  mask-composite: exclude;
+}
+
 /* Original E2 tile. The Hall moves its own copy with the camera.
    The exported picker images already contain their three-period sample. */
 .studio-root .studio-cork::before,
@@ -75,7 +144,7 @@ dialog[data-studio] .studio-cork::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--illumination);
 }
 dialog[data-studio] .studio-cork > div {
@@ -86,7 +155,6 @@ dialog[data-studio] .studio-cork > div + div {
   mix-blend-mode: soft-light;
 }
 dialog[data-studio] .studio-cork > div + div:last-of-type {
-  z-index: 2;
   background-image: url(/studio-assets/cork/micro.png);
 }
 dialog[data-studio] .studio-cork > div:only-of-type {
@@ -213,6 +281,7 @@ dialog[data-studio] .studio-cork > div:only-of-type {
 .studio-root:not([data-surface="cutting-mat"]) .experience-stickers { display: none; }
 .studio-root .experience-mat .studio-cork { bottom: auto; height: 818px; }
 .studio-root .experience-mat .studio-cork::after {
+  z-index: 4;
   content: "";
   position: absolute;
   inset: 0 0 auto;

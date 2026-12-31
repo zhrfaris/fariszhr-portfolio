@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
+import { HomeGhosts } from "@/components/studio/paper-ghosts";
 import { ThemePicker } from "@/components/studio/theme";
 import StickyNotes from "@/components/studio/sticky-notes";
 import type { CSSProperties } from "react";
@@ -63,7 +64,7 @@ function Workbench() {
         ></span>
       </div>
 
-      <div className="studio-cork" aria-hidden="true" />
+      <div className="studio-cork ghost-board" aria-hidden="true"><HomeGhosts /></div>
       <div className="studio-lamp" aria-hidden="true" />
       <div className="workbench">
         <div className="studio-composition">
