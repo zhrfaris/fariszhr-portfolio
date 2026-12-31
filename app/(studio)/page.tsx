@@ -7,9 +7,8 @@ import { profile } from "@/content/profile";
 import { publishedStudies, studyPath } from "@/content/portfolio";
 import { routes } from "@/content/routes";
 import Link from "next/link";
-import { pageMetadata } from "@/content/seo";
 
-export const metadata = pageMetadata("/", "The Studio — Faris Azhar");
+export { studioMetadata as metadata } from "@/content/seo";
 
 function FooterArrow() {
   return (

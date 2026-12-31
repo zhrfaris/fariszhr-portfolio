@@ -57,3 +57,23 @@ export function pageMetadata(path: string, title: string, discoverable = true): 
     ...(!discoverable && { robots: { index: false, follow: false } }),
   };
 }
+
+const studio = pageMetadata("/", "The Studio — Faris Azhar");
+const socialTitle = "Faris Azhar — Product Designer";
+const socialAlt = "Faris Azhar’s product design portfolio on The Studio’s corkboard";
+const socialBase = "https://www.farisazhar.com/social";
+
+export const studioMetadata: Metadata = {
+  ...studio,
+  openGraph: {
+    ...studio.openGraph,
+    title: socialTitle,
+    images: [{ url: `${socialBase}/studio-bento-og-763e056f.png`, width: 1200, height: 630, alt: socialAlt }],
+  },
+  twitter: {
+    ...studio.twitter,
+    title: socialTitle,
+    card: "summary_large_image",
+    images: [{ url: `${socialBase}/studio-bento-x-67cb0117.png`, alt: socialAlt }],
+  },
+};
