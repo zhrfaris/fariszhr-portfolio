@@ -147,6 +147,13 @@ dialog[data-studio] .studio-picker-hall button[data-active="pegboard"]::before {
   background-color: rgb(38 19 8 / .14);
   color: rgb(255 252 246 / .94);
 }
+/* Follow the theme defaults at equal specificity, preserving the material tint. */
+@media (hover: hover) and (pointer: fine) and (min-width: 650px) {
+  .studio-root .experience-page .experience-hero-actions .experience-back:hover {
+    color: #fff;
+    border-color: #fff;
+  }
+}
 /* Window panes and mullions from lighting.json. Keep the wrapper pass-through. */
 .honey-window i {
   position: absolute;
