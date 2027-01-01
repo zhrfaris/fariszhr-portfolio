@@ -66,28 +66,32 @@ test("the seventh desktop paper grips the central opening directly", () => {
   assert.ok(clip.ay - clip.y < 6);
 });
 
-test("Home jaw meets the painted slot in each profile layout without moving the card", () => {
+test("Home holds 40% of the visible profile jaw over the card at every scale", () => {
   const cases = [
-    ["desktop", [107, -58, 684, 608], [323.8, 170.94, 254.2], 72, [449.2933, 131.8801]],
-    ["desktop", [107, -58, 684, 608], [247.9, 126.92, 211.53], 59.91, [335.2933, 93.8801]],
-    ["tablet", [66.02, 26, 1368, 1216], [30, 116, 757], 66, [408.5, 102]],
-    ["mobile", [33, 32, 320, 504], [18, 94, 354], 70.08, [193.4305, 73.702]],
+    ["desktop", [107, -58, 684, 608], [371, 250, 254], 72, [342.2933, 189.8801]],
+    ["desktop", [107, -58, 684, 608], [247.9, 126.92, 211.53], 59.91, [342.2933, 189.8801]],
+    ["tablet", [66.02, 26, 1368, 1216], [30, 116, 757], 66, [342.48, 76]],
+    ["mobile", [33, 32, 320, 504], [18, 94, 354], 70.08, [160.4305, 41.702]],
   ] as const;
   for (const [kind, [left, top, width, height], [x, y, w], h, [ax, ay]] of cases) {
     const card = Object.freeze({ left: x, top: y, width: w, height: 400 });
     const clip = profileSlot(kind, { left, top, width, height }, card, h);
-    assert.ok(clip);
-    assert.ok(Math.abs(clip.x + h * 8.07 / 48 - ax) < .001);
-    assert.ok(Math.abs(clip.y + h * 5.8 / 48 - ay) < .001);
-    assert.ok(ay < y && clip.y + h * 40.3 / 48 > y + 5);
+    const hookX = clip.x + h * 8.07 / 48;
+    const hookY = clip.y + h * 5.8 / 48;
+    assert.ok(Math.abs(hookX - (x + w / 2)) < .001);
+    assert.ok(Math.abs(hookX - (left + clip.shiftX + ax)) < .001);
+    assert.ok(Math.abs(hookY - (top + clip.shiftY + ay)) < .001);
+    const grip = (clip.y + h * 40.3 / 48 - y) / (h * 39.55 / 48);
+    assert.ok(hookY < y && Math.abs(grip - .4) < .001);
   }
 });
 
-test("Home skips panel seams and hides an unreachable jaw", () => {
+test("Home translates the same panel continuously across the former seam", () => {
   const tile = { left: 107, top: -58, width: 684, height: 608 };
-  const card = { left: 691, top: 156, width: 200, height: 400 };
-  const clip = profileSlot("desktop", tile, card, 72);
-  assert.ok(clip);
-  assert.ok(Math.abs(clip.x + 8.07 * 1.5 - 753.2933) < .001);
-  assert.equal(profileSlot("desktop", tile, { ...card, top: 570 }, 72), null);
+  const card = { left: 691, top: 550, width: 200, height: 400 };
+  const a = profileSlot("desktop", tile, card, 72);
+  const b = profileSlot("desktop", tile, { ...card, left: 691.5, top: 550.25 }, 72);
+  assert.ok(Math.abs(b.shiftX - a.shiftX - .5) < .001);
+  assert.ok(Math.abs(b.shiftY - a.shiftY - .25) < .001);
+  assert.ok(Math.abs(tile.left + a.shiftX + 342.2933 - 791) < .001);
 });
