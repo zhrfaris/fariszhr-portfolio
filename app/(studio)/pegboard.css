@@ -62,7 +62,9 @@ dialog .honey-shade { --foot: linear-gradient(transparent 62%, #44240e33); }
 dialog[data-studio] .studio-picker-hall button[data-active="pegboard"]::before {
   content: "";
   position: absolute;
-  inset: 7.5px;
+  /* Match the optical centre of the 3× ring and chip PNGs, which
+     reserve 1 CSS px below the circle for their drop shadow. */
+  inset: 6.5px 7.5px 8.5px;
   background: #987047 url(/studio-assets/pegboard/chip.svg) -1px -1px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px #ffffff99;
