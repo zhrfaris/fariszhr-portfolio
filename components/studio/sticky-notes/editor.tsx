@@ -96,6 +96,12 @@ export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draf
                event.clientY >= dock.top && event.clientY <= dock.bottom)) motion.current?.reopen();
         } else if (backdrop.current && event.target === event.currentTarget) close();
       }}
+      onKeyDown={event => {
+        // Repeated Escape during a reversal can make native cancel non-cancelable.
+        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        close();
+      }}
       onCancel={event => { event.preventDefault(); close(); }}>
       <div className={styles.sheet}>
         <div className={styles.tabs} aria-hidden="true">

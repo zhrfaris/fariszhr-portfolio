@@ -1,6 +1,7 @@
 // Only the opening lift borrows the tab artwork. On dismissal the editor
-// travels over the real, stationary dock and entirely out of the viewport.
+// clears the viewport before either of the real dock tabs returns.
 export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElement) {
+  const tabs = trigger.parentElement!;
   const face = trigger.firstElementChild as HTMLElement;
   const sheet = dialog.firstElementChild as HTMLElement;
   const label = sheet.firstElementChild as HTMLElement;
@@ -52,6 +53,7 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
     const { transform, opacity, translate } = getComputedStyle(sheet);
     const { boxShadow, opacity: stockOpacity } = getComputedStyle(stock);
     const dockOpacity = getComputedStyle(trigger).opacity;
+    const tabsOpacity = getComputedStyle(tabs).opacity;
     const tabShadow = getComputedStyle(print).boxShadow;
     const offset = parseFloat(translate.split(" ")[1]) || 0;
     adjustment?.cancel();
@@ -85,17 +87,18 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
       startOpacity = canLift ? "1" : "0";
     }
 
-    // Carry the highest corner and its shadow past the screen edge. The
-    // width of the tab has no bearing on the returning paper's silhouette.
+    // The sheet rotates around its top midpoint. Land the higher corner just
+    // outside the viewport, with no shadow left, before revealing the tabs.
     const x = origin.left + origin.width / 2 - (target.left + target.width / 2);
-    const y = innerHeight - target.top + target.width / 2 * Math.abs(Math.sin(angle)) + 56;
-    const exit = `translate(${x}px,${y}px) rotate(${angle}rad)`;
-    const duration = (closing ? 320 : 400) * (interrupted ? Math.max(.45, Math.sqrt(progress)) : 1);
+    const corner = target.width / 2 * Math.abs(Math.sin(angle));
+    const exit = `translate(${x}px, calc(100dvh + ${corner + 4 - target.top}px)) rotate(${angle}rad)`;
+    const duration = (closing ? 255 : 400) * (interrupted ? Math.max(.45, Math.sqrt(progress)) : 1);
+    const total = closing ? duration + 115 : duration;
     const options = { duration, fill: "both" as const };
     const flight = sheet.animate([
       { transform: start, opacity: startOpacity },
       { transform: closing ? exit : rest, opacity: 1 },
-    ], { ...options, easing: closing ? "cubic-bezier(.40,.05,.48,1)" : "cubic-bezier(.32,.06,.28,1)" });
+    ], { ...options, easing: closing ? "cubic-bezier(.40,.05,.48,.79)" : "cubic-bezier(.32,.06,.28,1)" });
 
     const fromText = first ? Number(canLift) : Number(text);
     const lettering = [
@@ -105,8 +108,11 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
       { opacity: 0 },
     ];
 
-    // Restore the real button under the passing sheet. Its animation ends
-    // before it is uncovered, so unmounting the dialog changes no pixels.
+    // Keep the dimmer running through the dock reveal. Finishing the flight
+    // alone must never unmount the dialog or expose the underlying tabs.
+    const backdrop = dialog.animate([{ backgroundColor: first ? "transparent" : dim },
+      { backgroundColor: closing ? "transparent" : getComputedStyle(dialog).backgroundColor }],
+      { ...options, duration: total, easing: "ease-in-out" });
     trigger.style.opacity = closing ? "1" : "0";
     running = [
       flight,
@@ -121,9 +127,7 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
         { boxShadow: "none" },
       ], options),
       tint.animate(lettering, options),
-      dialog.animate([{ backgroundColor: first ? "transparent" : dim },
-        { backgroundColor: closing ? "transparent" : getComputedStyle(dialog).backgroundColor }],
-        { ...options, duration: closing ? duration * .78 : duration, easing: "ease-in-out" }),
+      backdrop,
       label.animate(lettering, options),
       form.animate(closing ? [
         { opacity: ink }, { opacity: ink, offset: .16 }, { opacity: 0, offset: .61 }, { opacity: 0 },
@@ -131,14 +135,25 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
         { opacity: first ? 0 : ink }, { opacity: first ? 0 : ink, offset: .40 }, { opacity: 1 },
       ], options),
     ];
-    if (!first) {
-      running.push(trigger.animate([
-        { opacity: dockOpacity },
-        { opacity: dockOpacity, offset: closing ? .68 : .12 },
-        { opacity: closing ? 1 : 0 },
-      ], { duration: duration * .59, fill: "backwards" }));
+    if (closing) {
+      // Fade the two printed tabs as one surface so the rear tab never
+      // shows through the front. Restore the front while the group is hidden.
+      running.push(
+        trigger.animate([
+          { opacity: dockOpacity }, { opacity: 0, offset: .4 }, { opacity: 1 },
+        ], options),
+        tabs.animate([
+          { opacity: tabsOpacity }, { opacity: 0, offset: duration * .4 / total },
+          { opacity: 0, offset: duration / total, easing }, { opacity: 1 },
+        ], { ...options, duration: total }),
+      );
+    } else if (!first) {
+      running.push(
+        trigger.animate([{ opacity: dockOpacity }, { opacity: 0 }], { ...options, duration: duration * .12 }),
+        tabs.animate([{ opacity: tabsOpacity }, { opacity: tabsOpacity, offset: .4 }, { opacity: 1 }], options),
+      );
     }
-    flight.onfinish = () => {
+    backdrop.onfinish = () => {
       if (done) done();
       else stop();
     };
