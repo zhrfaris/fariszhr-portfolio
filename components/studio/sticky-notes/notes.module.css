@@ -248,6 +248,15 @@
   overflow-wrap: anywhere;
   transition: transform 150ms ease-out, box-shadow 150ms ease-out;
 }
+.centerNote {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.canvas[data-drag] .centerNote { cursor: grabbing; }
 .paper p {
   font: 400 16px/21.5px Geist, sans-serif;
   min-height: 86px;
@@ -519,7 +528,7 @@
     color: #000000e8;
     box-shadow: 2px 10px 16px #051d1745, 0 3px 4px #051d171f;
   }
-  .canvas:not([data-drag]) .paper:hover {
+  .canvas:not([data-drag]) .paper:where(:not([data-centered])):hover {
     transform: translateY(-2px);
     box-shadow: 1.6px 7px 10px #25322630, 0 2px 2.4px #1f251b14;
   }

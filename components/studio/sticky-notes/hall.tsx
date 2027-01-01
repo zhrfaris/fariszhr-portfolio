@@ -3,7 +3,7 @@ import {
   type MutableRefObject, type PointerEvent, type KeyboardEvent,
 } from "react";
 import { bounds, type Paper } from "./layout";
-import { buffered, cameraOrigin, initialCamera, zoomAt, type Area, type Camera, type Frame } from "./viewport";
+import { buffered, cameraOrigin, centerOn, initialCamera, zoomAt, type Area, type Camera, type Frame } from "./viewport";
 import { syncWindow } from "./window-sync";
 import { Pegboard } from "../pegboard";
 import { clipAtPose, fromCenter, placeNotes, type Clip } from "./pegboard";
@@ -144,6 +144,13 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   const latest = useRef<string | null>(null);
   const pointers = useRef(new Map<number, Point>());
   const raf = useRef(0);
+  const flight = useRef(0);
+  const tap = useRef<(Point & { id: string }) | null>(null);
+  const stopCentering = useCallback(() => {
+    cancelAnimationFrame(flight.current);
+    flight.current = 0;
+    tap.current = null;
+  }, []);
   const [readFailed, setReadFailed] = useState(false);
   const reader = useRef<ReturnType<typeof syncWindow> | null>(null);
 
@@ -175,10 +182,10 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   // A queued pan uses the previous frame dimensions. The next layout
   // effect repaints the latest camera using the resized surface instead.
   useLayoutEffect(() => () => {
+    stopCentering();
     cancelAnimationFrame(raf.current);
     raf.current = 0;
-  }, [frame]);
-
+  }, [frame, stopCentering]);
 
   useLayoutEffect(() => {
     let cancelled = false;
@@ -271,7 +278,27 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     if (camera.current) paint(camera.current);
   }, [offset, camera, paint]);
 
+  function centerPaper(paper: RenderPaper) {
+    stopCentering();
+    const start = camera.current;
+    if (!start) return;
+    cancelAnimationFrame(raf.current);
+    raf.current = 0;
+    const started = performance.now();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = (now: number) => {
+      const progress = reduced ? 1 : Math.min(1, Math.max(0, now - started) / 360);
+      const point = centerOn(start, paper, progress);
+      camera.current = point;
+      setOffset(point);
+      flight.current = progress < 1 ? requestAnimationFrame(step) : 0;
+      if (!flight.current) reader.current?.move(point, frame);
+    };
+    step(started);
+  }
+
   const pan = useCallback((dx: number, dy: number, factor = 1, anchor?: Point) => {
+    stopCentering();
     const previous = camera.current;
     if (!previous) return;
     const next = anchor ? zoomAt(previous, frame, factor, anchor.x, anchor.y) : previous;
@@ -287,7 +314,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
           Math.abs(old.y - point.y) > threshold ? point : old);
       });
     }
-  }, [camera, frame, paint]);
+  }, [camera, frame, paint, stopCentering]);
 
   useEffect(() => {
     const surface = canvas.current!;
@@ -305,6 +332,9 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
 
   function start(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
+    stopCentering();
+    const id = (event.target as Element).closest<HTMLElement>("[data-note]")?.dataset.note;
+    if (id && !pointers.current.size) tap.current = { id, x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     event.currentTarget.dataset.drag = "true";
@@ -315,6 +345,9 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     const last = active.get(event.pointerId);
     if (!last) return;
     const x = event.clientX, y = event.clientY;
+    // Ignore touch jitter until the gesture becomes a drag. The first
+    // pan still includes the distance from the original pointer down.
+    if (tap.current && Math.hypot(x - tap.current.x, y - tap.current.y) < 6) return;
     const other = [...active.values()].find(p => p !== last);
     if (other) {
       const distance = Math.hypot(last.x - other.x, last.y - other.y);
@@ -327,7 +360,13 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   }
 
   function end(event: PointerEvent<HTMLDivElement>) {
-    pointers.current.delete(event.pointerId);
+    if (!pointers.current.delete(event.pointerId)) return;
+    const press = tap.current;
+    tap.current = null;
+    if (press && event.type === "pointerup" && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 6) {
+      const paper = papers.find(item => item.id === press.id);
+      if (paper) centerPaper(paper);
+    }
     if (!pointers.current.size) delete event.currentTarget.dataset.drag;
   }
 
@@ -342,6 +381,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   }
 
   function returnHome() {
+    stopCentering();
     dismiss(dialog.current!, back, 180);
   }
 
@@ -352,7 +392,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
       onCancel={event => { event.preventDefault(); returnHome(); }}>
       <div ref={canvas} className={styles.canvas} tabIndex={0} aria-label="Notes canvas"
         role="region" onKeyDown={onKey} onPointerDown={start} onPointerMove={move}
-        onLostPointerCapture={end}>
+        onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
         <div ref={grid} className={styles.grid} />
         <div className="studio-cork" aria-hidden="true">
           <div className={styles.texture} ref={cork} />
@@ -371,6 +411,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
             const mx = (paper.halfWidth + 80) * scale;
             const my = (paper.halfHeight + 80) * scale;
             if (x < -mx || x > frame.width + mx || y < -my || y > frame.height + my) return null;
+            const centered = scale === 1 && Math.abs(x - frame.width / 2) <= .5 && Math.abs(y - frame.height / 2) <= .5;
             const { clip } = paper;
             const jaw = { left: clip.x - paper.x + paper.pose.w / 2, top: clip.y - paper.y + paper.pose.h / 2,
               width: clip.w, height: clip.h };
@@ -379,7 +420,11 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
                 <span className={styles.rear} style={jaw} data-jaw="rear" aria-hidden="true" />
                 <div className={styles.angle} ref={paper.id === placing ? newest : undefined}
                   style={{ transform: `rotate(${paper.angle}deg)` }}>
-                  <article className={styles.paper}>
+                  <article className={styles.paper} data-note={paper.id} data-centered={centered || undefined}>
+                    <button type="button" className={styles.centerNote}
+                      tabIndex={x < 0 || x > frame.width || y < 0 || y > frame.height ? -1 : 0}
+                      aria-label={`Center note${paper.name ? " from " + paper.name : ""}: ${paper.message}`}
+                      onClick={event => { if (event.detail === 0) centerPaper(paper); }} />
                     <p>{paper.message}</p>
                     {paper.name && <span>{paper.name}</span>}
                   </article>
@@ -402,7 +447,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
           Some notes didn’t load. <button type="button" onClick={() => reader.current?.retry()}>Try again</button>
         </span>
       )}
-      <Tabs write={write} />
+      <Tabs write={() => { stopCentering(); write(); }} />
       <ThemePicker location="hall" />
     </dialog>
   );

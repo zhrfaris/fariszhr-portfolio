@@ -40,6 +40,18 @@ export function zoomAt(camera: Camera, frame: Frame, factor: number, x: number, 
   };
 }
 
+// Interpolate translation and scale together so the selected world point
+// travels in a straight line to the viewport centre, even after a long pan.
+export function centerOn(camera: Camera, point: { x: number; y: number }, progress: number): Camera {
+  const remaining = (1 - progress) ** 3;
+  return {
+    mobile: camera.mobile,
+    x: (camera.x + point.x) * remaining - point.x,
+    y: (camera.y + point.y) * remaining - point.y,
+    scale: 1 + ((camera.scale ?? 1) - 1) * remaining,
+  };
+}
+
 export function buffered(camera: Camera, frame: Frame) {
   return viewport(camera, frame, camera.mobile ? 360 : 480);
 }

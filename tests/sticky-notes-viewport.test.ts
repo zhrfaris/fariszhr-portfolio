@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buffered, cameraOrigin, covers, initialCamera, parseArea, viewport, zoomAt } from "../components/studio/sticky-notes/viewport";
+import { buffered, cameraOrigin, centerOn, covers, initialCamera, parseArea, viewport, zoomAt } from "../components/studio/sticky-notes/viewport";
 
 test("camera frame, overscan and layout boundary use the frozen canvas origin", () => {
   for (const width of [375, 393, 649, 650, 820, 1440]) {
@@ -49,4 +49,21 @@ test("half-pixel pinch origins survive a long round trip", () => {
   const back = { ...camera, x: camera.x - 140035 + 140035, y: camera.y + 180064 - 180064 };
   assert.deepEqual(cameraOrigin(camera, frame), cameraOrigin(back, frame));
   assert.deepEqual(viewport(camera, frame), viewport(back, frame));
+});
+
+test("centering follows a note to the viewport centre while restoring 1x zoom", () => {
+  for (const mobile of [false, true]) for (const scale of [.5, 1, 3]) {
+    const note = Object.freeze({ x: -32000.5, y: 24007.25 });
+    const camera = Object.freeze({ x: 120 - note.x * scale, y: -87 - note.y * scale, scale, mobile });
+    assert.deepEqual(centerOn(camera, note, 0), camera);
+    let distance = Infinity;
+    for (const t of [.1, .25, .5, .75, 1]) {
+      const point = centerOn(camera, note, t);
+      const d = Math.hypot(point.x + note.x * point.scale!, point.y + note.y * point.scale!);
+      assert.ok(d < distance);
+      distance = d;
+    }
+    assert.equal(distance, 0);
+    assert.deepEqual(centerOn(camera, note, 1), { x: -note.x, y: -note.y, scale: 1, mobile });
+  }
 });
