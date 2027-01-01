@@ -306,9 +306,6 @@
   opacity: 0;
 }
 .editor {
-  /* A focused field can sit below the viewport while the sheet is tucked.
-     Keep native caret scrolling inside the textarea, never on the dialog. */
-  overflow: clip;
   background: #031c179e;
   touch-action: pan-y;
   --edge: 66px;
@@ -318,27 +315,19 @@
   --sheet-top: (var(--available) - var(--sheet-height)) / 2;
 }
 .sheet {
-  --sheet-width: min(400px, 100vw - 36px);
   position: absolute;
   top: calc(var(--offset) + var(--sheet-top));
   left: 50%;
-  transform-origin: top center;
-  translate: -50% 0;
-  width: var(--sheet-width);
+  transform: translateX(-50%);
+  width: 400px;
   height: var(--sheet-height);
-  contain: layout;
+  max-width: calc(100% - 36px);
 }
 .stock {
   position: absolute;
   inset: 0;
-  isolation: isolate;
   z-index: -1;
   box-shadow: 1px 23px 60px #051d1766, 0 5px 9px #051d1738;
-}
-.stock > div {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
 }
 .sheet form {
   height: 100%;
@@ -350,22 +339,6 @@
     minmax(0, 1fr)
     clamp(44px, (var(--sheet-height) - 44px) * .58, var(--send));
 }
-.sheet .tabs {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  color: #8e7e35;
-}
-.sheet .tabs .write {
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
-  transform: none;
-  transform-origin: top center;
-  pointer-events: none;
-}
-.sheet .tabs .write > span { box-shadow: none; }
 .sheet header, .sheet footer, .sheet label {
   display: flex;
   align-items: center;
@@ -511,7 +484,7 @@
     --sheet-height: min(336px, var(--available) - 16px);
     --sheet-top: min(15.024dvh, (var(--available) - var(--sheet-height)) / 2);
   }
-  .sheet { --sheet-width: min(357px, 100vw - 36px); }
+  .sheet { width: 357px; }
   .sheet header { padding-right: 9px; }
   .sheet h2 { font-size: 18px; }
   .writing { padding-block: 20px 16px; }
@@ -548,16 +521,16 @@
       transition: opacity 170ms ease-out;
     }
   }
-  .tabs .write:hover:where(:not([data-resting])) > span {
+  .tabs .write:hover > span {
     transform: translateY(-8px);
     color: #38331d;
     box-shadow: 0 6px 23px #051d1724, 0 3px 5px #051d1726;
   }
-  .tabs .write:hover:where(:not([data-resting])) > span::before { opacity: 0; }
-  .tabs .write:hover:where(:not([data-resting])) > span::after { opacity: 1; }
+  .tabs .write:hover > span::before { opacity: 0; }
+  .tabs .write:hover > span::after { opacity: 1; }
   /* On Corkboard Home only, keep the default icon throughout the lift. */
-  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:where(:not([data-resting])):not(:active) > span::before { opacity: 1; }
-  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:where(:not([data-resting])):not(:active) > span::after { opacity: 0; }
+  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:not(:active) > span::before { opacity: 1; }
+  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:not(:active) > span::after { opacity: 0; }
   .tabs button.browse:hover > span {
     transform: translateY(-4px);
     color: #000000e8;
@@ -590,6 +563,9 @@
 @keyframes appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .hall[open]:not([data-transfer]) { animation: appear 200ms ease-out; }
+  .editor[open] { animation: appear 250ms ease-out; }
+  @media (max-width: 649px) { .editor[open] { animation-duration: 160ms; } }
+  .editor[data-from-hall="true"][open] { animation-duration: 160ms; }
   .attach, .heading button { transition: transform 85ms ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -730,7 +706,7 @@
 }
 :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs .write:active > span, .close:active) { --ink: #462c19; }
 @media (hover: hover) and (pointer: fine) {
-  :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs .write:hover:where(:not([data-resting])) > span, .close:hover) { --ink: #462c19; }
+  :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs .write:hover > span, .close:hover) { --ink: #462c19; }
 }
 :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs button.write > span, .close)::before,
 :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs button.write > span, .close)::after {

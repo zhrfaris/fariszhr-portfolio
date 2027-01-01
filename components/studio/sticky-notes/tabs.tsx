@@ -1,8 +1,6 @@
 import styles from "./notes.module.css";
 
-export const noteLabel = "Leave me a note";
-
-type TabsProps = { write: (trigger: HTMLButtonElement) => void; loading?: boolean; browse?: () => void };
+type TabsProps = { write: () => void; loading?: boolean; browse?: () => void };
 
 export function Tabs({ write, browse, loading }: TabsProps) {
   const backing = <span className={styles.backing}>{browse && (loading ? "Loading…" : "View all notes")}</span>;
@@ -14,11 +12,8 @@ export function Tabs({ write, browse, loading }: TabsProps) {
         ) : (
           <div className={styles.browse} aria-hidden="true">{backing}</div>
         )}
-        <button type="button" className={styles.write}
-          onPointerMove={event => { delete event.currentTarget.dataset.resting; }}
-          onPointerDown={event => { delete event.currentTarget.dataset.resting; }}
-          onClick={event => write(event.currentTarget)}>
-          <span>{noteLabel}</span>
+        <button type="button" className={styles.write} onClick={write}>
+          <span>Leave me a note</span>
         </button>
       </div>
     </div>

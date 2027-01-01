@@ -18,12 +18,12 @@ export default function Board() {
   const [sending, setSending] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
   const [failure, setFailure] = useState<SendFailure>(null);
-  const [editing, setEditing] = useState<HTMLButtonElement | null>(null);
+  const [editing, setEditing] = useState(false);
   const draft = useRef<Note>({ message: "", name: "" });
   const [transferring, setTransferring] = useState(false);
   const finishTransfer = useCallback(() => {
     setTransferring(false);
-    setEditing(null);
+    setEditing(false);
   }, []);
   const [placing, setPlacing] = useState<string | null>(null);
   const camera = useRef<Camera | null>(null);
@@ -94,7 +94,7 @@ export default function Board() {
       // Keep the submitted editor in the top layer until the prepared Hall
       // covers it. Submissions made inside the Hall need no scene change.
       if (!hall && !matchMedia("(prefers-reduced-motion: reduce)").matches) setTransferring(true);
-      else setEditing(null);
+      else setEditing(false);
       setHall(true);
     } catch (error) {
       if (request.current === controller) {
@@ -118,18 +118,18 @@ export default function Board() {
     setSending(false);
   }
 
-  function write(trigger: HTMLButtonElement) {
+  function write() {
     // A slow opening read must not cover the editor or block its submit.
     request.current?.abort();
     request.current = null;
     setReadFailed(false);
     setLoading(false);
     setTransferring(false);
-    setEditing(trigger);
+    setEditing(true);
   }
   return (
     <>
-      <div className={styles.entry} aria-hidden={hall || !!editing}>
+      <div className={styles.entry} aria-hidden={hall || editing}>
         <Tabs write={write} browse={browse} loading={loading} />
         {readFailed && !loading && (
           <span className={styles.loadError} role="alert">
@@ -143,8 +143,8 @@ export default function Board() {
           onEntered={transferring ? finishTransfer : undefined} back={returnHome} />, document.body
       )}
       {editing && createPortal(
-        <Editor key={hall && !transferring ? "hall" : "home"} sending={sending || transferring} failure={failure} trigger={editing} draft={draft}
-          onAttach={attach} onCancelSend={cancelSend} onClose={() => setEditing(null)} />, document.body
+        <Editor sending={sending || transferring} failure={failure} fromHall={hall && !transferring} draft={draft}
+          onAttach={attach} onCancelSend={cancelSend} onClose={() => setEditing(false)} />, document.body
       )}
     </>
   );

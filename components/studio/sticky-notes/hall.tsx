@@ -26,7 +26,7 @@ type Props = {
   camera: MutableRefObject<Camera | null>;
   placing: string | null;
   back: () => void;
-  write: (trigger: HTMLButtonElement) => void;
+  write: () => void;
 };
 
 // Batch DOM writes and reads, then remove the measuring copies. Use the
@@ -485,7 +485,7 @@ export function Hall({ opening, onEntered, onRead, visitors, camera, placing, wr
           Some notes didn’t load. <button type="button" onClick={() => reader.current?.retry()}>Try again</button>
         </span>
       )}
-      <Tabs write={trigger => { stopCentering(); write(trigger); }} />
+      <Tabs write={() => { stopCentering(); write(); }} />
       <ThemePicker location="hall" />
     </dialog>
   );

@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from "react";
 import { count, duplicateText, limit, MESSAGE_LIMIT, type Note } from "./model";
-import { paperMotion } from "./editor-motion";
-import { noteLabel } from "./tabs";
+import { dismiss } from "./motion";
 import styles from "./notes.module.css";
 
 export type SendFailure = "failed" | { until: number; duplicate: string | null } | null;
@@ -37,13 +36,11 @@ type Props = {
   onClose: () => void;
   onCancelSend: () => void;
   draft: MutableRefObject<Note>;
-  trigger: HTMLButtonElement;
+  fromHall: boolean;
 };
 
-export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draft, trigger }: Props) {
+export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draft, fromHall }: Props) {
   const modal = useRef<HTMLDialogElement>(null);
-  const motion = useRef<ReturnType<typeof paperMotion> | null>(null);
-  const backdrop = useRef(false);
   const [message, setMessage] = useState(draft.current.message);
   const [name, setName] = useState(draft.current.name);
   const composing = useRef(false);
@@ -55,15 +52,27 @@ export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draf
 
   useLayoutEffect(() => {
     const dialog = modal.current!;
-    const paper = motion.current = paperMotion(dialog, trigger);
+    const viewport = window.visualViewport;
+    function fit() {
+      dialog.style.setProperty("--available", (viewport?.height ?? innerHeight) + "px");
+      dialog.style.setProperty("--offset", (viewport?.offsetTop ?? 0) + "px");
+    }
+    fit();
+    dialog.showModal();
     dialog.querySelector("textarea")?.focus({ preventScroll: true });
-    return () => paper.dispose();
-  }, [trigger]);
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    return () => {
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      dialog.close();
+    };
+  }, []);
 
   function close() {
     if (modal.current?.dataset.closing) return;
     onCancelSend();
-    motion.current?.close(onClose);
+    dismiss(modal.current!, onClose, 150);
   }
 
   function update(field: keyof Note, input: HTMLTextAreaElement | HTMLInputElement) {
@@ -85,28 +94,8 @@ export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draf
 
   return (
     <dialog data-studio="" ref={modal} className={styles.editor} aria-labelledby="note-title"
-      onPointerDown={event => { backdrop.current = event.target === event.currentTarget; }}
-      onClickCapture={event => {
-        if (event.currentTarget.dataset.closing) {
-          event.preventDefault();
-          event.stopPropagation();
-          const dock = trigger.getBoundingClientRect();
-          if (event.target !== event.currentTarget ||
-              (event.clientX >= dock.left && event.clientX <= dock.right &&
-               event.clientY >= dock.top && event.clientY <= dock.bottom)) motion.current?.reopen();
-        } else if (backdrop.current && event.target === event.currentTarget) close();
-      }}
-      onKeyDown={event => {
-        // Repeated Escape during a reversal can make native cancel non-cancelable.
-        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-        event.preventDefault();
-        close();
-      }}
-      onCancel={event => { event.preventDefault(); close(); }}>
+      data-from-hall={fromHall} onCancel={event => { event.preventDefault(); close(); }}>
       <div className={styles.sheet}>
-        <div className={styles.tabs} aria-hidden="true">
-          <button className={styles.write} type="button" disabled tabIndex={-1}><span>{noteLabel}</span></button>
-        </div>
         <form onSubmit={submit} onCompositionStart={() => { composing.current = true; }}>
           <header>
             <h2 id="note-title">A note for Faris</h2>
@@ -132,7 +121,7 @@ export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draf
             </button>
           </footer>
         </form>
-        <div className={styles.stock} aria-hidden="true"><div /></div>
+        <div className={styles.stock} aria-hidden="true" />
       </div>
     </dialog>
   );
