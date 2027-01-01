@@ -126,6 +126,7 @@ export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draf
             </button>
           </footer>
         </form>
+        <div className={styles.stock} aria-hidden="true"><div /></div>
       </div>
     </dialog>
   );

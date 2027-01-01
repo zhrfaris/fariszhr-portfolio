@@ -233,7 +233,7 @@
 .world { transform-origin: 0 0; position: absolute; top: 0; left: 0; will-change: transform; }
 .position { position: absolute; transform: translate(-50%, -50%); }
 .measure { position: absolute; inset: 0; overflow: hidden; visibility: hidden; contain: strict; }
-.paper, .sheet {
+.paper, .stock {
   background: linear-gradient(#ecd887, #eddb91 18%, #f6e79c 19%, #faeaa1 85%, #f7e6a0);
 }
 .paper {
@@ -326,28 +326,19 @@
   translate: -50% 0;
   width: var(--sheet-width);
   height: var(--sheet-height);
-  overflow: clip;
   contain: layout;
+}
+.stock {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  z-index: -1;
   box-shadow: 1px 23px 60px #051d1766, 0 5px 9px #051d1738;
 }
-/* The view through the dock slot is narrower than the sheet. Only the
-   opacity outside that slot changes. Include the drop shadow in the mask. */
-@property --studio-tab-sides {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 1;
-}
-.sheet {
-  --slot-edge: rgb(0 0 0 / var(--studio-tab-sides));
-  mask-image: linear-gradient(90deg,
-    var(--slot-edge) calc(50% - var(--slot-half)),
-    black calc(50% - var(--slot-half)),
-    black calc(50% + var(--slot-half)),
-    var(--slot-edge) calc(50% + var(--slot-half)));
-  mask-size: calc(100% + 320px) 100%;
-  mask-position: center;
-  mask-clip: no-clip;
-  mask-repeat: repeat-y;
+.stock > div {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
 }
 .sheet form {
   height: 100%;
@@ -365,7 +356,6 @@
   opacity: 0;
   pointer-events: none;
   color: #8e7e35;
-  overflow: clip;
 }
 .sheet .tabs .write {
   top: 0;
@@ -634,7 +624,7 @@
 .heading button { text-shadow: inherit; }
 .paper, .sheet { isolation: isolate; }
 .paper { position: relative; }
-.paper::before, .paper::after, .sheet::before {
+.paper::before, .paper::after, .stock::before {
   content: "";
   pointer-events: none;
   position: absolute;
@@ -657,7 +647,7 @@
   .paper::after { top: -3px; width: 23.1px; height: 26.35px; }
   .hall .dock { bottom: env(safe-area-inset-bottom); }
 }
-.sheet::before { background: var(--memo-fold); }
+.stock::before { background: var(--memo-fold); }
 .editor { transition: background-color var(--studio-fade), color var(--studio-fade); }
 :global(body:has(.studio-root:not([data-surface="cutting-mat"]))) .editor {
   color: #352315;
@@ -718,7 +708,7 @@
   inset: -1% -42.35% -19% -7.65%;
   background-image: url(/studio-assets/pegboard/front.svg);
 }
-:global(body:has(.studio-root[data-surface="pegboard"])) :is(.sheet, .paper),
+:global(body:has(.studio-root[data-surface="pegboard"])) :is(.stock, .paper),
 :global(body:has(.studio-root[data-surface="pegboard"])) .tabs :is(.backing, .write > span) {
   background: #f1e9d5;
   color: #352315;
