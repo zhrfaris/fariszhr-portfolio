@@ -274,7 +274,7 @@
   position: absolute;
   top: min(75px, 9.17dvh);
   left: 50%;
-  translate: -50% 0;
+  transform: translateX(-50%);
   width: min(1028px, 100% - 64px);
   height: 54px;
   pointer-events: none;
@@ -315,26 +315,31 @@
   --sheet-top: (var(--available) - var(--sheet-height)) / 2;
 }
 .sheet {
+  --sheet-width: min(400px, 100vw - 36px);
   position: absolute;
   top: calc(var(--offset) + var(--sheet-top));
   left: 50%;
-  transform: translateX(-50%);
-  width: 400px;
+  /* Flight transforms must never replace the resting horizontal anchor. */
+  translate: -50% 0;
+  width: var(--sheet-width);
   height: var(--sheet-height);
-  max-width: calc(100% - 36px);
-  display: block;
+  overflow: clip;
+  contain: layout;
+  box-shadow: 1px 23px 60px #051d1766, 0 5px 9px #051d1738;
+}
+.sheet form {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: var(--sheet-width);
+  height: var(--sheet-height);
+  display: grid;
+  container-type: size;
   /* The keyboard can leave a very shallow visual viewport in landscape. */
   grid-template-rows:
     clamp(40px, (var(--sheet-height) - 44px) * .42, var(--edge))
     minmax(0, 1fr)
     clamp(44px, (var(--sheet-height) - 44px) * .58, var(--send));
-  box-shadow: 1px 23px 60px #051d1766, 0 5px 9px #051d1738;
-  container-type: size;
-}
-.sheet form {
-  display: grid;
-  grid-template-rows: inherit;
-  height: 100%;
 }
 .sheet .tabs {
   position: absolute;
@@ -346,9 +351,10 @@
 }
 .sheet .tabs .write {
   top: 0;
-  left: 0;
+  left: 50%;
+  translate: -50% 0;
   transform: none;
-  transform-origin: top left;
+  transform-origin: top center;
   pointer-events: none;
 }
 .sheet .tabs .write > span { box-shadow: none; }
@@ -497,7 +503,7 @@
     --sheet-height: min(336px, var(--available) - 16px);
     --sheet-top: min(15.024dvh, (var(--available) - var(--sheet-height)) / 2);
   }
-  .sheet { width: 357px; }
+  .sheet { --sheet-width: min(357px, 100vw - 36px); }
   .sheet header { padding-right: 9px; }
   .sheet h2 { font-size: 18px; }
   .writing { padding-block: 20px 16px; }

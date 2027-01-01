@@ -42,60 +42,63 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
     }
 
     // Sample the presented frame before cancelling, even midway through a reversal.
-    const { transform, opacity, boxShadow } = getComputedStyle(sheet);
+    const { transform, opacity, boxShadow, width, height } = getComputedStyle(sheet);
     const dim = getComputedStyle(dialog).backgroundColor;
     const ink = getComputedStyle(form).opacity;
     const text = getComputedStyle(label).opacity;
-    const current = new DOMMatrix(transform);
-    const startX = Math.hypot(current.a, current.b);
-    const startY = Math.hypot(current.c, current.d);
+    const interrupted = running.length > 0;
+    const progress = running[0]?.effect?.getComputedTiming().progress ?? 1;
     stop();
 
     const origin = face.getBoundingClientRect();
     const target = sheet.getBoundingClientRect();
     const matrix = new DOMMatrix(getComputedStyle(trigger).transform);
     const angle = Math.atan2(matrix.b, matrix.a);
-    // Include the responsive scale of the dock, without counting its tilt twice.
+    // Recover the dock's unrotated dimensions, including the narrow-screen scale.
     const ratio = origin.width / (face.offsetWidth * Math.cos(angle) + face.offsetHeight * Math.abs(Math.sin(angle)));
+    const w = ratio * face.offsetWidth;
+    const h = ratio * face.offsetHeight;
     const dx = origin.left + origin.width / 2 - target.left - target.width / 2;
-    const dy = origin.top + origin.height / 2 - target.top - target.height / 2;
-    const height = viewport?.height ?? innerHeight;
+    const dy = origin.top + (origin.height - h) / 2 - target.top;
+    const available = viewport?.height ?? innerHeight;
     const top = viewport?.offsetTop ?? 0;
-    const visible = height >= 320 && origin.top < top + height - 8 && origin.bottom > top;
-    const x = visible ? ratio * face.offsetWidth / target.width : 1;
-    const y = visible ? ratio * face.offsetHeight / target.height : 1;
+    const visible = available >= 320 && origin.top < top + available - 8 && origin.bottom > top;
     const dock = {
-      transform: visible
-        ? `translate(${dx}px,${dy}px) rotate(${angle}rad) scale(${x},${y})`
-        : "translateY(14px)",
+      transform: visible ? `translate(${dx}px,${dy}px) rotate(${angle}rad)` : "translateY(14px)",
       opacity: visible ? 1 : 0,
-      boxShadow: getComputedStyle(face).boxShadow,
     };
-    const rest = { transform: "none", opacity: 1, boxShadow: getComputedStyle(sheet).boxShadow };
-    // Counter-scale the printed label as the portrait sheet unfolds from a narrow tab.
-    const counterScale = Array.from({ length: 9 }, (_, i) => {
-      const t = i / 8;
-      const sx = (first ? x : startX) * (1 - t) + (closing ? x : 1) * t;
-      const sy = (first ? y : startY) * (1 - t) + (closing ? y : 1) * t;
-      return { transform: `scale(${ratio / sx},${ratio / sy})` };
+    const rest = { transform: "none", opacity: 1 };
+    const openPaper = {
+      width: "var(--sheet-width)", height: "var(--sheet-height)", boxShadow: getComputedStyle(sheet).boxShadow,
+    };
+    const tab = visible ? { width: w + "px", height: h + "px", boxShadow: getComputedStyle(face).boxShadow } : openPaper;
+
+    // Let the top edge lift first. Only the isolated paper changes dimensions;
+    // the two printed faces keep their native geometry throughout.
+    caption.style.transform = `scale(${ratio})`;
+    const duration = (closing ? 320 : 410) * (interrupted ? Math.max(.45, Math.sqrt(progress)) : 1);
+    const options = { duration, fill: "both" as const };
+    const flight = sheet.animate([first ? dock : { transform, opacity }, closing ? dock : rest], {
+      ...options, easing: closing ? "cubic-bezier(.36,.06,.38,1)" : "cubic-bezier(.30,.04,.26,1)",
     });
-    const options = { duration: closing ? 260 : 340, easing, fill: "both" as const };
-    const flight = sheet.animate([first ? dock : { transform, opacity, boxShadow }, closing ? dock : rest], options);
     running = [
       flight,
+      sheet.animate([first ? tab : { width, height, boxShadow }, closing ? tab : openPaper], {
+        ...options, easing: closing ? "cubic-bezier(.28,.08,.32,1)" : "cubic-bezier(.38,0,.28,1)",
+      }),
       dialog.animate([{ backgroundColor: first ? "transparent" : dim },
-        { backgroundColor: closing ? "transparent" : getComputedStyle(dialog).backgroundColor }], options),
-      caption.animate(counterScale, options),
+        { backgroundColor: closing ? "transparent" : getComputedStyle(dialog).backgroundColor }],
+        { ...options, easing: "ease-in-out" }),
       label.animate([
         { opacity: first ? Number(visible) : text },
-        { opacity: closing ? text : 0, offset: closing ? .65 : .34 },
+        { opacity: closing ? text : 0, offset: closing ? .54 : .44 },
         { opacity: closing && visible ? 1 : 0 },
-      ], { ...options, easing: "linear" }),
+      ], options),
       form.animate([
         { opacity: first ? 0 : ink },
-        { opacity: closing || first ? 0 : ink, offset: closing ? .67 : .32 },
+        { opacity: closing || first ? 0 : ink, offset: closing ? .58 : .40 },
         { opacity: closing ? 0 : 1 },
-      ], { ...options, easing: "linear" }),
+      ], options),
     ];
     flight.onfinish = () => {
       if (done) done();
