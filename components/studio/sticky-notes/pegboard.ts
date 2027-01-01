@@ -1,3 +1,4 @@
+import { bounds } from "./layout";
 import type { Layout } from "./model";
 
 // Figma 2439475853411618331, pegboard.mjs. Coordinates are in the
@@ -8,7 +9,7 @@ export const layouts = {
 };
 type Face = typeof layouts.desktop;
 type Pose = { x: number; y: number; w: number; h: number; r: number };
-export type Clip = Omit<Pose, "r"> & { ax: number; ay: number; depth: number; mode: "slot" | "hook" | "hidden" };
+export type Clip = Omit<Pose, "r"> & { ax: number; ay: number; depth: number };
 
 export function panelSlots(m: Face) {
   const slots = [];
@@ -27,70 +28,99 @@ export function fromCenter(cx: number, cy: number, w: number, h: number, r: numb
   return { x: cx - (w * c + h * s) / 2, y: cy + (w * s - h * c) / 2, w, h, r };
 }
 
-export function clipFor(paper: Pose, layout: Layout, origin = { sx: layouts[layout].sx, sy: layouts[layout].sy },
-  occupied?: Set<string>): Clip | null {
+type NoteGeometry = { id: string; x: number; y: number; angle: number; height: number };
+type Placement = { y: number; pose: Pose; clip: Clip };
+type Candidate = { ax: number; ay: number; min: number; max: number; ideal: number; distance: number };
+
+// A clip sits over a real opening, with a small part of the slot visible
+// above the jaw. Its grip range defines a band of feasible paper centres.
+function candidates(note: NoteGeometry, layout: Layout, floor: number) {
   const m = layouts[layout];
-  const { sx, sy } = origin;
-  const { x, y, w, h, r } = paper;
-  if (![x, y, w, h, r, sx, sy].every(Number.isFinite) || w <= 0 || h <= 0 || Math.abs(r) >= 45)
-    throw Error("Invalid paper geometry");
-  const half = w * .395, mid = x + w * .5 * Math.cos(angle(r));
-  const cy = edge(paper, mid), tilt = half * Math.abs(Math.tan(angle(r)));
-  const lo = Math.floor((mid - half - sx) / m.w), hi = Math.floor((mid + half - sx) / m.w);
-  const top = Math.floor((cy - tilt - .53 * m.ch - sy) / m.h);
-  const bottom = Math.floor((cy + tilt + .78 * h - sy) / m.h);
-  let best: Clip | null = null, lowest = Infinity;
-  for (let j = top; j <= bottom; j++) for (let i = lo; i <= hi; i++) {
+  const width = layout === "mobile" ? 158 : 212;
+  const pose = fromCenter(note.x, 0, width, note.height, -note.angle);
+  const mid = pose.x + width * .5 * Math.cos(angle(pose.r));
+  const half = width * .395;
+  const target = Math.max(note.y, floor);
+  const row = target + edge(pose, mid) - m.ch * .32;
+  const options: Candidate[] = [];
+  // Include both neighbours at a seam, even for negative world coordinates.
+  const left = Math.floor((mid - half - m.sx) / m.w);
+  const right = Math.floor((mid + half - m.sx) / m.w);
+  const top = Math.floor((row - 2 * m.dy - m.sy) / m.h);
+  const bottom = Math.floor((row + 2 * m.dy - m.sy) / m.h);
+  for (let j = top; j <= bottom; j++) for (let i = left; i <= right; i++) {
     for (const [u, v] of local[layout]) {
-      const ax = sx + i * m.w + u, ay = sy + j * m.h + v, dx = Math.abs(ax - mid);
-      if (dx > half) continue;
-      const line = edge(paper, ax), gap = line - ay;
-      const direct = gap >= -1 && gap <= .53 * m.ch;
-      if (!direct && (gap > -11 || gap < -.78 * h)) continue;
-      const score = direct ? .58 * dx + 1.25 * Math.abs(gap - .28 * m.ch) : 31 + .52 * dx + .31 * Math.abs(gap);
-      if (score >= lowest || occupied?.has(`${ax},${ay}`)) continue;
-      lowest = score;
-      const ty = direct ? Math.min(ay - .18 * m.ch, line - .36 * m.ch) : line - .45 * m.ch;
-      best = { ax, ay, mode: direct ? "slot" : "hidden", x: ax - m.cw / 2, y: ty, w: m.cw, h: m.ch, depth: line - ty };
+      const ax = m.sx + i * m.w + u, ay = m.sy + j * m.h + v;
+      const distance = Math.abs(ax - mid);
+      if (distance > half || Math.abs(ay - row) > 2 * m.dy) continue;
+      const base = ay - edge(pose, ax);
+      const min = Math.max(floor, base + .21 * m.ch);
+      const max = base + .49 * m.ch;
+      if (min <= max) options.push({ ax, ay, min, max, ideal: base + .32 * m.ch, distance });
     }
   }
-  return best;
+  return options;
 }
 
-// A concealed mount may sit immediately below an exposed slot on the
-// same axis. Use that slot when the rear hook can reach it without moving
-// the jaws or crossing a seam. Never invent a hole in the panel margin.
-function exposedMount(clip: Clip, layout: Layout, occupied: Set<string>): Clip {
-  if (clip.mode !== "hidden") return clip;
-  const { sy, h, dy, ch } = layouts[layout];
-  const panelTop = sy + Math.floor((clip.ay - sy) / h) * h;
-  const reach = .35 * ch;
-  for (let ay = clip.ay - 2 * dy; ay >= panelTop + dy && ay >= clip.y - reach; ay -= 2 * dy) {
-    if (ay <= clip.y && !occupied.has(`${clip.ax},${ay}`)) {
-      return { ...clip, mode: "hook", ay };
-    }
-  }
-  return clip;
-}
+// Solve once for every material, before rendering. Preserve the supplied
+// horizontal centres, rotations and paint order. Only the local presentation
+// changes; no camera, theme or persisted coordinates enter the adjustment.
+export function placeNotes(notes: NoteGeometry[], layout: Layout) {
+  const m = layouts[layout];
+  const width = layout === "mobile" ? 158 : 212;
+  const rows = notes.map(note => ({
+    note, ...bounds(width, note.height, note.angle),
+    options: [] as Candidate[], earliest: -Infinity, ceiling: Infinity,
+  })).sort((a, b) => a.note.y - b.note.y || a.note.x - b.note.x ||
+    (a.note.id < b.note.id ? -1 : a.note.id > b.note.id ? 1 : 0));
 
-export function mounts(notes: { id: string; pose: Pose }[], layout: Layout) {
-  const occupied = new Set<string>();
-  const clips = new Map<string, Clip>();
-  const { cw, ch } = layouts[layout];
-  // Reserve in stable ID order independently of API pagination and paint order.
-  for (const { id, pose } of [...notes].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
-    const candidate = clipFor(pose, layout, undefined, occupied);
-    if (candidate) {
-      const clip = exposedMount(candidate, layout, occupied);
-      occupied.add(`${clip.ax},${clip.ay}`);
-      clips.set(id, clip);
-    } else {
-      const ax = pose.x + pose.w * .5 * Math.cos(angle(pose.r));
-      const line = edge(pose, ax), depth = ch * .45;
-      clips.set(id, { ax, ay: line + 6, depth, x: ax - cw / 2, y: line - depth, w: cw, h: ch, mode: "hidden" });
+  // First reserve the earliest feasible row for each paper. This leaves
+  // space for neighbours when a seam removes an entire row of openings.
+  const above = rows.map(() => [] as number[]);
+  const active = new Set<number>();
+  const tallest = rows.reduce((h, row) => Math.max(h, row.halfHeight), 0);
+  for (const [i, row] of rows.entries()) {
+    let floor = row.note.y - m.dy;
+    for (const k of active) {
+      const prev = rows[k];
+      if (prev.ceiling + prev.halfHeight + 4 < row.note.y - m.dy - tallest) {
+        active.delete(k);
+        continue;
+      }
+      if (Math.abs(prev.note.x - row.note.x) >= prev.halfWidth + row.halfWidth + 4) continue;
+      above[i].push(k);
+      floor = Math.max(floor, prev.earliest + prev.halfHeight + row.halfHeight + 4);
+    }
+    row.options = candidates(row.note, layout, floor);
+    row.earliest = Math.min(...row.options.map(c => c.min));
+    row.ceiling = Math.max(...row.options.map(c => c.max));
+    active.add(i);
+  }
+
+  // Then choose the closest usable opening, preferring a centred grip
+  // and minimal vertical correction. Separated papers cannot share a slot.
+  const placements = new Map<string, Placement>();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const { note, options, ceiling, halfHeight } = rows[i];
+    let best: Candidate | undefined, y = note.y, score = Infinity;
+    for (const c of options) {
+      if (c.min > ceiling + 1e-6) continue;
+      const center = Math.max(c.min, Math.min(c.max, ceiling, note.y));
+      const cost = Math.hypot(c.distance * .45, center - note.y) + .2 * Math.abs(center - c.ideal);
+      if (cost < score) { best = c; score = cost; y = center; }
+    }
+    if (!best) throw Error("No reachable Pegboard slot");
+    const pose = fromCenter(note.x, y, width, note.height, -note.angle);
+    const { ax, ay } = best;
+    const clipY = ay - .13 * m.ch;
+    const clip = { ax, ay, x: ax - m.cw / 2, y: clipY, w: m.cw, h: m.ch, depth: edge(pose, ax) - clipY };
+    placements.set(note.id, { y, pose, clip });
+    for (const k of above[i]) {
+      const prev = rows[k];
+      prev.ceiling = Math.min(prev.ceiling, y - halfHeight - prev.halfHeight - 4);
     }
   }
-  return clips;
+  return placements;
 }
 
 export function clipAtPose(pose: Pose, final: Pose, clip: Clip, progress: number) {

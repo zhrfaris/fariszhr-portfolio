@@ -652,7 +652,7 @@
   pointer-events: none;
 }
 .rear { z-index: -1; }
-.rear::before, .front::before, .rear i {
+.rear::before, .front::before {
   position: absolute;
   opacity: var(--peg-opacity, 0);
   transition: opacity var(--studio-fade);
@@ -666,12 +666,6 @@
   /* The 21px export includes an asymmetric shadow. Its jaw axis is at 8.07px. */
   inset: -1% -42.35% -19% -7.65%;
   background-image: url(/studio-assets/pegboard/front.svg);
-}
-.rear i { width: 36%; left: 32%; background: #5f5547; }
-.rear[data-jaw="hook"] i {
-  border-radius: 2px;
-  background: linear-gradient(90deg, #42392e, #897b67 40%, #5f5547 76%, #40382f);
-  box-shadow: 0 1px 1px #29180866;
 }
 :global(body:has(.studio-root[data-surface="pegboard"])) :is(.sheet, .paper),
 :global(body:has(.studio-root[data-surface="pegboard"])) .tabs :is(.backing, .write > span) {

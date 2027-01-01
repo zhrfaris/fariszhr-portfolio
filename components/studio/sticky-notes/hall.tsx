@@ -6,7 +6,7 @@ import { bounds, type Paper } from "./layout";
 import { buffered, cameraOrigin, initialCamera, zoomAt, type Area, type Camera, type Frame } from "./viewport";
 import { syncWindow } from "./window-sync";
 import { Pegboard } from "../pegboard";
-import { clipAtPose, fromCenter, mounts, type Clip } from "./pegboard";
+import { clipAtPose, fromCenter, placeNotes, type Clip } from "./pegboard";
 import { HallGhosts } from "../paper-ghosts";
 import { ThemePicker } from "../theme";
 import { Tabs } from "./tabs";
@@ -195,22 +195,22 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
         const width = mobile ? 158 : 212;
         const heights = measure(measuring.current!, visitors);
         const items = visitors.map(({ id, name, message, desktop, mobile: small }, i) => {
-          const { x, y, angle, height } = mobile ? small : desktop;
-          const pose = fromCenter(x, y, width, heights[i], -angle);
-          return { id, name, message, x, y, angle, pose, ...bounds(width, height, angle) };
+          const { x, y, angle } = mobile ? small : desktop;
+          return { id, name, message, x, y, angle, height: heights[i] };
         });
-        const clips = mounts(items, mobile ? "mobile" : "desktop");
-        prepared.current = { notes: visitors, mobile, items: items.map(item => ({ ...item, clip: clips.get(item.id)! })) };
+        const placements = placeNotes(items, mobile ? "mobile" : "desktop");
+        prepared.current = {
+          notes: visitors, mobile,
+          items: items.map(item => ({
+            ...item, ...placements.get(item.id)!, ...bounds(width, item.height, item.angle),
+          })),
+        };
       }
       const arranged = prepared.current.items;
       const adding = placing !== latest.current && arranged.find(paper => paper.id === placing);
       latest.current = placing;
       if (adding) {
-        // The reservation may exceed the rendered height. Frame the actual
-        // paper without changing either stored position.
-        const height = adding.pose.h;
-        const actual = { ...adding, ...bounds(mobile ? 158 : 212, height, adding.angle) };
-        camera.current = landing(actual, frame, mobile);
+        camera.current = landing(adding, frame, mobile);
         pending.current = true;
       } else if (camera.current?.mobile !== mobile) {
         camera.current = initialCamera(camera.current, mobile);
@@ -376,10 +376,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
               width: clip.w, height: clip.h };
             return (
               <div key={paper.id} className={styles.position} style={{ left: paper.x, top: paper.y }}>
-                <span className={styles.rear} style={jaw} data-jaw={clip.mode} aria-hidden="true">
-                  {clip.mode === "hook" && <i style={{ top: clip.ay - clip.y - 2, height: clip.y - clip.ay + 9 }} />}
-                  {clip.mode === "hidden" && <i style={{ top: clip.depth + 1, height: clip.ay - clip.y - clip.depth + 1 }} />}
-                </span>
+                <span className={styles.rear} style={jaw} data-jaw="rear" aria-hidden="true" />
                 <div className={styles.angle} ref={paper.id === placing ? newest : undefined}
                   style={{ transform: `rotate(${paper.angle}deg)` }}>
                   <article className={styles.paper}>
