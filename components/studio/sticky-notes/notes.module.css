@@ -548,16 +548,16 @@
       transition: opacity 170ms ease-out;
     }
   }
-  .tabs .write:hover > span {
+  .tabs .write:hover:where(:not([data-resting])) > span {
     transform: translateY(-8px);
     color: #38331d;
     box-shadow: 0 6px 23px #051d1724, 0 3px 5px #051d1726;
   }
-  .tabs .write:hover > span::before { opacity: 0; }
-  .tabs .write:hover > span::after { opacity: 1; }
+  .tabs .write:hover:where(:not([data-resting])) > span::before { opacity: 0; }
+  .tabs .write:hover:where(:not([data-resting])) > span::after { opacity: 1; }
   /* On Corkboard Home only, keep the default icon throughout the lift. */
-  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:not(:active) > span::before { opacity: 1; }
-  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:not(:active) > span::after { opacity: 0; }
+  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:where(:not([data-resting])):not(:active) > span::before { opacity: 1; }
+  :global(.studio-root:not([data-surface="cutting-mat"], [data-surface="pegboard"])) .entry .write:hover:where(:not([data-resting])):not(:active) > span::after { opacity: 0; }
   .tabs button.browse:hover > span {
     transform: translateY(-4px);
     color: #000000e8;
@@ -730,7 +730,7 @@
 }
 :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs .write:active > span, .close:active) { --ink: #462c19; }
 @media (hover: hover) and (pointer: fine) {
-  :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs .write:hover > span, .close:hover) { --ink: #462c19; }
+  :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs .write:hover:where(:not([data-resting])) > span, .close:hover) { --ink: #462c19; }
 }
 :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs button.write > span, .close)::before,
 :global(body:has(.studio-root[data-surface="pegboard"])) :is(.tabs button.write > span, .close)::after {

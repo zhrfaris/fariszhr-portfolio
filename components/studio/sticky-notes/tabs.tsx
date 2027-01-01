@@ -14,7 +14,10 @@ export function Tabs({ write, browse, loading }: TabsProps) {
         ) : (
           <div className={styles.browse} aria-hidden="true">{backing}</div>
         )}
-        <button type="button" className={styles.write} onClick={event => write(event.currentTarget)}>
+        <button type="button" className={styles.write}
+          onPointerMove={event => { delete event.currentTarget.dataset.resting; }}
+          onPointerDown={event => { delete event.currentTarget.dataset.resting; }}
+          onClick={event => write(event.currentTarget)}>
           <span>{noteLabel}</span>
         </button>
       </div>
