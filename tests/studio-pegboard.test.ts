@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { profileSlot } from "../components/studio/profile-clip";
 import { bounds, overlaps } from "../components/studio/sticky-notes/layout";
 import { clipAtPose, edge, layouts, panelSlots, placeNotes } from "../components/studio/sticky-notes/pegboard";
 import { positions } from "../components/studio/sticky-notes/positions";
@@ -63,4 +64,30 @@ test("the seventh desktop paper grips the central opening directly", () => {
   const { clip } = placeNotes([note], "desktop").get(note.id)!;
   assert.deepEqual([clip.ax, clip.ay], [928, 429]);
   assert.ok(clip.ay - clip.y < 6);
+});
+
+test("Home jaw meets the painted slot in each profile layout without moving the card", () => {
+  const cases = [
+    ["desktop", [107, -58, 684, 608], [323.8, 170.94, 254.2], 72, [449.2933, 131.8801]],
+    ["desktop", [107, -58, 684, 608], [247.9, 126.92, 211.53], 59.91, [335.2933, 93.8801]],
+    ["tablet", [66.02, 26, 1368, 1216], [30, 116, 757], 66, [408.5, 102]],
+    ["mobile", [33, 32, 320, 504], [18, 94, 354], 70.08, [193.4305, 73.702]],
+  ] as const;
+  for (const [kind, [left, top, width, height], [x, y, w], h, [ax, ay]] of cases) {
+    const card = Object.freeze({ left: x, top: y, width: w, height: 400 });
+    const clip = profileSlot(kind, { left, top, width, height }, card, h);
+    assert.ok(clip);
+    assert.ok(Math.abs(clip.x + h * 8.07 / 48 - ax) < .001);
+    assert.ok(Math.abs(clip.y + h * 5.8 / 48 - ay) < .001);
+    assert.ok(ay < y && clip.y + h * 40.3 / 48 > y + 5);
+  }
+});
+
+test("Home skips panel seams and hides an unreachable jaw", () => {
+  const tile = { left: 107, top: -58, width: 684, height: 608 };
+  const card = { left: 691, top: 156, width: 200, height: 400 };
+  const clip = profileSlot("desktop", tile, card, 72);
+  assert.ok(clip);
+  assert.ok(Math.abs(clip.x + 8.07 * 1.5 - 753.2933) < .001);
+  assert.equal(profileSlot("desktop", tile, { ...card, top: 570 }, 72), null);
 });

@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
+import { ProfileClip } from "@/components/studio/profile-clip";
 import { Pegboard } from "@/components/studio/pegboard";
 import { HomeGhosts } from "@/components/studio/paper-ghosts";
 import { ThemePicker } from "@/components/studio/theme";
@@ -73,7 +74,7 @@ function Workbench() {
             <div className="bento">
               <section className="about" aria-labelledby="hi">
                 <div className="note">
-                  <div className="binder" aria-hidden="true"></div>
+                  <ProfileClip />
                   <div className="note-top">
                     <div className="profile-identity">
                       <p className="role">

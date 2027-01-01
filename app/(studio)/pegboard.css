@@ -29,7 +29,7 @@ dialog .honey-shade { --foot: linear-gradient(transparent 62%, #44240e33); }
     linear-gradient(106deg, #fff0de14, #44271914 52%, #321c1154);
 }
 .honey-panels { background: url(/studio-assets/pegboard/panel.webp) 281.52px -103px / 1368px 1216px; }
-.studio-preview .honey-panels { background: url(/studio-assets/pegboard/home.webp) 107px -58px / 684px 608px; }
+.studio-preview .honey-panels { --profile-panel: desktop; background: url(/studio-assets/pegboard/home.webp) 107px -58px / 684px 608px; }
 .experience-mat .honey-panels {
   background-position: 453px 55px;
   opacity: .91;
@@ -42,8 +42,10 @@ dialog .honey-shade { --foot: linear-gradient(transparent 62%, #44240e33); }
   background: linear-gradient(#260f0300 14.5%, #250d0052 33%, #1d090040 75%, #240d0000);
 }
 .studio-root[data-surface="pegboard"] .about .binder {
-  top: -61px;
-  left: calc(50% - 1.5px);
+  top: var(--slot-y, 0px);
+  left: var(--slot-x, 0px);
+  transform: none;
+  visibility: var(--slot-visibility, hidden);
   width: 39.375px;
   height: 90px;
   background-image: url(/studio-assets/pegboard/front.svg);
@@ -71,7 +73,7 @@ dialog[data-studio] .studio-picker-hall button[data-active="pegboard"]::before {
 }
 :is(.studio-root, dialog) .studio-picker button[data-material="pegboard"]::after { opacity: var(--peg-opacity, 0); }
 @media (max-width: 1023px), (max-width: 1366px) and (orientation: portrait) {
-  .studio-preview .honey-panels { background: url(/studio-assets/pegboard/panel.webp) 66.02px 26px / 1368px 1216px; }
+  .studio-preview .honey-panels { --profile-panel: tablet; background: url(/studio-assets/pegboard/panel.webp) 66.02px 26px / 1368px 1216px; }
   .studio-root .studio-picker-home { right: 50%; transform: translateX(50%); bottom: 115px; }
   .studio-root .studio-preview .workbench { padding-bottom: 84px; }
   /* The release gate can omit the entire notes dock. Keep the picker clear of the footer. */
@@ -95,7 +97,7 @@ dialog[data-studio] .studio-picker-hall button[data-active="pegboard"]::before {
     background: none;
     box-shadow: inset 0 0 0 2px #fff2db;
   }
-  .studio-root[data-surface="pegboard"] .about .binder { top: -26px; width: 28.875px; height: 66px; }
+  .studio-root[data-surface="pegboard"] .about .binder { width: 28.875px; height: 66px; }
 }
 @media (min-width: 650px) and (max-width: 999px) {
   .experience-mat .honey-panels { background-position: 68px 48px; opacity: .83; }
@@ -103,9 +105,9 @@ dialog[data-studio] .studio-picker-hall button[data-active="pegboard"]::before {
 @media (max-width: 649px) {
   .studio-root .studio-picker-home { bottom: 107px; }
   .studio-root .studio-preview .workbench { padding-bottom: 120px; }
-  .studio-root[data-surface="pegboard"] .about .binder { top: -31px; width: 30.66px; height: 70.08px; }
+  .studio-root[data-surface="pegboard"] .about .binder { width: 30.66px; height: 70.08px; }
   .honey-panels { background: url(/studio-assets/pegboard/small.webp) -124.98px 215px / 640px 1008px; }
-  .studio-preview .honey-panels { background: url(/studio-assets/pegboard/phone.webp) 33px 32px / 320px 504px; }
+  .studio-preview .honey-panels { --profile-panel: mobile; background: url(/studio-assets/pegboard/phone.webp) 33px 32px / 320px 504px; }
   .experience-mat .honey-panels { background-position: 36px 31px; opacity: .75; }
 }
 .studio-root[data-surface="pegboard"] .experience-note::before { background: linear-gradient(#dfd4bc 18%, #f1e9d5 19%); opacity: 1; }
