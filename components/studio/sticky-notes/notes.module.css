@@ -589,7 +589,7 @@
 
 @keyframes appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .hall[open] { animation: appear 200ms ease-out; }
+  .hall[open]:not([data-transfer]) { animation: appear 200ms ease-out; }
   .attach, .heading button { transition: transform 85ms ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {

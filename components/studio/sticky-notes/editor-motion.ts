@@ -49,7 +49,7 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
 
     // Sample the presented frame before cancelling, even midway through a reversal.
     const { transform, opacity, translate } = getComputedStyle(sheet);
-    const { clipPath, boxShadow, opacity: stockOpacity } = getComputedStyle(stock);
+    const { transform: stockTransform, boxShadow, opacity: stockOpacity } = getComputedStyle(stock);
     const tabShadow = getComputedStyle(print).boxShadow;
     const offset = parseFloat(translate.split(" ")[1]) || 0;
     adjustment?.cancel();
@@ -68,7 +68,6 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
     const angle = Math.atan2(matrix.b, matrix.a);
     // Recover the dock's unrotated dimensions, including the narrow-screen scale.
     const ratio = origin.width / (face.offsetWidth * Math.cos(angle) + face.offsetHeight * Math.abs(Math.sin(angle)));
-    const w = ratio * face.offsetWidth;
     const h = ratio * face.offsetHeight;
     // Project the middle of the tab's top edge onto the sheet's top pivot.
     // Both papers keep their own dimensions, including on the return trip.
@@ -82,48 +81,44 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
       opacity: visible ? 1 : 0,
     };
     const rest = { transform: "none", opacity: 1 };
-    // Keep the stock rigid. Only the part inside the dock slot remains
-    // visible behind the printed tab as the paper settles into the dock.
-    const clear = "inset(-120px)";
-    const edge = "inset(-30px 0px)";
-    const tucked = visible ? `inset(1px ${(target.width - w) / 2 + 1}px)` : clear;
+    // The printed tab stops at the top of the dock. The full-width sheet
+    // travels underneath it and keeps going beyond the viewport edge.
+    const tuck = Math.max(0, available - origin.top + Math.abs(Math.sin(angle)) * target.width / 2);
+    const below = visible ? `translateY(${tuck}px)` : "none";
     caption.style.transform = `scale(${ratio})`;
     const duration = (closing ? 300 : 400) * (interrupted ? Math.max(.45, Math.sqrt(progress)) : 1);
     const options = { duration, fill: "both" as const };
-    const path = closing ? "cubic-bezier(.4,.04,.45,1)" : "cubic-bezier(.32,.06,.28,1)";
+    const path = closing ? "cubic-bezier(.42,.04,.62,.96)" : "cubic-bezier(.32,.06,.28,1)";
     const start = offset ? `translateY(${offset}px) ${transform === "none" ? "" : transform}` : transform;
     const flight = sheet.animate([first ? dock : { transform: start, opacity }, closing ? dock : rest], {
       ...options, easing: path,
     });
     const shadow = getComputedStyle(stock).boxShadow;
     const faceShadow = getComputedStyle(face).boxShadow;
-    const fromClip = clipPath === "none" ? clear : clipPath;
     const fromText = first ? Number(visible) : text;
     const closedText = Number(visible);
     // The original button stays hidden until the tab is fully printed.
     // Hold the last pose through the handoff, even if React unmounts later.
     const lettering = [
       { opacity: fromText },
-      { opacity: fromText, offset: closing ? .39 : .10 },
-      { opacity: closing ? closedText : 0, offset: closing ? .82 : .44 },
+      { opacity: fromText, offset: closing ? .25 : .10 },
+      { opacity: closing ? closedText : 0, offset: closing ? .60 : .44 },
       { opacity: closing ? closedText : 0 },
     ];
     running = [
       flight,
       stock.animate(closing ? [
-        { clipPath: fromClip, boxShadow, opacity: stockOpacity },
-        { clipPath: fromClip, offset: .40 },
-        { clipPath: fromClip === clear && visible ? edge : fromClip, offset: .59 },
-        { clipPath: tucked, boxShadow: "none", offset: .90 },
-        { clipPath: tucked, boxShadow: "none", opacity: stockOpacity },
+        { transform: stockTransform, boxShadow, opacity: stockOpacity },
+        { transform: stockTransform, offset: .62, easing: "ease-out" },
+        { transform: below, opacity: stockOpacity, boxShadow: "none" },
       ] : [
-        { clipPath: fromClip, boxShadow: first ? "none" : boxShadow, opacity: first ? 0 : stockOpacity },
-        { clipPath: clear, opacity: 1, offset: .14 },
-        { clipPath: clear, opacity: 1, boxShadow: shadow },
+        { transform: stockTransform, boxShadow: first ? "none" : boxShadow, opacity: first ? 0 : stockOpacity },
+        { transform: "none", opacity: 1, offset: .14 },
+        { transform: "none", opacity: 1, boxShadow: shadow },
       ], options),
       print.animate([
         { boxShadow: first ? faceShadow : tabShadow },
-        { boxShadow: closing ? tabShadow : "none", offset: closing ? .86 : .14 },
+        { boxShadow: closing ? tabShadow : "none", offset: closing ? .85 : .14 },
         { boxShadow: closing ? faceShadow : "none", offset: .96 },
         { boxShadow: closing ? faceShadow : "none" },
       ], options),
@@ -134,7 +129,7 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
       label.animate(lettering, options),
       form.animate([
         { opacity: first ? 0 : ink },
-        { opacity: closing || first ? 0 : ink, offset: closing ? .41 : .40 },
+        { opacity: closing || first ? 0 : ink, offset: closing ? .28 : .40 },
         { opacity: closing ? 0 : 1 },
       ], options),
     ];

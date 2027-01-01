@@ -11,7 +11,7 @@ import { HallGhosts } from "../paper-ghosts";
 import { ThemePicker } from "../theme";
 import { Tabs } from "./tabs";
 import type { Note, PlacedNote } from "./model";
-import { dismiss } from "./motion";
+import { dismiss, enterHall, transferLead } from "./motion";
 import styles from "./notes.module.css";
 
 type Point = { x: number; y: number };
@@ -20,6 +20,7 @@ type RenderPaper = Paper & { id: string; pose: ReturnType<typeof fromCenter>; cl
 
 type Props = {
   opening: Area | null;
+  onEntered?: () => void;
   onRead: (notes: PlacedNote[]) => void;
   visitors: PlacedNote[];
   camera: MutableRefObject<Camera | null>;
@@ -73,7 +74,7 @@ const honeyDesktop = [[[7.5888, 4.2075, 0.1596], [28.9476, 21.3435, 0.3276]], [[
 const honeyMobile = [[[8.8288, 4.895, 0.1596], [33.6776, 24.831, 0.3276]], [[2.89323, 2.05326, 0.38], [10.2663, 8.11971, 0.3948]], [[3.1, 2.2, 0.38], [11, 9, 0.42]]];
 
 // Match the paper, both jaws and the two shadow lobes on one timeline.
-function stick(element: HTMLElement, paper: RenderPaper, frame: Frame, camera: Camera) {
+function stick(element: HTMLElement, paper: RenderPaper, frame: Frame, camera: Camera, lead = 0) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const { mobile } = camera;
   const { pose, clip, angle, x, y } = paper;
@@ -84,7 +85,7 @@ function stick(element: HTMLElement, paper: RenderPaper, frame: Frame, camera: C
   const end = { dx: 0, dy: 0, rotation: angle, scale: 1 };
   const travel = "cubic-bezier(.30,.04,.26,.91)";
   const settle = "cubic-bezier(.22,.68,.32,1)";
-  const timing = { delay: 120, duration: 810, fill: "backwards" } as const;
+  const timing = { delay: lead + 120, duration: 810, fill: "backwards" } as const;
   const steps = [
     { offset: 0, easing: travel }, { offset: 560 / 810 },
     { offset: 570 / 810, easing: settle }, { offset: 1 },
@@ -112,15 +113,18 @@ function stick(element: HTMLElement, paper: RenderPaper, frame: Frame, camera: C
     return { transform: `translate(${point.x - clip.x}px, ${point.y - clip.y}px)`, opacity: 0 };
   });
   for (const jaw of element.parentElement!.querySelectorAll("[data-jaw]")) {
-    jaw.animate(frames, { delay: 120, duration: 560, easing: travel, fill: "backwards" });
+    jaw.animate(frames, { delay: lead + 120, duration: 560, easing: travel, fill: "backwards" });
     const grip = { ...frames[32], opacity: 1 };
     jaw.animate([grip, grip, { transform: "translate(0, 0)", opacity: 1 }]
-      .map((key, i) => ({ ...key, offset: [0, .04, 1][i], easing: settle })), { delay: 680, duration: 250 });
+      .map((key, i) => ({ ...key, offset: [0, .04, 1][i], easing: settle })), { delay: lead + 680, duration: 250 });
   }
 }
 
-export function Hall({ opening, onRead, visitors, camera, placing, write, back }: Props) {
+export function Hall({ opening, onEntered, onRead, visitors, camera, placing, write, back }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [fromHome] = useState(!!onEntered);
+  const firstWindow = useRef(fromHome ? visitors : null);
+  const transition = useRef<(() => void) | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const measuring = useRef<HTMLDivElement>(null);
   const newest = useRef<HTMLDivElement>(null);
@@ -179,6 +183,11 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     };
   }, []);
 
+  useLayoutEffect(() => () => {
+    transition.current?.();
+    transition.current = null;
+  }, [onEntered]);
+
   // A queued pan uses the previous frame dimensions. The next layout
   // effect repaints the latest camera using the resized surface instead.
   useLayoutEffect(() => () => {
@@ -192,7 +201,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     async function prepare() {
       // Subsequent window swaps and resizes need no extra font-loading turn.
       if (!fontsReady.current) {
-        await Promise.all([400, 500].map(weight => document.fonts.load(weight + " 16px Geist")));
+        await Promise.allSettled([400, 500].map(weight => document.fonts.load(weight + " 16px Geist")));
         if (cancelled) return;
         fontsReady.current = true;
       }
@@ -229,13 +238,6 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     void prepare();
     return () => { cancelled = true; };
   }, [visitors, mobile, placing, frame, camera]);
-
-  useLayoutEffect(() => {
-    if (!pending.current || !newest.current || !camera.current) return;
-    pending.current = false;
-    const paper = papers.find(item => item.id === placing);
-    if (paper) stick(newest.current, paper, frame, camera.current);
-  }, [papers, camera, frame, placing]);
 
   // Keep each texture within one repeat of the viewport, even very far
   // from the origin. Only the translations change during normal panning.
@@ -277,6 +279,37 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   useLayoutEffect(() => {
     if (camera.current) paint(camera.current);
   }, [offset, camera, paint]);
+
+  // A slow window read must not hold up a confirmed attachment. Bring in
+  // the surrounding notes together if they arrive after the board appears.
+  useLayoutEffect(() => {
+    if (!firstWindow.current || prepared.current?.items !== papers ||
+        prepared.current.notes === firstWindow.current) return;
+    firstWindow.current = null;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const position of world.current!.children) {
+      if (position !== newest.current?.parentElement) {
+        position.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, easing: "ease-out" });
+      }
+    }
+  }, [papers]);
+
+  // Reveal only after the final camera, board phase and measured paper have
+  // been painted together. The saved note remains keyed across window reads.
+  useLayoutEffect(() => {
+    if (!pending.current || !camera.current) return;
+    if (!newest.current) {
+      if (papers === prepared.current?.items && onEntered) {
+        onEntered();
+      }
+      return;
+    }
+    const paper = papers.find(item => item.id === placing);
+    if (!paper) return;
+    pending.current = false;
+    stick(newest.current, paper, frame, camera.current, onEntered ? transferLead : 0);
+    if (onEntered) transition.current = enterHall(dialog.current!, newest.current, onEntered);
+  }, [papers, camera, frame, placing, onEntered]);
 
   function centerPaper(paper: RenderPaper) {
     stopCentering();
@@ -382,13 +415,18 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
 
   function returnHome() {
     stopCentering();
-    dismiss(dialog.current!, back, 180);
+    if (onEntered) {
+      transition.current?.();
+      transition.current = null;
+      back();
+    } else dismiss(dialog.current!, back, 180);
   }
 
   const scale = offset.scale ?? 1;
   const { x: originX, y: originY } = cameraOrigin(offset, frame);
   return (
     <dialog data-studio="" ref={dialog} className={styles.hall} aria-labelledby="hall-title"
+      data-transfer={fromHome || undefined} style={{ opacity: onEntered ? 0 : undefined }}
       onCancel={event => { event.preventDefault(); returnHome(); }}>
       <div ref={canvas} className={styles.canvas} tabIndex={0} aria-label="Notes canvas"
         role="region" onKeyDown={onKey} onPointerDown={start} onPointerMove={move}

@@ -2,7 +2,7 @@
 
 import { buffered, initialCamera, type Area, type Camera } from "./viewport";
 import { createPortal } from "react-dom";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Editor, type SendFailure } from "./editor";
 import { Hall } from "./hall";
 import { fetchNotes, postNote, SendLimit } from "./store";
@@ -20,6 +20,11 @@ export default function Board() {
   const [failure, setFailure] = useState<SendFailure>(null);
   const [editing, setEditing] = useState<HTMLButtonElement | null>(null);
   const draft = useRef<Note>({ message: "", name: "" });
+  const [transferring, setTransferring] = useState(false);
+  const finishTransfer = useCallback(() => {
+    setTransferring(false);
+    setEditing(null);
+  }, []);
   const [placing, setPlacing] = useState<string | null>(null);
   const camera = useRef<Camera | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -64,6 +69,7 @@ export default function Board() {
     if (location.hash === "#hall-of-notes") {
       history.replaceState(history.state, "", location.pathname + location.search);
     }
+    if (transferring) finishTransfer();
     setVisitors(null);
     setHall(false);
   }
@@ -85,7 +91,10 @@ export default function Board() {
       retry.current = null;
       setFailure(null);
       draft.current = { message: "", name: "" };
-      setEditing(null);
+      // Keep the submitted editor in the top layer until the prepared Hall
+      // covers it. Submissions made inside the Hall need no scene change.
+      if (!hall && !matchMedia("(prefers-reduced-motion: reduce)").matches) setTransferring(true);
+      else setEditing(null);
       setHall(true);
     } catch (error) {
       if (request.current === controller) {
@@ -115,6 +124,7 @@ export default function Board() {
     request.current = null;
     setReadFailed(false);
     setLoading(false);
+    setTransferring(false);
     setEditing(trigger);
   }
   return (
@@ -130,10 +140,10 @@ export default function Board() {
       {hall && visitors && createPortal(
         <Hall opening={opening} onRead={setVisitors}
           visitors={visitors} camera={camera} placing={placing} write={write}
-          back={returnHome} />, document.body
+          onEntered={transferring ? finishTransfer : undefined} back={returnHome} />, document.body
       )}
       {editing && createPortal(
-        <Editor sending={sending} failure={failure} trigger={editing} draft={draft}
+        <Editor key={hall && !transferring ? "hall" : "home"} sending={sending || transferring} failure={failure} trigger={editing} draft={draft}
           onAttach={attach} onCancelSend={cancelSend} onClose={() => setEditing(null)} />, document.body
       )}
     </>
