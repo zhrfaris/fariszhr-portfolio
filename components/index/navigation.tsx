@@ -115,7 +115,7 @@ function Navigation({ id, name }: Target) {
         setRevealing(true);
         fail(code);
         fade(canvas.parentElement!, 160, () => setRevealing(false));
-      }, Math.max(0, 1360 - (performance.now() - start)));
+      }, reduced() ? 0 : Math.max(0, 1360 - (performance.now() - start)));
     }
     // App Router does not expose HTTP status. Probe only these public destinations
     // while Next warms the route. The actual route commit gates reassembly.

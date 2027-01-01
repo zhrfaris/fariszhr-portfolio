@@ -25,6 +25,7 @@ export function animateLoader(canvas: HTMLCanvasElement, id: Device, ready: () =
   function cycle(now: number) {
     const ms = Math.max(0, now - start);
     if (settle === Infinity && ready()) settle = Math.max(ms, 1360);
+    if (reduced.matches && settle !== Infinity) return finish();
     if (settle === Infinity && ms >= 2000 && !announced) {
       announced = true;
       waiting();

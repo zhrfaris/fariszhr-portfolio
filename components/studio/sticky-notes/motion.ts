@@ -6,8 +6,11 @@ export function dismiss(dialog: HTMLDialogElement, close: () => void, duration: 
     return;
   }
   dialog.dataset.closing = "true";
-  const fade = dialog.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration, easing: "ease-out", fill: "forwards",
+  // A dismissal can interrupt the CSS entrance before its first opaque frame.
+  const opacity = Number(getComputedStyle(dialog).opacity);
+  if (!opacity) return close();
+  const fade = dialog.animate([{ opacity }, { opacity: 0 }], {
+    duration: duration * opacity, easing: "ease-out", fill: "forwards",
   });
   fade.onfinish = close;
 }

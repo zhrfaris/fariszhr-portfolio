@@ -345,6 +345,15 @@
   .nav { gap: 8px; }
 }
 
+.download { position: relative; }
+.downloadLabel { display: flex; align-items: center; gap: inherit; }
+.downloadProgress { position: absolute; inset-inline: 0; text-align: center; opacity: 0; }
+.download[aria-busy="true"] .downloadLabel { opacity: 0; }
+.download[aria-busy="true"] .downloadProgress { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .downloadLabel, .downloadProgress { transition: opacity 150ms ease-out; }
+}
+
 .downloadFailure { line-height: 22px; font-size: 12px; }
 .downloadFailure u { font-weight: 500; text-underline-offset: 3px; }
 .actions:has(.downloadFailure) { flex-wrap: wrap; justify-content: center; row-gap: 0; }

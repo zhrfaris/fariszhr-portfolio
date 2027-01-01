@@ -7,6 +7,7 @@ type Drag = {
   y: number;
   dx: number;
   step: number;
+  buffered: boolean;
   axis?: "x" | "y";
 };
 
@@ -21,6 +22,7 @@ export function usePhotoNavigation(initial: number, count: number) {
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const animation = useRef<Animation | null>(null);
+  const queued = useRef<-1 | 1 | null>(null);
   const wrap = useCallback((i: number) => (i + count) % count, [count]);
 
   // Measure the rendered print and gutter, including fractional pixels on resize.
@@ -29,9 +31,15 @@ export function usePhotoNavigation(initial: number, count: number) {
     return row.children[center + 1].getBoundingClientRect().left - row.children[center].getBoundingClientRect().left;
   }
 
-  const move = useCallback((direction: -1 | 0 | 1, dx = 0) => {
+  const move = useCallback(function advance(direction: -1 | 0 | 1, dx = 0) {
     const row = track.current;
-    if (!row || drag.current || animation.current?.playState === "running") return;
+    if (!row || row.closest('[role="dialog"][data-state="closed"]')) return;
+    if (drag.current && !drag.current.buffered) return;
+    // Keep only the latest intent. A reversal replaces a pending forward step.
+    if (animation.current) {
+      if (direction) queued.current = direction;
+      return;
+    }
     const slide = mobile();
     const from = slide ? dx + direction * step() : 0;
     row.style.transform = "";
@@ -51,6 +59,13 @@ export function usePhotoNavigation(initial: number, count: number) {
         [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" },
       );
     }
+    const active = animation.current;
+    if (active) active.onfinish = () => {
+      animation.current = null;
+      const next = queued.current;
+      queued.current = null;
+      if (next) advance(next);
+    };
   }, [wrap]);
 
   function finish(event: PointerEvent, cancel: boolean) {
@@ -60,14 +75,15 @@ export function usePhotoNavigation(initial: number, count: number) {
     if (gesture.axis !== "x") return;
     const dx = gesture.dx;
     const commit = !cancel && mobile() && Math.abs(dx) >= Math.min(64, step() * .16);
-    move(commit ? (dx < 0 ? 1 : -1) : 0, dx);
+    move(commit ? (dx < 0 ? 1 : -1) : 0, gesture.buffered ? 0 : dx);
   }
 
   function onPointerDown(event: PointerEvent) {
-    if (!mobile() || event.button !== 0 || !event.isPrimary || drag.current ||
-        animation.current?.playState === "running") return;
+    if (!mobile() || event.button !== 0 || !event.isPrimary || drag.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, step: step() };
+    // A second swipe can request a step without fighting the moving track.
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY,
+      dx: 0, step: step(), buffered: !!animation.current };
   }
 
   function onPointerMove(event: PointerEvent) {
@@ -81,7 +97,7 @@ export function usePhotoNavigation(initial: number, count: number) {
     if (gesture.axis !== "x") return;
     const limit = gesture.step;
     gesture.dx = Math.max(-limit, Math.min(limit, dx));
-    track.current!.style.transform = translate(gesture.dx);
+    if (!gesture.buffered) track.current!.style.transform = translate(gesture.dx);
   }
 
   // A click on the print can move focus to the dialog itself.

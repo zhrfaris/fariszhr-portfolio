@@ -43,6 +43,7 @@ export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draf
   const modal = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState(draft.current.message);
   const [name, setName] = useState(draft.current.name);
+  const backdropPress = useRef(false);
   const composing = useRef(false);
   const limitError = failure && failure !== "failed" ? failure : null;
   const seconds = useCountdown(limitError?.until ?? 0);
@@ -94,6 +95,14 @@ export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draf
 
   return (
     <dialog data-studio="" ref={modal} className={styles.editor} aria-labelledby="note-title"
+      onPointerDown={event => {
+        backdropPress.current = event.target === event.currentTarget && event.button === 0 && event.isPrimary;
+      }}
+      onPointerCancel={() => { backdropPress.current = false; }}
+      onClick={event => {
+        if (backdropPress.current && event.target === event.currentTarget) close();
+        backdropPress.current = false;
+      }}
       data-from-hall={fromHall} onCancel={event => { event.preventDefault(); close(); }}>
       <div className={styles.sheet}>
         <form onSubmit={submit} onCompositionStart={() => { composing.current = true; }}>
