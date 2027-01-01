@@ -29,6 +29,7 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
       animation.cancel();
     }
     running = [];
+    sheet.style.removeProperty("--slot-half");
   }
 
   function fly(done?: () => void, first = false) {
@@ -42,7 +43,9 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
     }
 
     // Sample the presented frame before cancelling, even midway through a reversal.
-    const { transform, opacity, boxShadow, width, height } = getComputedStyle(sheet);
+    const style = getComputedStyle(sheet);
+    const { transform, opacity, boxShadow } = style;
+    const sides = style.getPropertyValue("--studio-tab-sides") || "1";
     const dim = getComputedStyle(dialog).backgroundColor;
     const ink = getComputedStyle(form).opacity;
     const text = getComputedStyle(label).opacity;
@@ -58,8 +61,10 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
     const ratio = origin.width / (face.offsetWidth * Math.cos(angle) + face.offsetHeight * Math.abs(Math.sin(angle)));
     const w = ratio * face.offsetWidth;
     const h = ratio * face.offsetHeight;
-    const dx = origin.left + origin.width / 2 - target.left - target.width / 2;
-    const dy = origin.top + (origin.height - h) / 2 - target.top;
+    // Project the middle of the tab's top edge onto the sheet's top pivot.
+    // Both papers keep their own dimensions, including on the return trip.
+    const dx = origin.left + origin.width / 2 + Math.sin(angle) * h / 2 - (target.left + target.width / 2);
+    const dy = origin.top + origin.height / 2 - Math.cos(angle) * h / 2 - target.top;
     const available = viewport?.height ?? innerHeight;
     const top = viewport?.offsetTop ?? 0;
     const visible = available >= 320 && origin.top < top + available - 8 && origin.bottom > top;
@@ -68,24 +73,27 @@ export function paperMotion(dialog: HTMLDialogElement, trigger: HTMLButtonElemen
       opacity: visible ? 1 : 0,
     };
     const rest = { transform: "none", opacity: 1 };
-    const openPaper = {
-      width: "var(--sheet-width)", height: "var(--sheet-height)", boxShadow: getComputedStyle(sheet).boxShadow,
-    };
-    const tab = visible ? { width: w + "px", height: h + "px", boxShadow: getComputedStyle(face).boxShadow } : openPaper;
-
-    // Let the top edge lift first. Only the isolated paper changes dimensions;
-    // the two printed faces keep their native geometry throughout.
+    // The narrower slot only occludes the sides while the sheet touches the
+    // dock. Fade that occlusion in place, never interpolate the paper's size.
+    sheet.style.setProperty("--slot-half", w / 2 + "px");
+    // Match the dock's fixed mobile zoom on the label alone.
     caption.style.transform = `scale(${ratio})`;
-    const duration = (closing ? 320 : 410) * (interrupted ? Math.max(.45, Math.sqrt(progress)) : 1);
+    const duration = (closing ? 300 : 400) * (interrupted ? Math.max(.45, Math.sqrt(progress)) : 1);
     const options = { duration, fill: "both" as const };
+    const path = closing ? "cubic-bezier(.4,.04,.45,1)" : "cubic-bezier(.32,.06,.28,1)";
     const flight = sheet.animate([first ? dock : { transform, opacity }, closing ? dock : rest], {
-      ...options, easing: closing ? "cubic-bezier(.36,.06,.38,1)" : "cubic-bezier(.30,.04,.26,1)",
+      ...options, easing: path,
     });
+    const shadow = getComputedStyle(sheet).boxShadow;
+    const tuckedShadow = visible ? getComputedStyle(face).boxShadow : shadow;
+    const covered = visible ? 0 : 1;
     running = [
       flight,
-      sheet.animate([first ? tab : { width, height, boxShadow }, closing ? tab : openPaper], {
-        ...options, easing: closing ? "cubic-bezier(.28,.08,.32,1)" : "cubic-bezier(.38,0,.28,1)",
-      }),
+      sheet.animate([
+        { "--studio-tab-sides": first ? covered : sides, boxShadow: first ? tuckedShadow : boxShadow },
+        { "--studio-tab-sides": closing ? sides : 1, offset: closing ? .82 : .14 },
+        { "--studio-tab-sides": closing ? covered : 1, boxShadow: closing ? tuckedShadow : shadow },
+      ], options),
       dialog.animate([{ backgroundColor: first ? "transparent" : dim },
         { backgroundColor: closing ? "transparent" : getComputedStyle(dialog).backgroundColor }],
         { ...options, easing: "ease-in-out" }),
