@@ -2468,11 +2468,22 @@
       overflow: hidden;
       overscroll-behavior: none;
     }
+    @media (max-height: 599px) {
+      html:has(.studio-root .studio-composition) {
+        overflow-y: auto;
+        overscroll-behavior: auto;
+      }
+      .studio-root:has(.studio-composition) { position: relative; }
+      .studio-root:has(.studio-composition) .studio-picker-home { position: absolute; }
+    }
     .studio-root .studio-preview:has(.studio-composition) {
       padding-bottom: 0;
     }
     .studio-root .workbench:has(> .studio-composition) {
-      height: 100dvh;
+      /* Reserve equal ends for the lamp/clip and footer/dock. At 600px
+         the composition reaches its readable floor, then scroll as a page. */
+      --studio-stage: max(600px, 100dvh);
+      height: var(--studio-stage);
       min-height: 0;
       padding: 0;
       align-items: center;
@@ -2492,7 +2503,7 @@
         min(
           0.8,
           tan(atan2(80vw, var(--studio-width))),
-          tan(atan2(88dvh, var(--studio-height)))
+          tan(atan2(var(--studio-stage) - 192px, var(--studio-height)))
         )
       );
     }
