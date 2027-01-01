@@ -90,14 +90,14 @@ function Workbench() {
                       <p className="bodycopy">{profile.body}</p>
                     </div>
                   </div>
-                  <a
+                  <Link
                     className="experience-note"
                     href={routes.experience}
                     aria-label="View my professional experience"
                   >
                     <span>More about my</span>
                     <strong>experience</strong>
-                  </a>
+                  </Link>
                 </div>
               </section>
               <div className="right">

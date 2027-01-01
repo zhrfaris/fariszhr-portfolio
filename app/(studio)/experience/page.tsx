@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
+import Link from "next/link";
 import { routes } from "@/content/routes";
 import type { CSSProperties } from "react";
 import { pageMetadata } from "@/content/seo";
@@ -57,9 +58,9 @@ export default function Page() {
             className="experience-nav experience-hero-actions"
             aria-label="Experience navigation"
           >
-            <a className="experience-back" href={routes.studio}>
+            <Link className="experience-back" href={routes.studio}>
               Back to home
-            </a>
+            </Link>
             <a
               className="experience-cv"
               href={profile.download}

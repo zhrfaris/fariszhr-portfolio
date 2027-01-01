@@ -14,11 +14,10 @@ export default function StudioLayout({ children }: { children: ReactNode }) {
       data-paper="rounded"
       suppressHydrationWarning
     >
-      {/* Hydrate the shell before resolving the theme and page chunks together. */}
-      <Suspense fallback={null}>
-        <StudioPreference />
-        {children}
-      </Suspense>
+      {/* Keep the bootstrap directly under .studio-root. Streamed Suspense
+          children can execute scripts in a temporary hidden container. */}
+      <StudioPreference />
+      <Suspense fallback={null}>{children}</Suspense>
     </div>
   );
 }
