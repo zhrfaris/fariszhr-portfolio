@@ -376,7 +376,8 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
               width: clip.w, height: clip.h };
             return (
               <div key={paper.id} className={styles.position} style={{ left: paper.x, top: paper.y }}>
-                <span className={styles.rear} style={jaw} data-jaw="" aria-hidden="true">
+                <span className={styles.rear} style={jaw} data-jaw={clip.mode} aria-hidden="true">
+                  {clip.mode === "hook" && <i style={{ top: clip.ay - clip.y - 2, height: clip.y - clip.ay + 9 }} />}
                   {clip.mode === "hidden" && <i style={{ top: clip.depth + 1, height: clip.ay - clip.y - clip.depth + 1 }} />}
                 </span>
                 <div className={styles.angle} ref={paper.id === placing ? newest : undefined}
@@ -386,7 +387,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
                     {paper.name && <span>{paper.name}</span>}
                   </article>
                 </div>
-                <span className={styles.front} style={jaw} data-jaw="" aria-hidden="true" />
+                <span className={styles.front} style={jaw} data-jaw="front" aria-hidden="true" />
               </div>
             );
           })}

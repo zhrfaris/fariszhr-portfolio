@@ -8,7 +8,7 @@ export const layouts = {
 };
 type Face = typeof layouts.desktop;
 type Pose = { x: number; y: number; w: number; h: number; r: number };
-export type Clip = Omit<Pose, "r"> & { ax: number; ay: number; depth: number; mode: "slot" | "hidden" };
+export type Clip = Omit<Pose, "r"> & { ax: number; ay: number; depth: number; mode: "slot" | "hook" | "hidden" };
 
 export function panelSlots(m: Face) {
   const slots = [];
@@ -57,14 +57,31 @@ export function clipFor(paper: Pose, layout: Layout, origin = { sx: layouts[layo
   return best;
 }
 
+// A concealed mount may sit immediately below an exposed slot on the
+// same axis. Use that slot when the rear hook can reach it without moving
+// the jaws or crossing a seam. Never invent a hole in the panel margin.
+function exposedMount(clip: Clip, layout: Layout, occupied: Set<string>): Clip {
+  if (clip.mode !== "hidden") return clip;
+  const { sy, h, dy, ch } = layouts[layout];
+  const panelTop = sy + Math.floor((clip.ay - sy) / h) * h;
+  const reach = .35 * ch;
+  for (let ay = clip.ay - 2 * dy; ay >= panelTop + dy && ay >= clip.y - reach; ay -= 2 * dy) {
+    if (ay <= clip.y && !occupied.has(`${clip.ax},${ay}`)) {
+      return { ...clip, mode: "hook", ay };
+    }
+  }
+  return clip;
+}
+
 export function mounts(notes: { id: string; pose: Pose }[], layout: Layout) {
   const occupied = new Set<string>();
   const clips = new Map<string, Clip>();
   const { cw, ch } = layouts[layout];
   // Reserve in stable ID order independently of API pagination and paint order.
   for (const { id, pose } of [...notes].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
-    const clip = clipFor(pose, layout, undefined, occupied);
-    if (clip) {
+    const candidate = clipFor(pose, layout, undefined, occupied);
+    if (candidate) {
+      const clip = exposedMount(candidate, layout, occupied);
       occupied.add(`${clip.ax},${clip.ay}`);
       clips.set(id, clip);
     } else {

@@ -34,3 +34,27 @@ for (const layout of ["desktop", "mobile"] as const) {
     assert.equal(mounts([{ id: "tiny", pose: fromCenter(1, 2, 1, 1, 0) }], layout).get("tiny")!.mode, "hidden");
   });
 }
+
+test("a reachable opening above a concealed mount gets the rear hook without shifting the jaw", () => {
+  for (const shift of [0, -2, 3]) {
+    const dx = shift * layouts.desktop.w, dy = shift * layouts.desktop.h;
+    const pose = fromCenter(923 + dx, 508 + dy, 212, 174, -3);
+    const original = clipFor(pose, "desktop")!;
+    const clip = mounts([{ id: "note", pose }], "desktop").get("note")!;
+    assert.equal(clip.mode, "hook");
+    assert.deepEqual([clip.ax, clip.ay], [890 + dx, 391 + dy]);
+    assert.deepEqual([clip.x, clip.y], [original.x, original.y]);
+    assert.ok(clip.ay < clip.y && clip.y - clip.ay <= .35 * clip.h);
+  }
+});
+
+test("an exposed hook never reuses a slot reserved for another note", () => {
+  const notes = [
+    { id: "a", pose: fromCenter(890, 489, 212, 174, 0) },
+    { id: "b", pose: fromCenter(923, 508, 212, 174, -3) },
+  ];
+  const clips = mounts(notes, "desktop");
+  assert.equal(clips.get("a")!.ay, 391);
+  assert.equal(clips.get("b")!.mode, "hidden");
+  assert.deepEqual(clips, mounts(notes.reverse(), "desktop"));
+});
