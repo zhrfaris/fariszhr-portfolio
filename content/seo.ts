@@ -42,11 +42,11 @@ export const siteMetadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon-32x32.png?v=1a", type: "image/png", sizes: "32x32" },
-      { url: "/favicon-16x16.png?v=1a", type: "image/png", sizes: "16x16" },
-      { url: "/favicon.svg?v=1a", type: "image/svg+xml", sizes: "any" },
+      { url: "/favicon-32x32.png?v=1a-inset", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png?v=1a-inset", type: "image/png", sizes: "16x16" },
+      { url: "/favicon.svg?v=1a-inset", type: "image/svg+xml", sizes: "any" },
     ],
-    shortcut: "/favicon.ico?v=1a",
+    shortcut: "/favicon.ico?v=1a-inset",
     apple: "/apple-touch-icon.png",
   },
   manifest: "/manifest.json",
