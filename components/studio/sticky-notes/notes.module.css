@@ -274,7 +274,7 @@
   position: absolute;
   top: min(75px, 9.17dvh);
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   width: min(1028px, 100% - 64px);
   height: 54px;
   pointer-events: none;
@@ -322,7 +322,7 @@
   width: 400px;
   height: var(--sheet-height);
   max-width: calc(100% - 36px);
-  display: grid;
+  display: block;
   /* The keyboard can leave a very shallow visual viewport in landscape. */
   grid-template-rows:
     clamp(40px, (var(--sheet-height) - 44px) * .42, var(--edge))
@@ -331,6 +331,27 @@
   box-shadow: 1px 23px 60px #051d1766, 0 5px 9px #051d1738;
   container-type: size;
 }
+.sheet form {
+  display: grid;
+  grid-template-rows: inherit;
+  height: 100%;
+}
+.sheet .tabs {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  color: #8e7e35;
+  overflow: clip;
+}
+.sheet .tabs .write {
+  top: 0;
+  left: 0;
+  transform: none;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.sheet .tabs .write > span { box-shadow: none; }
 .sheet header, .sheet footer, .sheet label {
   display: flex;
   align-items: center;
@@ -555,9 +576,6 @@
 @keyframes appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .hall[open] { animation: appear 200ms ease-out; }
-  .editor[open] { animation: appear 250ms ease-out; }
-  @media (max-width: 649px) { .editor[open] { animation-duration: 160ms; } }
-  .editor[data-from-hall="true"][open] { animation-duration: 160ms; }
   .attach, .heading button { transition: transform 85ms ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {

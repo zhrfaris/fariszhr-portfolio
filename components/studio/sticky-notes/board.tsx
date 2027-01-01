@@ -18,7 +18,8 @@ export default function Board() {
   const [sending, setSending] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
   const [failure, setFailure] = useState<SendFailure>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<HTMLButtonElement | null>(null);
+  const draft = useRef<Note>({ message: "", name: "" });
   const [placing, setPlacing] = useState<string | null>(null);
   const camera = useRef<Camera | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -83,7 +84,8 @@ export default function Board() {
       setPlacing(saved.id);
       retry.current = null;
       setFailure(null);
-      setEditing(false);
+      draft.current = { message: "", name: "" };
+      setEditing(null);
       setHall(true);
     } catch (error) {
       if (request.current === controller) {
@@ -101,27 +103,23 @@ export default function Board() {
     }
   }
 
-  function close() {
+  function cancelSend() {
     request.current?.abort();
     request.current = null;
-    retry.current = null;
-    setFailure(current => current && current !== "failed" && !current.duplicate &&
-      current.until > Date.now() ? current : null);
-    setEditing(false);
     setSending(false);
   }
 
-  function write() {
+  function write(trigger: HTMLButtonElement) {
     // A slow opening read must not cover the editor or block its submit.
     request.current?.abort();
     request.current = null;
     setReadFailed(false);
     setLoading(false);
-    setEditing(true);
+    setEditing(trigger);
   }
   return (
     <>
-      <div className={styles.entry} aria-hidden={hall || editing}>
+      <div className={styles.entry} aria-hidden={hall || !!editing}>
         <Tabs write={write} browse={browse} loading={loading} />
         {readFailed && !loading && (
           <span className={styles.loadError} role="alert">
@@ -135,7 +133,8 @@ export default function Board() {
           back={returnHome} />, document.body
       )}
       {editing && createPortal(
-        <Editor sending={sending} failure={failure} fromHall={hall} onAttach={attach} onClose={close} />, document.body
+        <Editor sending={sending} failure={failure} trigger={editing} draft={draft}
+          onAttach={attach} onCancelSend={cancelSend} onClose={() => setEditing(null)} />, document.body
       )}
     </>
   );

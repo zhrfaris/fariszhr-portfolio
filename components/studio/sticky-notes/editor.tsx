@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from "react";
 import { count, duplicateText, limit, MESSAGE_LIMIT, type Note } from "./model";
-import { dismiss } from "./motion";
+import { paperMotion } from "./editor-motion";
+import { noteLabel } from "./tabs";
 import styles from "./notes.module.css";
 
 export type SendFailure = "failed" | { until: number; duplicate: string | null } | null;
@@ -34,13 +35,17 @@ type Props = {
   failure: SendFailure;
   onAttach: (note: Note) => void;
   onClose: () => void;
-  fromHall: boolean;
+  onCancelSend: () => void;
+  draft: MutableRefObject<Note>;
+  trigger: HTMLButtonElement;
 };
 
-export function Editor({ sending, failure, onAttach, onClose, fromHall }: Props) {
+export function Editor({ sending, failure, onAttach, onClose, onCancelSend, draft, trigger }: Props) {
   const modal = useRef<HTMLDialogElement>(null);
-  const [message, setMessage] = useState("");
-  const [name, setName] = useState("");
+  const motion = useRef<ReturnType<typeof paperMotion> | null>(null);
+  const backdrop = useRef(false);
+  const [message, setMessage] = useState(draft.current.message);
+  const [name, setName] = useState(draft.current.name);
   const composing = useRef(false);
   const limitError = failure && failure !== "failed" ? failure : null;
   const seconds = useCountdown(limitError?.until ?? 0);
@@ -50,29 +55,20 @@ export function Editor({ sending, failure, onAttach, onClose, fromHall }: Props)
 
   useLayoutEffect(() => {
     const dialog = modal.current!;
-    const viewport = window.visualViewport;
-    function fit() {
-      dialog.style.setProperty("--available", (viewport?.height ?? innerHeight) + "px");
-      dialog.style.setProperty("--offset", (viewport?.offsetTop ?? 0) + "px");
-    }
-    fit();
-    dialog.showModal();
+    const paper = motion.current = paperMotion(dialog, trigger);
     dialog.querySelector("textarea")?.focus({ preventScroll: true });
-    viewport?.addEventListener("resize", fit);
-    viewport?.addEventListener("scroll", fit);
-    return () => {
-      viewport?.removeEventListener("resize", fit);
-      viewport?.removeEventListener("scroll", fit);
-      dialog.close();
-    };
-  }, []);
+    return () => paper.dispose();
+  }, [trigger]);
 
   function close() {
-    dismiss(modal.current!, onClose, 150);
+    if (modal.current?.dataset.closing) return;
+    onCancelSend();
+    motion.current?.close(onClose);
   }
 
   function update(field: keyof Note, input: HTMLTextAreaElement | HTMLInputElement) {
     const value = composing.current ? input.value : limit(input.value, field);
+    draft.current[field] = value;
     if (field === "message") setMessage(value);
     else setName(value);
     // Composition can end with a value exceeding the limit even if React's
@@ -89,32 +85,48 @@ export function Editor({ sending, failure, onAttach, onClose, fromHall }: Props)
 
   return (
     <dialog data-studio="" ref={modal} className={styles.editor} aria-labelledby="note-title"
-      data-from-hall={fromHall} onCancel={event => { event.preventDefault(); close(); }}>
-      <form className={styles.sheet} onSubmit={submit} onCompositionStart={() => { composing.current = true; }}>
-        <header>
-          <h2 id="note-title">A note for Faris</h2>
-          <button className={styles.close} type="button" aria-label="Close note" onClick={close} />
-        </header>
-        <div className={styles.writing}>
-          <textarea readOnly={sending} aria-label="Message" aria-describedby="note-count" value={message}
-            placeholder="Write your message…" rows={4}
-            onChange={e => update("message", e.currentTarget)}
-            onCompositionEnd={e => { composing.current = false; update("message", e.currentTarget); }} />
-          {failure && !sending && !stale && <Feedback failure={failure} seconds={seconds} />}
-          <output id="note-count" aria-live="polite">{count(message)} / {MESSAGE_LIMIT}</output>
+      onPointerDown={event => { backdrop.current = event.target === event.currentTarget; }}
+      onClickCapture={event => {
+        if (event.currentTarget.dataset.closing) {
+          event.preventDefault();
+          event.stopPropagation();
+          const dock = trigger.getBoundingClientRect();
+          if (event.target !== event.currentTarget ||
+              (event.clientX >= dock.left && event.clientX <= dock.right &&
+               event.clientY >= dock.top && event.clientY <= dock.bottom)) motion.current?.reopen();
+        } else if (backdrop.current && event.target === event.currentTarget) close();
+      }}
+      onCancel={event => { event.preventDefault(); close(); }}>
+      <div className={styles.sheet}>
+        <div className={styles.tabs} aria-hidden="true">
+          <button className={styles.write} type="button" disabled tabIndex={-1}><span>{noteLabel}</span></button>
         </div>
-        <footer>
-          <label>
-            <span aria-hidden="true">—</span>
-            <input readOnly={sending} value={name} placeholder="Your name (optional)" aria-label="Your name (optional)"
-              autoComplete="off" onChange={e => update("name", e.currentTarget)}
-              onCompositionEnd={e => { composing.current = false; update("name", e.currentTarget); }} />
-          </label>
-          <button className={styles.attach} type="submit" aria-busy={sending} disabled={!valid || sending}>
-            {sending ? "Sending…" : "Attach note"}
-          </button>
-        </footer>
-      </form>
+        <form onSubmit={submit} onCompositionStart={() => { composing.current = true; }}>
+          <header>
+            <h2 id="note-title">A note for Faris</h2>
+            <button className={styles.close} type="button" aria-label="Close note" onClick={close} />
+          </header>
+          <div className={styles.writing}>
+            <textarea readOnly={sending} aria-label="Message" aria-describedby="note-count" value={message}
+              placeholder="Write your message…" rows={4}
+              onChange={e => update("message", e.currentTarget)}
+              onCompositionEnd={e => { composing.current = false; update("message", e.currentTarget); }} />
+            {failure && !sending && !stale && <Feedback failure={failure} seconds={seconds} />}
+            <output id="note-count" aria-live="polite">{count(message)} / {MESSAGE_LIMIT}</output>
+          </div>
+          <footer>
+            <label>
+              <span aria-hidden="true">—</span>
+              <input readOnly={sending} value={name} placeholder="Your name (optional)" aria-label="Your name (optional)"
+                autoComplete="off" onChange={e => update("name", e.currentTarget)}
+                onCompositionEnd={e => { composing.current = false; update("name", e.currentTarget); }} />
+            </label>
+            <button className={styles.attach} type="submit" aria-busy={sending} disabled={!valid || sending}>
+              {sending ? "Sending…" : "Attach note"}
+            </button>
+          </footer>
+        </form>
+      </div>
     </dialog>
   );
 }
