@@ -41,8 +41,12 @@ export const siteMetadata: Metadata = {
     creator: "@Fariszhr",
   },
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
+    icon: [
+      { url: "/favicon-32x32.png?v=1a", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png?v=1a", type: "image/png", sizes: "16x16" },
+      { url: "/favicon.svg?v=1a", type: "image/svg+xml", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico?v=1a",
     apple: "/apple-touch-icon.png",
   },
   manifest: "/manifest.json",
