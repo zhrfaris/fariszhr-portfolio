@@ -139,21 +139,6 @@ dialog[data-studio] .studio-picker-hall button[data-active="pegboard"]::before {
   clip-path: none;
   opacity: .97;
 }
-.studio-root:not([data-surface="cutting-mat"]) .experience-page .experience-hero-actions .experience-back {
-  color: rgb(255 248 233 / .94);
-  border-color: rgb(255 246 223 / .58);
-}
-.studio-root[data-surface="pegboard"] .experience-page .experience-hero-actions .experience-back {
-  background-color: rgb(38 19 8 / .14);
-  color: rgb(255 252 246 / .94);
-}
-/* Follow the theme defaults at equal specificity, preserving the material tint. */
-@media (hover: hover) and (pointer: fine) and (min-width: 650px) {
-  .studio-root .experience-page .experience-hero-actions .experience-back:hover {
-    color: #fff;
-    border-color: #fff;
-  }
-}
 /* Window panes and mullions from lighting.json. Keep the wrapper pass-through. */
 .honey-window i {
   position: absolute;
