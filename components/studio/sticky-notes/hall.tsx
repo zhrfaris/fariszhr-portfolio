@@ -287,7 +287,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
     const started = performance.now();
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const step = (now: number) => {
-      const progress = reduced ? 1 : Math.min(1, Math.max(0, now - started) / 360);
+      const progress = reduced ? 1 : Math.min(1, Math.max(0, now - started) / 410);
       const point = centerOn(start, paper, progress);
       camera.current = point;
       setOffset(point);
