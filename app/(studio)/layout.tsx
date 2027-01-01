@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { StudioPreference } from "@/components/studio/theme";
 import "./studio.css";
 import "./materials.css";
+import "./pegboard.css";
 
 // Keep native scrolling outside the public Lenis and landing layouts.
 export default function StudioLayout({ children }: { children: ReactNode }) {

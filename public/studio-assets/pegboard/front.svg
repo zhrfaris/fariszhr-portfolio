@@ -1,0 +1,57 @@
+<svg width="21" height="48" viewBox="0 0 21 48" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><g id="Smoked honey  /  White clip &#194;&#183; front jaw" filter="url(#filter0_dd_164_4946)">
+<g id="Rolled lip" filter="url(#filter1_d_164_4946)">
+<rect x="1.80078" y="0.75" width="12.2" height="39.55" rx="6.05" fill="url(#paint0_linear_164_4946)"/>
+</g>
+<g id="Satin ivory  /  front jaw">
+<use xlink:href="#stroke0_164_4946" fill="url(#paint1_linear_164_4946)"/>
+<mask id="stroke1_164_4946" fill="white">
+<use xlink:href="#stroke0_164_4946"/>
+</mask>
+<path d="M8.07344 38.9501V38.9501C8.09665 38.9501 8.10826 38.9501 8.11807 38.95C11.3612 38.9392 13.9876 36.3128 13.9984 33.0697C13.9984 33.0599 13.9984 33.0483 13.9984 33.0251V6.22505C13.9984 6.20184 13.9984 6.19023 13.9984 6.18041C13.9876 2.93728 11.3612 0.310875 8.11807 0.300082C8.10826 0.300049 8.09665 0.300049 8.07344 0.300049V0.300049C8.05023 0.300049 8.03862 0.300049 8.0288 0.300082C4.78567 0.310875 2.15926 2.93728 2.14847 6.18041C2.14844 6.19023 2.14844 6.20184 2.14844 6.22505V33.025C2.14844 33.0483 2.14844 33.0599 2.14847 33.0697C2.15926 36.3128 4.78567 38.9392 8.0288 38.95C8.03862 38.9501 8.05023 38.9501 8.07344 38.9501Z" stroke="white" stroke-opacity="0.72" mask="url(#stroke1_164_4946)"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_dd_164_4946" x="-1.1" y="4.89354e-05" width="21.6" height="47.6" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feMorphology radius="0.4" operator="erode" in="SourceAlpha" result="effect1_dropShadow_164_4946"/>
+<feOffset dx="0.65" dy="1"/>
+<feGaussianBlur stdDeviation="0.825"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.196078 0 0 0 0 0.109804 0 0 0 0 0.0666667 0 0 0 0.26 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_164_4946"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feMorphology radius="0.8" operator="erode" in="SourceAlpha" result="effect2_dropShadow_164_4946"/>
+<feOffset dx="2.7" dy="3.5"/>
+<feGaussianBlur stdDeviation="2.3"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.196078 0 0 0 0 0.109804 0 0 0 0 0.0666667 0 0 0 0.22 0"/>
+<feBlend mode="normal" in2="effect1_dropShadow_164_4946" result="effect2_dropShadow_164_4946"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect2_dropShadow_164_4946" result="shape"/>
+</filter>
+<filter id="filter1_d_164_4946" x="1.05078" y="0.4" width="14.5992" height="41.95" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="0.45" dy="0.85"/>
+<feGaussianBlur stdDeviation="0.6"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.196078 0 0 0 0 0.109804 0 0 0 0 0.0666667 0 0 0 0.34 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_164_4946"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_164_4946" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_164_4946" x1="1.80078" y1="20.525" x2="14.0008" y2="20.525" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B2ABA2"/>
+<stop offset="0.17" stop-color="#E5E2DE"/>
+<stop offset="0.9" stop-color="#BEBAB3"/>
+<stop offset="1" stop-color="#827B74"/>
+</linearGradient>
+<linearGradient id="paint1_linear_164_4946" x1="0.922575" y1="9.62936" x2="17.5638" y2="11.816" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F2F0EC"/>
+<stop offset="0.11" stop-color="#FFFEFA"/>
+<stop offset="0.43" stop-color="#F8F7F4"/>
+<stop offset="0.82" stop-color="#ECEBE8"/>
+<stop offset="1" stop-color="#D6D3CD"/>
+</linearGradient>
+<clipPath id="clip0_164_4946">
+<rect width="1590" height="818" fill="white" transform="translate(-389 -192.7)"/>
+</clipPath>
+<path id="stroke0_164_4946" d="M2.14844 6.22505C2.14844 6.20184 2.14844 6.19023 2.14847 6.18041C2.15926 2.93728 4.78567 0.310875 8.0288 0.300082C8.03862 0.300049 8.05023 0.300049 8.07344 0.300049V0.300049C8.09665 0.300049 8.10826 0.300049 8.11807 0.300082C11.3612 0.310875 13.9876 2.93728 13.9984 6.18041C13.9984 6.19023 13.9984 6.20184 13.9984 6.22505V33.0251C13.9984 33.0483 13.9984 33.0599 13.9984 33.0697C13.9876 36.3128 11.3612 38.9392 8.11807 38.95C8.10826 38.9501 8.09665 38.9501 8.07344 38.9501V38.9501C8.05023 38.9501 8.03862 38.9501 8.0288 38.95C4.78567 38.9392 2.15926 36.3128 2.14847 33.0697C2.14844 33.0599 2.14844 33.0483 2.14844 33.025V6.22505Z"/>
+</defs>
+</svg>

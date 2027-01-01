@@ -5,6 +5,8 @@ import {
 import { bounds, type Paper } from "./layout";
 import { buffered, cameraOrigin, initialCamera, zoomAt, type Area, type Camera, type Frame } from "./viewport";
 import { syncWindow } from "./window-sync";
+import { Pegboard } from "../pegboard";
+import { clipAtPose, fromCenter, mounts, type Clip } from "./pegboard";
 import { HallGhosts } from "../paper-ghosts";
 import { ThemePicker } from "../theme";
 import { Tabs } from "./tabs";
@@ -14,7 +16,7 @@ import styles from "./notes.module.css";
 
 type Point = { x: number; y: number };
 
-type RenderPaper = Paper & { id: string };
+type RenderPaper = Paper & { id: string; pose: ReturnType<typeof fromCenter>; clip: Clip };
 
 type Props = {
   opening: Area | null;
@@ -28,10 +30,9 @@ type Props = {
 
 // Batch DOM writes and reads, then remove the measuring copies. Use the
 // browser's own font fallback, line wrapping and emoji metrics for both fields.
-function measure(root: HTMLElement, notes: Note[], cache: Map<Note, number>) {
-  const missing = notes.filter(note => !cache.has(note));
+function measure(root: HTMLElement, notes: Note[]) {
   const fragment = document.createDocumentFragment();
-  const copies = missing.map(note => {
+  const copies = notes.map(note => {
     const paper = document.createElement("div");
     paper.className = styles.paper;
     const text = document.createElement("p");
@@ -46,9 +47,9 @@ function measure(root: HTMLElement, notes: Note[], cache: Map<Note, number>) {
     return paper;
   });
   root.append(fragment);
-  copies.forEach((element, i) => cache.set(missing[i], element.getBoundingClientRect().height));
+  const heights = copies.map(element => element.getBoundingClientRect().height);
   root.replaceChildren();
-  return notes.map(note => cache.get(note)!);
+  return heights;
 }
 
 function landing(paper: Paper, frame: Frame, mobile: boolean) {
@@ -65,21 +66,57 @@ function landing(paper: Paper, frame: Frame, mobile: boolean) {
   };
 }
 
-function stick(element: HTMLElement, paper: Paper, frame: Frame, camera: Camera) {
+// Shadow triples from motion.json: blur, vertical offset, alpha.
+const matDesktop = [[[5.8752, 3.06, 0.03024], [21.0528, 13.2804, 0.1248]], [[2.2788, 1.5192, 0.072], [7.596, 5.13996, 0.1504]], [[2.4, 1.6, 0.072], [8, 5.6, 0.16]]];
+const matMobile = [[[6.8352, 3.56, 0.03024], [24.4928, 15.4504, 0.1248]], [[2.23992, 1.49328, 0.072], [7.4664, 5.05226, 0.1504]], [[2.4, 1.6, 0.072], [8, 5.6, 0.16]]];
+const honeyDesktop = [[[7.5888, 4.2075, 0.1596], [28.9476, 21.3435, 0.3276]], [[2.94345, 2.0889, 0.38], [10.4445, 8.26065, 0.3948]], [[3.1, 2.2, 0.38], [11, 9, 0.42]]];
+const honeyMobile = [[[8.8288, 4.895, 0.1596], [33.6776, 24.831, 0.3276]], [[2.89323, 2.05326, 0.38], [10.2663, 8.11971, 0.3948]], [[3.1, 2.2, 0.38], [11, 9, 0.42]]];
+
+// Match the paper, both jaws and the two shadow lobes on one timeline.
+function stick(element: HTMLElement, paper: RenderPaper, frame: Frame, camera: Camera) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const mobile = camera.mobile;
-  const travel = (dx: number, dy: number, angle: number, scale: number) =>
-    `translate(${dx}px, ${dy}px) rotate(${angle}deg) scale(${scale})`;
-  const x = -camera.x - paper.x;
-  const y = -camera.y - paper.y + (mobile ? -frame.height * 0.094 : -8);
-  const start = travel(x, y, 3.2, mobile ? 1.78 : 1.53);
-  const contact = travel(mobile ? -1 : -11, mobile ? -2 : -19, paper.angle - (mobile ? 0.85 : 1), mobile ? 1.037 : 1.055);
-  element.animate([
-    { transform: start, offset: 0, easing: "cubic-bezier(.34,.03,.18,1)" },
-    { transform: contact, offset: 390 / 565 },
-    { transform: contact, offset: 400 / 565, easing: "cubic-bezier(.23,.72,.28,1)" },
-    { transform: travel(0, 0, paper.angle, 1), offset: 1 },
-  ], { delay: 120, duration: 565, fill: "backwards" });
+  const { mobile } = camera;
+  const { pose, clip, angle, x, y } = paper;
+  const start = { dx: -camera.x - x, dy: -camera.y - y + (mobile ? -frame.height * .094 : -8),
+    rotation: 3.2, scale: mobile ? 1.78 : 1.53 };
+  const contact = { dx: mobile ? -1 : -11, dy: mobile ? -2 : -19,
+    rotation: angle - (mobile ? .85 : 1), scale: mobile ? 1.037 : 1.055 };
+  const end = { dx: 0, dy: 0, rotation: angle, scale: 1 };
+  const travel = "cubic-bezier(.30,.04,.26,.91)";
+  const settle = "cubic-bezier(.22,.68,.32,1)";
+  const timing = { delay: 120, duration: 810, fill: "backwards" } as const;
+  const steps = [
+    { offset: 0, easing: travel }, { offset: 560 / 810 },
+    { offset: 570 / 810, easing: settle }, { offset: 1 },
+  ];
+  const poses = [start, contact, contact, end];
+  element.animate(poses.map(({ dx, dy, rotation, scale }, i) => ({
+    ...steps[i], transform: `translate(${dx}px, ${dy}px) rotate(${rotation}deg) scale(${scale})`,
+  })), timing);
+  const mat = document.querySelector('.studio-root[data-surface="cutting-mat"]');
+  const shadows = mat ? (mobile ? matMobile : matDesktop) : (mobile ? honeyMobile : honeyDesktop);
+  element.querySelector("article")!.animate(steps.map((step, i) => {
+    const [[blur, dy, alpha], [soft, y2, a2]] = shadows[[0, 1, 1, 2][i]];
+    return { ...step, boxShadow:
+      `${mat ? 1.6 : 0}px ${y2}px ${soft}px rgba(${mat ? "37,50,38" : "24,10,2"},${a2}), ` +
+      `0 ${dy}px ${blur}px rgba(${mat ? "31,37,27" : "27,12,3"},${alpha})` };
+  }), timing);
+
+  // Sample only the moving paper. The incoming clip interpolates its grip
+  // along the tilted edge. Once in contact its x is locked to the slot.
+  const frames = Array.from({ length: 33 }, (_, i) => {
+    const t = i / 32;
+    const mix = (key: keyof typeof start) => start[key] + (contact[key] - start[key]) * t;
+    const moving = fromCenter(x + mix("dx"), y + mix("dy"), pose.w * mix("scale"), pose.h * mix("scale"), -mix("rotation"));
+    const point = clipAtPose(moving, pose, clip, t);
+    return { transform: `translate(${point.x - clip.x}px, ${point.y - clip.y}px)`, opacity: 0 };
+  });
+  for (const jaw of element.parentElement!.querySelectorAll("[data-jaw]")) {
+    jaw.animate(frames, { delay: 120, duration: 560, easing: travel, fill: "backwards" });
+    const grip = { ...frames[32], opacity: 1 };
+    jaw.animate([grip, grip, { transform: "translate(0, 0)", opacity: 1 }]
+      .map((key, i) => ({ ...key, offset: [0, .04, 1][i], easing: settle })), { delay: 680, duration: 250 });
+  }
 }
 
 export function Hall({ opening, onRead, visitors, camera, placing, write, back }: Props) {
@@ -92,6 +129,10 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
   const mobile = frame.width < 650;
   const [papers, setPapers] = useState<RenderPaper[]>([]);
   const [offset, setOffset] = useState<Camera>({ x: 0, y: 0, mobile });
+  const panels = useRef<HTMLDivElement>(null);
+  const honeyGrain = useRef<HTMLDivElement>(null);
+  const honeyMicro = useRef<HTMLDivElement>(null);
+  const prepared = useRef<{ notes: PlacedNote[]; mobile: boolean; items: RenderPaper[] } | null>(null);
   const cork = useRef<HTMLDivElement>(null);
   const ghosts = useRef<HTMLSpanElement>(null);
   const pegboard = useRef<HTMLSpanElement>(null);
@@ -148,16 +189,26 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
         if (cancelled) return;
         fontsReady.current = true;
       }
-      const arranged: RenderPaper[] = visitors.map(({ id, name, message, desktop, mobile: small }) => {
-        const { x, y, angle, height } = mobile ? small : desktop;
-        return { id, name, message, x, y, angle, ...bounds(mobile ? 158 : 212, height, angle) };
-      });
+      // The reader supplies a bounded world window. Measure only when that
+      // window or the width class changes, never for camera or theme updates.
+      if (prepared.current?.notes !== visitors || prepared.current.mobile !== mobile) {
+        const width = mobile ? 158 : 212;
+        const heights = measure(measuring.current!, visitors);
+        const items = visitors.map(({ id, name, message, desktop, mobile: small }, i) => {
+          const { x, y, angle, height } = mobile ? small : desktop;
+          const pose = fromCenter(x, y, width, heights[i], -angle);
+          return { id, name, message, x, y, angle, pose, ...bounds(width, height, angle) };
+        });
+        const clips = mounts(items, mobile ? "mobile" : "desktop");
+        prepared.current = { notes: visitors, mobile, items: items.map(item => ({ ...item, clip: clips.get(item.id)! })) };
+      }
+      const arranged = prepared.current.items;
       const adding = placing !== latest.current && arranged.find(paper => paper.id === placing);
       latest.current = placing;
       if (adding) {
         // The reservation may exceed the rendered height. Frame the actual
         // paper without changing either stored position.
-        const [height] = measure(measuring.current!, [adding], new Map());
+        const height = adding.pose.h;
         const actual = { ...adding, ...bounds(mobile ? 158 : 212, height, adding.angle) };
         camera.current = landing(actual, frame, mobile);
         pending.current = true;
@@ -193,6 +244,9 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
       layer.style.height = Math.ceil(frame.height / scale) + height + 1 + "px";
       layer.style.transform = transform(wrap(x, width * scale), wrap(y + phase * scale, height * scale));
     };
+    tile(panels.current, mobile ? 640 : 1368, mobile ? 1008 : 1216);
+    tile(honeyGrain.current, 557, 287);
+    tile(honeyMicro.current, 557, 287);
     tile(pegboard.current, 80, 80);
     tile(grid.current, 120, 120, mobile ? 12 : 98);
     tile(micro.current, 557, 287);
@@ -309,6 +363,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
           </span>
           <span className={`${styles.texture} studio-pegboard`} ref={pegboard} />
         </div>
+        <Pegboard layers={{ panels, grain: honeyGrain, micro: honeyMicro }} />
         <div ref={world} className={styles.world}>
           {papers.map(paper => {
             const x = originX + paper.x * scale;
@@ -316,8 +371,14 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
             const mx = (paper.halfWidth + 80) * scale;
             const my = (paper.halfHeight + 80) * scale;
             if (x < -mx || x > frame.width + mx || y < -my || y > frame.height + my) return null;
+            const { clip } = paper;
+            const jaw = { left: clip.x - paper.x + paper.pose.w / 2, top: clip.y - paper.y + paper.pose.h / 2,
+              width: clip.w, height: clip.h };
             return (
               <div key={paper.id} className={styles.position} style={{ left: paper.x, top: paper.y }}>
+                <span className={styles.rear} style={jaw} data-jaw="" aria-hidden="true">
+                  {clip.mode === "hidden" && <i style={{ top: clip.depth + 1, height: clip.ay - clip.y - clip.depth + 1 }} />}
+                </span>
                 <div className={styles.angle} ref={paper.id === placing ? newest : undefined}
                   style={{ transform: `rotate(${paper.angle}deg)` }}>
                   <article className={styles.paper}>
@@ -325,6 +386,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
                     {paper.name && <span>{paper.name}</span>}
                   </article>
                 </div>
+                <span className={styles.front} style={jaw} data-jaw="" aria-hidden="true" />
               </div>
             );
           })}
@@ -335,7 +397,7 @@ export function Hall({ opening, onRead, visitors, camera, placing, write, back }
       <div className="studio-lamp" aria-hidden="true" />
       <header className={styles.heading}>
         <h2 id="hall-title">Hall of Notes</h2>
-        <button type="button" onClick={returnHome}>Back to The Studio</button>
+        <button type="button" onClick={returnHome}>Back to home</button>
       </header>
       {readFailed && (
         <span className={styles.loadError} role="alert">

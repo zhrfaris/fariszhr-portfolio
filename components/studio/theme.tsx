@@ -3,7 +3,9 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
 const key = "studio.surface";
-type Theme = "corkboard" | "cutting-mat";
+const themes = ["corkboard", "cutting-mat", "pegboard"] as const;
+type Theme = typeof themes[number];
+const labels = { corkboard: "Corkboard", "cutting-mat": "Cutting Mat", pegboard: "Pegboard" };
 const defaultTheme = (): Theme => "corkboard";
 const change = "studio:surface";
 
@@ -13,7 +15,7 @@ const bootstrap = `(function(root){
   var value;
   try { value=localStorage.getItem("${key}") }
   catch { try { value=sessionStorage.getItem("${key}") } catch {} }
-  if(value==="cutting-mat") root.dataset.surface=value;
+  if(value==="cutting-mat" || value==="pegboard") root.dataset.surface=value;
 })(document.currentScript.parentElement)`;
 
 function root() {
@@ -21,7 +23,8 @@ function root() {
 }
 
 function current(): Theme {
-  return root()?.dataset.surface === "cutting-mat" ? "cutting-mat" : "corkboard";
+  const value = root()?.dataset.surface;
+  return value === "cutting-mat" || value === "pegboard" ? value : defaultTheme();
 }
 
 function subscribe(update: () => void) {
@@ -56,7 +59,7 @@ export function StudioPreference() {
       catch {
         try { stored = sessionStorage.getItem(key); } catch { /* Volatile session. */ }
       }
-      apply(memory ?? (stored === "cutting-mat" ? stored : defaultTheme()));
+      apply(memory ?? (stored === "cutting-mat" || stored === "pegboard" ? stored : defaultTheme()));
     }
     restore();
     window.addEventListener("pageshow", restore);
@@ -65,20 +68,20 @@ export function StudioPreference() {
   return <script dangerouslySetInnerHTML={{ __html: bootstrap }} />;
 }
 
-export function ThemePicker({ location }: { location: "home" | "footer" | "hall" }) {
+export function ThemePicker({ location }: { location: "home" | "hall" }) {
   const active = useSyncExternalStore(subscribe, current, defaultTheme);
-  const cork = active === "corkboard";
+  const next = themes[(themes.indexOf(active) + 1) % themes.length];
   return (
     <div className={`studio-picker studio-picker-${location}`} role="group" aria-label="Studio theme">
-      {location !== "footer" && (["corkboard", "cutting-mat"] as const).map(theme => (
+      {themes.map(theme => (
         <button key={theme} type="button" data-material={theme}
-          aria-label={theme === "corkboard" ? "Corkboard" : "Cutting Mat"}
+          aria-label={labels[theme]}
           aria-pressed={theme === active} onClick={() => select(theme)} />
       ))}
-      {location !== "home" && (
+      {location === "hall" && (
         <button type="button" data-material="toggle"
-          aria-label={cork ? "Switch to Cutting Mat" : "Switch to Corkboard"}
-          onClick={() => select(cork ? "cutting-mat" : "corkboard")} />
+          aria-label={`Switch to ${labels[next]}`} data-active={active}
+          onClick={() => select(next)} />
       )}
     </div>
   );

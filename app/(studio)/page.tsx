@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- use the exact approved image bytes */
+import { Pegboard } from "@/components/studio/pegboard";
 import { HomeGhosts } from "@/components/studio/paper-ghosts";
 import { ThemePicker } from "@/components/studio/theme";
 import StickyNotes from "@/components/studio/sticky-notes";
@@ -64,6 +65,7 @@ function Workbench() {
       </div>
 
       <div className="studio-cork ghost-board" aria-hidden="true"><HomeGhosts /></div>
+      <Pegboard />
       <div className="studio-lamp" aria-hidden="true" />
       <div className="workbench">
         <div className="studio-composition">
@@ -182,7 +184,6 @@ function Workbench() {
                 <FooterArrow />
               </a>
             </nav>
-            <ThemePicker location="footer" />
           </footer>
         </div>
       </div>

@@ -192,7 +192,6 @@ dialog[data-studio] .studio-cork > div:first-of-type:nth-last-of-type(2) {
   bottom: max(24px, env(safe-area-inset-bottom));
   display: flex;
 }
-.studio-root .studio-picker-footer { display: none; }
 .studio-root .studio-picker button, dialog .studio-picker button {
   position: relative;
   display: block;
@@ -240,38 +239,6 @@ dialog[data-studio] .studio-cork > div:first-of-type:nth-last-of-type(2) {
     width: min(364px, 93vw);
     aspect-ratio: 728 / 122;
     background-image: url(/studio-assets/cork/bar-small.png);
-  }
-  .studio-root .studio-picker-home, dialog .studio-picker button[data-material] { display: none; }
-  .studio-root .studio-footer { position: relative; }
-  .studio-root .studio-picker-footer {
-    display: flex;
-    position: absolute;
-    bottom: -12px;
-    right: 0;
-  }
-  dialog .studio-picker-hall {
-    right: auto;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    left: calc(10px + env(safe-area-inset-left));
-  }
-  :is(.studio-root, dialog) .studio-picker button[data-material="toggle"] {
-    display: block;
-    width: 44px;
-    height: 44px;
-    background: none;
-  }
-  :is(.studio-root, dialog) .studio-picker button[data-material="toggle"]::before,
-  :is(.studio-root, dialog) .studio-picker button[data-material="toggle"]::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: center / contain no-repeat url(/studio-assets/cork/mobile-cork-e2.png);
-    transition: opacity var(--studio-fade);
-    opacity: var(--cork-opacity);
-  }
-  :is(.studio-root, dialog) .studio-picker button[data-material="toggle"]::after {
-    background-image: url(/studio-assets/cork/mobile-mat.png);
-    opacity: var(--mat-opacity);
   }
 }
 

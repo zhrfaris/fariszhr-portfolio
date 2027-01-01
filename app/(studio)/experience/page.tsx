@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { pageMetadata } from "@/content/seo";
 import { Stickers } from "@/components/studio/stickers";
 import { jobs } from "@/content/experience";
+import { Pegboard } from "@/components/studio/pegboard";
 import { HomeGhosts } from "@/components/studio/paper-ghosts";
 import { profile } from "@/content/profile";
 import { Showcase } from "@/components/studio/showcase";
@@ -17,6 +18,7 @@ export default function Page() {
     >
       <div className="experience-mat">
         <div className="studio-cork ghost-board" aria-hidden="true"><HomeGhosts /></div>
+        <Pegboard />
         <div className="studio-lamp" aria-hidden="true" />
         <div className="mat-markings" aria-hidden="true">
           <div className="angle-arc"></div>
