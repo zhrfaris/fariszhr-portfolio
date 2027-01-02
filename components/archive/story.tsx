@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type SyntheticEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Journal, Plate } from "./photo-journal";
 import type { storyArtwork } from "./story-image";
 import j from "./journal.module.css";
@@ -24,6 +24,10 @@ function save(file: File) {
   link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),60000);
+}
+
+function hideBrokenArtwork(event: SyntheticEvent<HTMLImageElement>) {
+  event.currentTarget.dataset.failed = "true";
 }
 
 function Preview({ artwork, photo, message, dark, themeSwitch }: Props) {
@@ -86,10 +90,14 @@ function Preview({ artwork, photo, message, dark, themeSwitch }: Props) {
       {failed && <button onClick={()=>retry(n=>n+1)}>Couldn’t prepare image. <u>Try again</u></button>}
       <div className={s.top}>
         {themeSwitch}
-        <button type="button" className={v.close} aria-label="Close"
+        <button type="button" className={v.close + " " + s.close} aria-label="Close"
           onClick={event=>event.currentTarget.closest("dialog")?.close()}>
-          <Image unoptimized src={artwork.close.light} alt="" width={42} height={42} className={j.light} />
-          <Image unoptimized src={artwork.close.dark} alt="" width={40} height={40} className={j.dark} />
+          {/* Keep a visible X beneath the opaque center of the themed artwork. */}
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14">
+            <path d="M2.5 2.5l9 9m0-9l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          <Image unoptimized loading="eager" onError={hideBrokenArtwork} src={artwork.close.light} alt="" width={42} height={42} className={j.light} />
+          <Image unoptimized loading="eager" onError={hideBrokenArtwork} src={artwork.close.dark} alt="" width={40} height={40} className={j.dark} />
         </button>
       </div>
       <p role="status">{notice}</p>
