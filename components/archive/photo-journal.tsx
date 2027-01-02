@@ -70,6 +70,12 @@ function JournalChapter({ chapter, artwork, first }: {
   chapter: Chapter; artwork: Journal["artwork"]; first: boolean;
 }) {
   const { id, en, ja, range, mark, photos, paragraphs } = chapter;
+  function prose(text: string) {
+    if (id !== "tokyo") return text;
+    return text.replace(/\bI /g, "I\u00a0")
+      .replace("Especially the ordinary things.", "Especially\u00a0the\u00a0ordinary\u00a0things.");
+  }
+
   function pair(start: 0 | 2 | 4) {
     return (
       <div className={styles.pair}>
@@ -89,9 +95,9 @@ function JournalChapter({ chapter, artwork, first }: {
         <span className={styles.chapterName}>{en}<span className={styles.number}>{range}</span></span>
       </h2>
       {pair(0)}
-      <p className={styles.note}>{paragraphs[0]}</p>
+      <p className={styles.note}>{prose(paragraphs[0])}</p>
       {pair(2)}
-      <p className={styles.note}>{paragraphs[1]}</p>
+      <p className={styles.note}>{prose(paragraphs[1])}</p>
       {pair(4)}
     </section>
   );
