@@ -30,6 +30,10 @@ export function useMailbox(open: boolean) {
     async function start() {
       await Promise.resolve();
       if (signal.aborted) return;
+      // Image errors after mount are handled by the capture listener below.
+      // Cached images may already have failed before that listener was attached.
+      const images = Array.from(card.querySelectorAll("img"));
+      if (images.some(image => image.complete && !image.naturalWidth && image.offsetWidth)) return finish();
       const canvas = document.createElement("canvas");
       canvas.className = r.mailbox;
       canvas.setAttribute("aria-hidden","true");
@@ -38,24 +42,13 @@ export function useMailbox(open: boolean) {
       if (!gl) return finish();
       signal.addEventListener("abort",()=>gl.getExtension("WEBGL_lose_context")?.loseContext(),{once:true});
       const model = fetch("/archive/mailbox-rc1.glb", {
-        signal, credentials: "omit", referrerPolicy: "no-referrer",
+        signal, cache: "force-cache", credentials: "omit", referrerPolicy: "no-referrer",
         integrity: "sha256-rS2vOQQkc2/V6wmrWSp+iSYycQoZPkWSCdAu8la1lQA=",
       })
         .then(response=>{
           if (!response.ok) throw Error();
           return response.arrayBuffer();
         });
-      // Never keep a readable postcard waiting for the decorative download.
-      // If all visible images are ready first, yield at the next paint.
-      const visible = Array.from(card.querySelectorAll("img")).filter(image => image.offsetWidth);
-      const checkImages = () => {
-        if (visible.some(image => image.complete && !image.naturalWidth)) return finish();
-        if (visible.every(image => image.complete)) requestAnimationFrame(() => {
-          if (!signal.aborted && card.dataset.opening === "preparing") finish();
-        });
-      };
-      card.addEventListener("load",checkImages,events);
-      checkImages();
       const [{play},bytes] = await Promise.all([import("./mailbox"),model]);
       if (signal.aborted) return;
       clearTimeout(timer);
@@ -63,8 +56,9 @@ export function useMailbox(open: boolean) {
     }
 
     card.dataset.opening = "preparing";
-    // A stalled image and model must never stall the reader together.
-    const timer = window.setTimeout(finish,750);
+    // Bound preparation independently of photo load order. A cached photo
+    // should not cancel a first opening while the model is still in flight.
+    const timer = window.setTimeout(finish,1800);
     card.addEventListener("error",finish,events);
     void start().catch(finish);
     return finish;
