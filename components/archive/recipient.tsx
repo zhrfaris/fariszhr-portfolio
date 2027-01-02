@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useMailbox } from "./use-mailbox";
 import { Wordmark } from "./wordmark";
 import { Download } from "./download";
 import type { Journal, Plate } from "./photo-journal";
@@ -13,12 +14,13 @@ import r from "./recipient.module.css";
 
 export type Letter = { number: string; to: string; from: string; message: string };
 
-function ReceivedCard({ artwork, photo, letter, dark, credit }: {
-  artwork: Journal["artwork"]; photo: Plate; letter: Letter; dark: boolean; credit?: string;
+function ReceivedCard({ artwork, photo, letter, dark, credit, opening }: {
+  artwork: Journal["artwork"]; photo: Plate; letter: Letter; dark: boolean; opening: boolean; credit?: string;
 }) {
   const art = artwork.postcard;
+  const card = useMailbox(opening);
   return (
-    <article className={r.card} aria-label="Postcard">
+    <article ref={card} className={r.card} aria-label="Postcard">
       <div className={r.print}><Stock src={art.paper} /></div>
       <div className={r.sheet}><Stock src={art.paper} /></div>
       <div className={r.vertical}><Stock src="/archive/recipient-stock.svg" /></div>
@@ -56,7 +58,8 @@ const recovery = {
 };
 export type LetterFailure = keyof typeof recovery;
 
-export default function Recipient({ artwork, photos, letter, returnHref, credit, failure = "unavailable", retry }: {
+export default function Recipient({ artwork, photos, letter, returnHref, credit, opening = false, failure = "unavailable", retry }: {
+  opening?: boolean;
   failure?: LetterFailure;
   retry?: () => void;
   credit?: string;
@@ -77,7 +80,7 @@ export default function Recipient({ artwork, photos, letter, returnHref, credit,
             {themeSwitch}
           </nav>
         </header>
-        {letter && photo ? <ReceivedCard key={photo.id} credit={credit} dark={dark} artwork={artwork} photo={photo} letter={letter} />
+        {letter && photo ? <ReceivedCard opening={opening} key={photo.id} credit={credit} dark={dark} artwork={artwork} photo={photo} letter={letter} />
           : <div className={r.status} role="status">
             {letter === undefined ? "Opening your postcard…" : <>
               <div className={r.paper} aria-hidden="true">

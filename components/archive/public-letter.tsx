@@ -6,10 +6,22 @@ import type { Journal, Plate } from "./photo-journal";
 
 type Opened = { card: Letter & { expires:number }; photo: Plate };
 
+// The existing fragment is a high-entropy, single-card capability. Only a
+// domain-separated, one-way marker ever leaves this function. No reader data.
+async function firstView(token: string) {
+  const input = new TextEncoder().encode("archive:mailbox:v1:" + token);
+  const digest = await crypto.subtle.digest("SHA-256",input);
+  const id = Array.from(new Uint8Array(digest,0,16),n=>n.toString(16).padStart(2,"0")).join("");
+  const key = "archive:opened:" + id;
+  if (localStorage.getItem(key)) return false;
+  localStorage.setItem(key,"1");
+  return true;
+}
+
 export default function PublicLetter({ artwork, credit }: { artwork: Journal["artwork"]; credit?: string }) {
   const [failure, setFailure] = useState<LetterFailure>("unavailable");
   const [attempt, setAttempt] = useState(0);
-  const [opened,set] = useState<Opened | null>();
+  const [opened,set] = useState<(Opened & { opening: boolean }) | null>();
   useEffect(()=>{
     let current:AbortController | undefined;
     let timer:number | undefined;
@@ -47,7 +59,10 @@ export default function PublicLetter({ artwork, credit }: { artwork: Journal["ar
           }
           timer=window.setTimeout(check,Math.min(remaining,86400000));
         }
-        set(result);
+        if (result.card.expires <= Date.now()) return check();
+        const opening = await firstView(token).catch(() => false);
+        if (signal.aborted) return;
+        set({ ...result, opening });
         check();
       } catch {
         if (!signal.aborted) {
@@ -71,7 +86,7 @@ export default function PublicLetter({ artwork, credit }: { artwork: Journal["ar
       document.removeEventListener("visibilitychange",read);
     };
   },[attempt]);
-  return <Recipient artwork={artwork} photos={opened ? [opened.photo] : []} credit={credit}
+  return <Recipient opening={opened?.opening} artwork={artwork} photos={opened ? [opened.photo] : []} credit={credit}
     failure={failure} retry={() => setAttempt(value => value + 1)}
     letter={opened ? opened.card : opened} returnHref="/archive"/>;
 }
