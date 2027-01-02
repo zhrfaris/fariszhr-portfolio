@@ -35,6 +35,10 @@ test("a stub delivery points to the same public plate and a fragment-only privat
     const token = mail.text.split(recipient + "#")[1].slice(0, 43);
     assert.ok(mail.html.includes(recipient + "#" + token));
     assert.ok(mail.html.includes("Faris &lt;QA&gt;"));
+    assert.match(mail.html, /<table role="presentation"[^>]+max-width:536px/);
+    assert.match(mail.html, /<td style="padding:56px 28px/);
+    assert.match(mail.html, /width="183"[^>]*>.*bgcolor="#B02E20"/);
+    assert.equal(mail.html.match(/href="/g)?.length, 1);
     for (const body of [mail.html, mail.text]) {
       assert.ok(body.includes("Read the message") && body.includes(number));
       assert.ok(!body.includes(draft.message) && !body.includes(draft.email));

@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import Story from "./story";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useMailbox } from "./use-mailbox";
 import { Wordmark } from "./wordmark";
 import { Download } from "./download";
@@ -14,11 +16,23 @@ import r from "./recipient.module.css";
 
 export type Letter = { number: string; to: string; from: string; message: string };
 
-function ReceivedCard({ artwork, photo, letter, dark, credit, opening }: {
-  artwork: Journal["artwork"]; photo: Plate; letter: Letter; dark: boolean; opening: boolean; credit?: string;
+function ReceivedCard({ artwork, photo, letter, dark, credit, opening, themeSwitch }: {
+  artwork: Journal["artwork"]; photo: Plate; letter: Letter; dark: boolean; themeSwitch: ReactNode; opening: boolean; credit?: string;
 }) {
   const art = artwork.postcard;
   const card = useMailbox(opening);
+  const fields = useRef<HTMLDivElement>(null);
+  // Only add tab stops when a desktop column actually needs scrolling.
+  useEffect(() => {
+    const observer = new ResizeObserver(entries => {
+      for (const {target} of entries) {
+        if (target.scrollHeight > target.clientHeight) target.setAttribute("tabindex","0");
+        else target.removeAttribute("tabindex");
+      }
+    });
+    for (const field of fields.current!.children) observer.observe(field);
+    return () => observer.disconnect();
+  },[letter]);
   return (
     <article ref={card} className={r.card} aria-label="Postcard">
       <div className={r.print}><Stock src={art.paper} /></div>
@@ -29,12 +43,12 @@ function ReceivedCard({ artwork, photo, letter, dark, credit, opening }: {
         <Seal photo={photo} />
       </div>
       <Photograph className={r.photo} slot="card" photo={photo} priority="high" />
-      <div className={r.fields}>
+      <div className={r.fields} ref={fields}>
         <dl>
           <div><dt>To</dt><dd>{letter.to}</dd></div>
           <div><dt>From</dt><dd>{letter.from}</dd></div>
         </dl>
-        <div><span>The message:</span><p>{letter.message}</p></div>
+        <div role="region" aria-label="Message"><span>The message:</span><p>{letter.message}</p></div>
       </div>
       <footer className={r.footer}>
         {photo.downloadHref && <Download href={photo.downloadHref}>
@@ -44,6 +58,8 @@ function ReceivedCard({ artwork, photo, letter, dark, credit, opening }: {
           <u>Visit The Archive</u><Image unoptimized src="/archive/open-journal.svg" width={16} height={16} alt="" />
         </a>
       </footer>
+      <Story triggerClass={r.share} artwork={artwork} photo={photo} message={letter.message}
+        dark={dark} themeSwitch={themeSwitch} />
       <p className={r.credit}>{credit ?? "Photographs © 2026 Faris Azhar"}</p>
     </article>
   );
@@ -80,7 +96,7 @@ export default function Recipient({ artwork, photos, letter, returnHref, credit,
             {themeSwitch}
           </nav>
         </header>
-        {letter && photo ? <ReceivedCard opening={opening} key={photo.id} credit={credit} dark={dark} artwork={artwork} photo={photo} letter={letter} />
+        {letter && photo ? <ReceivedCard themeSwitch={themeSwitch} opening={opening} key={photo.id} credit={credit} dark={dark} artwork={artwork} photo={photo} letter={letter} />
           : <div className={r.status} role="status">
             {letter === undefined ? "Opening your postcard…" : <>
               <div className={r.paper} aria-hidden="true">

@@ -63,16 +63,28 @@ export function invitation(recipientPage: string, token: string, to: string, fro
     text: [intro, caption, "Read the message", page.href, note, "The Archive."].join("\n\n"),
     html: '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + subject + '</title></head>' +
-      '<body style="background:#fafafa;color:#181818;margin:0;font:16px/1.55 Arial,sans-serif">' +
-      '<main style="max-width:480px;padding:56px 28px;margin:auto;overflow-wrap:anywhere">' +
-      '<b style="font-size:20px;letter-spacing:-1px">The Archive.</b>' +
-      '<h1 style="margin:72px 0 28px;font-size:26px;font-weight:400">' + escape(intro) + '</h1>' +
+      '<body style="background:#fafafa;color:#181818;margin:0;padding:0;font-family:Arial,sans-serif">' +
+      '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" border="0" ' +
+      'style="max-width:536px;margin:auto;table-layout:fixed;border-collapse:collapse"><tr>' +
+      '<td style="padding:56px 28px;font-family:Arial,sans-serif;overflow-wrap:anywhere;word-break:break-word">' +
+      '<b style="font-size:20px;line-height:31px;letter-spacing:-1px">The Archive.</b>' +
+      '<h1 style="margin:72px 0 28px;font-size:26px;line-height:41px;font-weight:400">' + escape(intro) + '</h1>' +
       '<img width="480" style="display:block;width:100%;height:auto" alt="' + escape(photo.title) +
       '" src="' + escape(photo.image) + '">' +
-      '<p style="font-size:14px"><img width="72" align="right" alt="' + escape(photo.chapter) +
-      '" src="' + escape(photo.stamp) + '">' + escape(caption) + '</p>' +
-      '<a referrerpolicy="no-referrer" rel="noreferrer" style="color:#181818;text-underline-offset:3px" href="' +
-      escape(page.href) + '">Read the message</a><p style="font-size:14px;color:#505050;margin-top:52px">' +
-      escape(note) + '</p></main></body></html>',
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed">' +
+      '<tr><td valign="top" style="padding:14px 0 0;font:14px/22px Arial,sans-serif">' + escape(caption) +
+      '</td><td rowspan="2" width="76" align="right" valign="top" style="padding-top:14px">' +
+      '<img width="72" style="display:block" alt="' + escape(photo.chapter) + '" src="' + escape(photo.stamp) +
+      '"></td></tr><tr><td style="padding:14px 0 0">' +
+      '<table role="presentation" width="183" cellpadding="0" cellspacing="0" border="0"><tr>' +
+      '<td align="center" bgcolor="#B02E20" style="border-radius:12px;padding:0;background-color:#B02E20;' +
+      'background-image:linear-gradient(#c0584d,#b02e20 35%,#922618);box-shadow:0 1px 3px #0002">' +
+      '<a referrerpolicy="no-referrer" rel="noreferrer" style="display:block;border:4px solid #B02E20;' +
+      'border-radius:12px;background-color:#B02E20;background-image:linear-gradient(#bc4336,#b02e20 38%,#a62b1e);' +
+      'box-shadow:inset 0 0 0 1px #741f15,inset 0 2px 1px #e48070,0 1px 0 #dc7663;color:#ffffff;text-align:center;' +
+      'font:16px/38px Arial,sans-serif;text-decoration:none;white-space:nowrap" href="' +
+      escape(page.href) + '">Read the message</a></td></tr></table></td></tr></table>' +
+      '<p style="font:14px/22px Arial,sans-serif;color:#505050;margin:52px 0 0">' +
+      escape(note) + '</p></td></tr></table></body></html>',
   };
 }

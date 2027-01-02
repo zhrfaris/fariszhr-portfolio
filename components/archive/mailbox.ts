@@ -103,6 +103,9 @@ export function play(card: HTMLElement, gl: WebGL2RenderingContext, bytes: Array
   const pixels = (values: number[]) => values.map((n,i)=>(n-(i===0 ? (width-cw)/2 : i===1 ? (height-ch)/2 : 0))*density);
   const faceTarget = point((last.sheets.vertical ?? last.sheets.photo)!);
   const messageTarget = last.sheets.message && point(last.sheets.message);
+  // The original desktop track separates vertically. Retain its shared
+  // centre of travel, then land each sheet at its measured horizontal slot.
+  if (messageTarget) faceTarget[1] = messageTarget[1] = (faceTarget[1]+messageTarget[1])/2;
   function render(ms: number) {
     const {root,joints,sheets} = sample(track.frames,ms);
     const face = point((sheets.vertical ?? sheets.photo)!);
@@ -117,8 +120,10 @@ export function play(card: HTMLElement, gl: WebGL2RenderingContext, bytes: Array
     }
     canvas.style.opacity = shadow.style.opacity = String(alpha);
     const settle = ramp(mobile?1100:1440,mobile?1960:2310,ms);
+    const message = sheets.message && point(sheets.message);
+    if (message) face[1] = message[1] = (face[1]+message[1])/2;
     front(face,faceTarget,settle);
-    back?.(sheets.message && point(sheets.message),messageTarget!,settle);
+    back?.(message,messageTarget!,settle);
     if (ms >= track.ctaMs[0]) {
       card.style.setProperty("--actions","auto");
       card.style.setProperty("--reveal",String(ramp(track.ctaMs[0],track.ctaMs[1],ms)));
